@@ -5,22 +5,26 @@
 A bright, cartoony first-person target-shooting game. You run around a small map
 with a toy laser blaster and knock down targets for points in 90-second rounds.
 Each target counts once per round, so you have to explore the whole map to find
-them all. One button: shoot. Everyone on the server plays the same round, and the
-best score wins. Every round is on a different map. There is no fighting between
-players.
+them all. One button: shoot. Everyone on the server plays the same round. A match
+is three rounds, one on each map; your points add up, and the best total wins.
+There is no fighting between players.
 
 The style (bright colours, chunky shapes, sunny scenery) is our own. It borrows
 no names, characters, places, art or music from any other game.
 
 ## What exists now
 
-**Rounds** (`RoundService`, `logic/Round`): the server loops forever through
-Intermission (14 s), Countdown (3, 2, 1) and Playing (90 s). The intermission
-shows last round's results (or "Get ready" before the first) for 5 s; then the
-next map loads, its name pops up on screen and everyone respawns on it with 9 s
-to look around. Targets stand up when Playing starts and all fall when time runs
-out. Scores reset at the start of each round. Your best
-round this session is kept in "Best". Nothing is saved between sessions.
+**Rounds and matches** (`RoundService`, `logic/Round`): the server loops forever
+through 3-round matches: round 1 on Bullseye Bay, round 2 on Snowglobe Village,
+round 3 on Tumbleweed Canyon. Each round is Intermission, Countdown (3, 2, 1) and
+Playing (90 s). The intermission shows the standings so far (or "Get ready"
+before the first round) for 5 s; then the next map loads, its name pops up on
+screen and everyone respawns on it with 9 s to look around. Targets stand up
+when Playing starts and all fall when time runs out. "Score" in the player list
+is your total for the match and keeps growing across the three rounds. After
+round 3, "MATCH OVER!" pops up and the final standings stay up for 15 s; then a
+new match starts on Bullseye Bay with everyone back to 0. Nothing is saved
+between sessions.
 
 **Targets** (`TargetService`, `TargetController`, `config/Targets`,
 `logic/TargetMotion`, `TargetPose`): round discs with coloured rings and a
@@ -55,11 +59,13 @@ than the blaster allows. Other players see your laser in pink, coming from a
 small blaster in your hand.
 
 **Screen** (`HudController`): crosshair; a hitmarker on a hit (gold for a
-bullseye); a top bar with the clock (red in the last 10 seconds) and your score,
-and under it "TARGETS 12 / 54" (how many of this map's targets you have hit this
-round); big 3-2-1-GO!, TIME'S UP! and next-map-name text; "+20" or "BULLSEYE! +40" floating up from the
-target; the results panel between rounds; and a one-line controls hint that
-matches your device.
+bullseye); a top bar with "ROUND 2/3", the clock (red in the last 10 seconds) and
+your match total, and under it "TARGETS 12 / 54" (how many of this map's targets
+you have hit this round); big 3-2-1-GO!, TIME'S UP!, MATCH OVER! and
+next-map-name text; "+20" or "BULLSEYE! +40" floating up from the target; the
+results panel between rounds ("ROUND 1 OF 3": the top three by total, and your
+"This round +40 · Total 120"; after round 3, "FINAL RESULTS" with your final
+place); and a one-line controls hint that matches your device.
 
 **Sounds** (`SoundController`, `config/Sounds`): laser, hit ding (higher for a
 bullseye), countdown beeps, end-of-round sting and launch-pad whoosh. Free
@@ -123,6 +129,8 @@ forward in the air to land on top.
    click (hold) to blast targets. Watch the score at the top.
 4. Walk onto a green pad to launch. Shoot a target, then shoot it again: the
    second hit scores nothing, and "TARGETS" under the clock counts up once.
-5. When the clock hits 0:00 the results show; 5 seconds later the next map's
-   name pops up and you respawn on it. Press Shift+F5 to stop.
-6. Two players: Test > Clients and Servers, 2 players, Start.
+5. When the clock hits 0:00 the results show ("ROUND 1 OF 3"); 5 seconds later
+   the next map's name pops up and you respawn on it. Your score carries over.
+6. After round 3 (about 5½ minutes in), "FINAL RESULTS" shows your total for
+   15 s, then a new match starts on Bullseye Bay at 0. Press Shift+F5 to stop.
+7. Two players: Test > Clients and Servers, 2 players, Start.

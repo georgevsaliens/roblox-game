@@ -37,6 +37,7 @@ return {
 	-- tier: string, target: Model, hitCount: number). The target stays down on the shooter's
 	-- screen for the rest of the round; hitCount is how many different targets they have hit.
 	TargetHit = event("TargetHit"),
-	-- Server -> everyone at the end of a round: (ranking: { { name: string, score: number, userId: number } }).
+	-- Server -> everyone at the end of a round: (standings: { Round.Entry }, round: number).
+	-- Standings are by match total, best first; `round` is the round just played (1-3).
 	RoundOver = event("RoundOver"),
 }

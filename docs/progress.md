@@ -17,6 +17,56 @@ Verified: <lune run check / playtest scenario and result>
 Not verified: <e.g. multiplayer, phones, feel>
 ```
 
+## 2026-12-16: Three-round matches with a final leaderboard (branch `feat/match-totals`)
+
+What changed, from George's second playtest note ("stop it after 3 rounds and
+add all three scores up for a final leaderboard"):
+
+- **Rounds and matches.** The server now plays 3-round matches: Bullseye Bay,
+  then Snowglobe Village, then Tumbleweed Canyon. The round number picks the
+  map, so every match plays all three. After round 3, "MATCH OVER!" pops up and
+  the final standings stay up for 15 s (a round's results stay 5 s). Then a new
+  match starts on Bullseye Bay with everyone back to 0. The server starts the
+  next match by itself, so a late joiner never waits long.
+- **Scores add up.** "Score" in the player list and the top bar is your match
+  total and no longer resets each round. The per-round "Best" stat is gone. The
+  server also keeps what you scored in the round just played, for the results.
+- **Screen.** The top bar reads "ROUND 2/3" while playing, and "ROUND 3 IN" or
+  "NEW MATCH IN" between rounds. The results panel is titled "ROUND 1 OF 3" and
+  shows the top three by total plus "This round +40 · Total 120 · #2". After
+  round 3 it is titled "FINAL RESULTS", with "You won with N points!", "Tied for
+  first…", "You placed #k…" or, when playing alone, "Your total: N points!".
+- `RoundOver` now carries `(standings, round)`, and a new ReplicatedStorage
+  attribute `RoundNumber` holds the round being played or the next one. The
+  match rules (`isFinal`, `nextRound`, `resultsSeconds`) are in `logic/Round`
+  with spec tests.
+- README "Sharing the game with testers" now matches Roblox's current docs:
+  you can add a tester as an early tester or give them Play access, and Play
+  access needs the Playtesters switch turned on.
+
+How to see it:
+
+1. `rojo serve` running and Studio connected; press F5.
+2. Hit a few targets in round 1. When time runs out, the panel says
+   "ROUND 1 OF 3" with "This round +N · Total N".
+3. On Snowglobe Village your score starts where it left off. Score again.
+4. After round 3 on Tumbleweed Canyon (about 5½ minutes in), "MATCH OVER!" and
+   "FINAL RESULTS" show your total for 15 s. Then Bullseye Bay loads and your
+   score is 0 again, with "ROUND 1/3" at the top.
+
+Verified: `lune run check` passes (25 tests). `studio-playtester` played one
+full match solo: the score went 20, 40, 60 across the three rounds without
+resetting; the titles were "ROUND 1 OF 3", "ROUND 2 OF 3" and "FINAL RESULTS"
+with "Your total: 60 points!"; the final panel stayed up 15.2 s; then Bullseye
+Bay loaded with the score at 0 and "ROUND 1/3". No script errors or warnings.
+`luau-reviewer` found no rule violations in the code. Its findings were fixed:
+the tie wording, an unused return value and these docs.
+
+Not verified: two or more players. The standings with several names, ties and
+"You placed #2" have never been on screen; test with Test > Clients and
+Servers, 2 players. Whether 15 s is the right length for the final screen is a
+question of feel.
+
 ## 2026-12-16: A new map every round, once-a-round targets, working pads (branch `feat/map-rotation`)
 
 What changed, from George's first playtest notes:

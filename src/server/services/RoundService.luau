@@ -1,9 +1,12 @@
 --!strict
--- Runs the rounds for the whole server, forever, on a new map each round:
--- Intermission (last round's results, then the next map loads and everyone respawns
--- on it to look around), Countdown (3, 2, 1), Playing (targets up, scores count).
--- Clients read the phase from ReplicatedStorage attributes: RoundPhase (string) and
--- PhaseEndsAt (server time, from Workspace:GetServerTimeNow()).
+-- Runs the game for the whole server, forever, as 3-round matches with one map per
+-- round: Intermission (last round's results, then the next map loads and everyone
+-- respawns on it to look around), Countdown (3, 2, 1), Playing (targets up, scores
+-- count). Points add up across a match; after round 3 the final standings stay up
+-- longer, then a new match starts on map 1 with everyone back to 0.
+-- Clients read ReplicatedStorage attributes: RoundPhase (string), PhaseEndsAt (server
+-- time, from Workspace:GetServerTimeNow()) and RoundNumber (the round being played,
+-- or the next one during an intermission).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,16 +26,15 @@ local function setPhase(phase: Round.Phase, seconds: number)
 end
 
 -- Builds map `index` and its targets. If that map's code errors, falls back to
--- map 1, so one broken map cannot stop the rounds. Returns the index loaded.
-local function loadMap(index: number): number
+-- map 1, so one broken map cannot stop the rounds.
+local function loadMap(index: number)
 	local ok, result = pcall(MapService.load, index)
 	if ok then
 		TargetService.load(result)
-		return index
+		return
 	end
 	warn(`[rounds] map {index} failed to build, loading map 1 instead: {result}`)
 	TargetService.load(MapService.load(1))
-	return 1
 end
 
 -- Everyone gets a fresh character on one of the new map's spawn pads.
@@ -50,27 +52,32 @@ function RoundService.Init() end
 
 function RoundService.Start()
 	task.spawn(function()
-		local mapIndex = loadMap(1)
-		local first = true
+		local round = 1
+		loadMap(1)
+		ReplicatedStorage:SetAttribute("RoundNumber", round)
+		setPhase("Intermission", Round.RESULTS_SECONDS + Round.MAP_PREVIEW_SECONDS)
+		task.wait(Round.RESULTS_SECONDS + Round.MAP_PREVIEW_SECONDS)
 		while true do
-			setPhase("Intermission", Round.INTERMISSION_SECONDS)
-			if first then
-				task.wait(Round.INTERMISSION_SECONDS)
-			else
-				task.wait(Round.RESULTS_SECONDS)
-				mapIndex = loadMap(mapIndex % MapService.count() + 1)
-				respawnEveryone()
-				task.wait(Round.INTERMISSION_SECONDS - Round.RESULTS_SECONDS)
-			end
-			first = false
 			setPhase("Countdown", Round.COUNTDOWN_SECONDS)
 			task.wait(Round.COUNTDOWN_SECONDS)
-			ScoreService.resetRound()
+			ScoreService.startRound()
 			TargetService.setAllActive(true)
 			setPhase("Playing", Round.PLAYING_SECONDS)
 			task.wait(Round.PLAYING_SECONDS)
 			TargetService.setAllActive(false)
-			Remotes.RoundOver:FireAllClients(ScoreService.finishRound())
+
+			local resultsSeconds = Round.resultsSeconds(round)
+			Remotes.RoundOver:FireAllClients(ScoreService.finishRound(), round)
+			round = Round.nextRound(round)
+			ReplicatedStorage:SetAttribute("RoundNumber", round)
+			setPhase("Intermission", resultsSeconds + Round.MAP_PREVIEW_SECONDS)
+			task.wait(resultsSeconds)
+			if round == 1 then
+				ScoreService.resetMatch()
+			end
+			loadMap((round - 1) % MapService.count() + 1)
+			respawnEveryone()
+			task.wait(Round.MAP_PREVIEW_SECONDS)
 		end
 	end)
 end

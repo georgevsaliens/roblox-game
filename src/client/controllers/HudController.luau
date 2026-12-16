@@ -1,11 +1,12 @@
 --!strict
 -- Everything on screen except the blaster: the crosshair and hitmarker, the round
--- clock and your score at the top with how many of the map's targets you have hit,
--- the big 3-2-1-GO countdown, "+10" popups where a target was hit, the results
--- between rounds, the next map's name when it loads, and a one-line controls hint.
--- Reads ReplicatedStorage attributes (RoundPhase, PhaseEndsAt from RoundService;
--- MapName from MapService; TargetCount from TargetService) and your score from
--- leaderstats; listens to TargetHit and RoundOver.
+-- number, clock and your match total at the top with how many of the map's targets
+-- you have hit, the big 3-2-1-GO countdown, "+10" popups where a target was hit, the
+-- standings between rounds (and the final standings after round 3), the next map's
+-- name when it loads, and a one-line controls hint.
+-- Reads ReplicatedStorage attributes (RoundPhase, PhaseEndsAt, RoundNumber from
+-- RoundService; MapName from MapService; TargetCount from TargetService) and your
+-- score from leaderstats; listens to TargetHit and RoundOver.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,6 +49,7 @@ local resultsNext: TextLabel
 local hintLabel: TextLabel
 
 local lastRanking: { Round.Entry }? = nil
+local lastRound = 0 -- the round lastRanking is from
 local lastClockText = ""
 local lastCountdownNumber = 0
 local hitmarkerShownAt = -math.huge
@@ -171,7 +173,7 @@ local function buildResults()
 	results.Name = "Results"
 	results.AnchorPoint = Vector2.new(0.5, 0)
 	results.Position = UDim2.new(0.5, 0, 0, 96)
-	results.Size = UDim2.fromOffset(360, 250)
+	results.Size = UDim2.fromOffset(420, 250)
 	results.BackgroundColor3 = PANEL
 	results.BackgroundTransparency = 0.1
 	results.Visible = false
@@ -242,8 +244,8 @@ local function showResults()
 	local ranking = lastRanking
 	if not ranking then
 		resultsTitle.Text = "GET READY!"
-		resultsRows[1].Text = "Each target counts once: explore!"
-		resultsRows[2].Text = "Smaller targets = more points."
+		resultsRows[1].Text = "3 rounds, 3 maps: your points add up!"
+		resultsRows[2].Text = "Each target counts once: explore!"
 		resultsRows[3].Text = "The gold one in the sky is worth 75!"
 		for _, row in resultsRows do
 			row.TextColor3 = WHITE
@@ -252,7 +254,10 @@ local function showResults()
 		resultsYou.Text = ""
 		return
 	end
-	resultsTitle.Text = "ROUND OVER"
+	local final = Round.isFinal(lastRound)
+	resultsTitle.Text = if final
+		then "FINAL RESULTS"
+		else string.format("ROUND %d OF %d", lastRound, Round.ROUNDS_PER_MATCH)
 	local you = 0
 	for i, entry in ranking do
 		if entry.userId == player.UserId then
@@ -265,10 +270,20 @@ local function showResults()
 		row.TextSize = 24
 		row.Text = if entry then string.format("%d.  %s  —  %d", i, entry.name, entry.score) else ""
 	end
-	local yourScore = if you > 0 then ranking[you].score else 0
-	resultsYou.Text = if #ranking > 1 and you > 0
-		then string.format("You placed #%d with %d points", you, yourScore)
-		else string.format("You scored %d points!", yourScore)
+	local yours = if you > 0 then ranking[you] else nil
+	local total = if yours then yours.score else 0
+	local versus = #ranking > 1 and you > 0
+	if final then
+		local tiedTop = versus and ranking[1].score == ranking[2].score and total == ranking[1].score
+		resultsYou.Text = if tiedTop
+			then string.format("Tied for first with %d points!", total)
+			elseif versus and you == 1 then string.format("You won with %d points!", total)
+			elseif versus then string.format("You placed #%d with %d points", you, total)
+			else string.format("Your total: %d points!", total)
+	else
+		local line = string.format("This round +%d  ·  Total %d", if yours then yours.round else 0, total)
+		resultsYou.Text = if versus then string.format("%s  ·  #%d", line, you) else line
+	end
 end
 
 local function numberAttribute(name: string): number
@@ -278,6 +293,10 @@ end
 
 local function refreshTargets()
 	targetsLabel.Text = string.format("TARGETS  %d / %d", targetsHit, numberAttribute("TargetCount"))
+end
+
+local function currentRound(): number
+	return math.max(1, numberAttribute("RoundNumber"))
 end
 
 local function currentPhase(): string
@@ -294,7 +313,7 @@ local function onPhaseChanged(joining: boolean?)
 	if phase == "Intermission" then
 		showResults()
 		if lastRanking and not joining then
-			pop("TIME'S UP!", GOLD)
+			pop(if Round.isFinal(lastRound) then "MATCH OVER!" else "TIME'S UP!", GOLD)
 			fadeBig(1.4)
 			SoundController.play("ROUND_END", 0.8)
 		end
@@ -323,12 +342,15 @@ local function onRender()
 			TweenService:Create(clockLabel, TweenInfo.new(0.25), { TextSize = 32 }):Play()
 		end
 	end
-	phaseLabel.Text = if phase == "Playing"
-		then "TIME LEFT"
-		elseif phase == "Countdown" then "STARTING"
-		else "NEXT ROUND"
+	local round = currentRound()
+	local seconds = math.max(0, math.ceil(remaining))
 	if phase == "Intermission" then
-		resultsNext.Text = "Next round in " .. math.max(0, math.ceil(remaining))
+		phaseLabel.Text = if round == 1 then "NEW MATCH IN" else string.format("ROUND %d IN", round)
+	else
+		phaseLabel.Text = string.format("ROUND %d/%d", round, Round.ROUNDS_PER_MATCH)
+	end
+	if phase == "Intermission" then
+		resultsNext.Text = if round == 1 then `New match in {seconds}` else `Next round in {seconds}`
 	elseif phase == "Countdown" then
 		local n = math.ceil(remaining)
 		if n >= 1 and n ~= lastCountdownNumber then
@@ -441,8 +463,9 @@ function HudController.Start()
 	refreshTargets()
 	RunService.RenderStepped:Connect(onRender)
 	Remotes.TargetHit.OnClientEvent:Connect(onTargetHit)
-	Remotes.RoundOver.OnClientEvent:Connect(function(ranking: { Round.Entry })
+	Remotes.RoundOver.OnClientEvent:Connect(function(ranking: { Round.Entry }, round: number)
 		lastRanking = ranking
+		lastRound = round
 		if currentPhase() == "Intermission" then
 			showResults()
 		end

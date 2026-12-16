@@ -7,6 +7,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 - [ ] Bullseye Bay first playable: map, targets, blaster, rounds, HUD (branch `feat/bullseye-bay`) [George + Claude]
 - [ ] Playtest feedback round 1 (branch `feat/map-rotation`, stacked on `feat/bullseye-bay`): launch pads work when walked onto; each target counts once per round per player; harder golden target; softer lighting; a new map each round (Snowglobe Village, Tumbleweed Canyon) [George + Claude]
+- [ ] Playtest feedback round 2 (branch `feat/match-totals`, stacked on `feat/map-rotation`): a match is 3 rounds, one per map; scores add up; final leaderboard after round 3, then a new match [George + Claude]
 
 ## Next
 
@@ -22,7 +23,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Later (when the game needs it)
 
-- [ ] Bullseye Bay ideas, untested on players: hit streaks or combo multiplier; practice targets during the intermission; a short "new best!" moment; more Legendary targets or a bonus round
+- [ ] Bullseye Bay ideas, untested on players: hit streaks or combo multiplier; practice targets during the intermission; more Legendary targets or a bonus round
 
 - [ ] Cousin's machine set up per README "Setup on a new machine", once he starts building rather than only playtesting [cousin]
 

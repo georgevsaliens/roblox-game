@@ -95,6 +95,15 @@ built side by side far apart, so phones only ever hold one map's parts
 intermission. Every map's ground is flat terrain at y 0 (`Build.flatGround`),
 and players stay inside x, z ±200.
 
+## 2026-12-16: Three-round matches; points add up
+
+George asked for the game to stop after three rounds and rank everyone by their
+total. A match is `Round.ROUNDS_PER_MATCH` (3) rounds, one per map in `MAPS`
+order, so every match plays all three maps. leaderstats "Score" is the match
+total (the per-round "Best" stat is gone). After the final standings the server
+starts a new match by itself rather than stopping, so a server never sits idle
+and a player who joins late gets a fresh match within minutes.
+
 ## 2026-12-16: Each target counts once per round, per player
 
 So that players explore the whole map instead of camping the nearest targets,
