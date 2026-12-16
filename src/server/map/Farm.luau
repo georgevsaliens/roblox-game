@@ -158,7 +158,7 @@ local function fine(part: BasePart)
 	part.CastShadow = false
 end
 
--- A sign board with fixed text. `face` is the side of the board the text is on.
+-- A sign board with fixed text, shown on each of the given faces.
 local function sign(
 	c: Ctx,
 	x: number,
@@ -167,25 +167,27 @@ local function sign(
 	sx: number,
 	sy: number,
 	sz: number,
-	face: Enum.NormalId,
+	faces: { Enum.NormalId },
 	text: string,
 	background: Color3,
 	textColor: Color3
 )
 	local part = box(c, x, y, z, sx, sy, sz, background, M.WoodPlanks)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.Parent = part
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = textColor
-	label.Parent = gui
+	for _, face in faces do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.Parent = part
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.TextScaled = true
+		label.Font = Enum.Font.FredokaOne
+		label.TextColor3 = textColor
+		label.Parent = gui
+	end
 end
 
 local function truss(c: Ctx, x: number, y: number, z: number, height: number, color: Color3): TrussPart
@@ -401,7 +403,7 @@ local function barnShell(b: Ctx)
 			window(sub(b, s * 15, 8.5, z, s * 90), 2.6, 3.2, C.white, nil)
 		end
 	end
-	sign(b, -10.8, 7.5, 13.2, 6.4, 2.4, 0.3, Enum.NormalId.Back, "HONEY HILL FARM", C.cream, BARN_RED)
+	sign(b, -10.8, 7.5, 13.2, 6.4, 2.4, 0.3, { Enum.NormalId.Back }, "HONEY HILL FARM", C.cream, BARN_RED)
 	box(b, 10.8, 7.5, 13.2, 6.4, 2.4, 0.3, C.cream, M.WoodPlanks)
 	ball(b, 10.8, 7.5, 13.5, 1.6, C.yellow)
 end
@@ -498,7 +500,7 @@ local function barnInterior(b: Ctx)
 	haybale(b, 10.5, 15.65, -10.5, 0)
 	haybale(b, 12.4, 15.65, 4.5, 90)
 	wedge(b, -2, 14.2, -9.6, 7, 1.6, 4, 180, HAY, M.Fabric)
-	wedge(b, 4, 14.2, -9.6, 4, 1.0, 3, 180, HAY_DARK, M.Fabric)
+	wedge(b, 4, 13.9, -9.6, 4, 1.0, 3, 180, HAY_DARK, M.Fabric)
 	-- A pitchfork stuck in the hay.
 	stand(b, -2, 14.5, -9.5, 0.25, 5, 0.25, C.woodDark, M.Wood)
 	for _, s in { -1, 0, 1 } do
@@ -722,8 +724,7 @@ local function buildField(area: Instance, spots: { Build.Spot })
 		stand(f, 22, 0, z, 0.9, 9, 0.9, C.woodDark, M.Wood)
 	end
 	box(f, 22, 8.7, -112, 0.9, 0.9, 8.2, C.woodDark, M.Wood)
-	sign(f, 22, 7.5, -112, 0.3, 1.6, 5.4, Enum.NormalId.Left, "CROPS", C.cream, C.leaf)
-	sign(f, 22, 7.5, -112, 0.3, 1.6, 5.4, Enum.NormalId.Right, "CROPS", C.cream, C.leaf)
+	sign(f, 22, 7.5, -112, 0.3, 1.6, 5.4, { Enum.NormalId.Left, Enum.NormalId.Right }, "CROPS", C.cream, C.leaf)
 
 	buildScarecrow(area)
 
@@ -1065,9 +1066,9 @@ local function buildProps(area: Instance)
 		box(p, -14 + s * 3.3, 0.8, -82, 0.4, 1.6, 1.8, C.woodDark, M.WoodPlanks)
 		stand(p, -14 + s * 2.2, 0, -82, 0.5, 0.6, 3, C.wood, M.Wood)
 	end
-	cyl(p, -9.4, 1.2, -82, 2.4, 1.2, C.blue)
+	cyl(p, -9.4, 1.6, -82, 3.2, 1.2, C.blue)
 	beam(p, V(-9.4, 2.4, -82), V(-12.3, 2.0, -82), 0.4, 0.4, C.blue)
-	beam(p, V(-9.4, 3.0, -82), V(-7.9, 3.4, -82), 0.3, 0.3, C.red)
+	beam(p, V(-9.4, 3.2, -82), V(-7.9, 3.6, -82), 0.3, 0.3, C.red)
 	-- Trees and bushes round the edges.
 	tree(p, -51, -59.5, 0.9)
 	tree(p, -51, -72, 0.9)
