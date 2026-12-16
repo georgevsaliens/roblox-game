@@ -112,8 +112,11 @@ local function track(target: Model)
 
 	target:GetAttributeChangedSignal("Active"):Connect(function()
 		entry.settled = false
-		if target:GetAttribute("Active") == true then
+		if target:GetAttribute("Active") == true and entry.downAt then
 			entry.downAt = nil -- a new round: it is up for you again
+			for _, part in entry.faceParts do
+				part.CanQuery = true
+			end
 		end
 	end)
 	target.Destroying:Connect(function()
@@ -169,6 +172,10 @@ local function onTargetHit(_points: number, _bullseye: boolean, _position: Vecto
 	local now = Workspace:GetServerTimeNow()
 	entry.downAt = now
 	entry.settled = false
+	-- Your shots now pass over it (this client's copy only).
+	for _, part in entry.faceParts do
+		part.CanQuery = false
+	end
 	confetti(TargetPose.face(target, now).Position, if tier == "Legendary" then 80 else 30)
 end
 

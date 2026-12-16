@@ -88,9 +88,16 @@ end
 
 local function buildPost(target: Model, face: CFrame, radius: number)
 	local bottom = face.Position - Vector3.new(0, radius, 0)
+	-- Players may still be standing around from the previous map.
+	local exclude: { Instance } = { folder }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(exclude, player.Character)
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { folder }
+	params.FilterDescendantsInstances = exclude
 	params.IgnoreWater = true
 	local hit = Workspace:Raycast(bottom, Vector3.new(0, -MAX_POST_LENGTH, 0), params)
 	if not hit then

@@ -6,6 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] Bullseye Bay first playable: map, targets, blaster, rounds, HUD (branch `feat/bullseye-bay`) [George + Claude]
+- [ ] Playtest feedback round 1 (branch `feat/map-rotation`, stacked on `feat/bullseye-bay`): launch pads work when walked onto; each target counts once per round per player; harder golden target; softer lighting; a new map each round (Snowglobe Village, Tumbleweed Canyon) [George + Claude]
 
 ## Next
 

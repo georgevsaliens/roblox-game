@@ -22,8 +22,17 @@ local function setPhase(phase: Round.Phase, seconds: number)
 	ReplicatedStorage:SetAttribute("RoundPhase", phase)
 end
 
-local function loadMap(index: number)
-	TargetService.load(MapService.load(index))
+-- Builds map `index` and its targets. If that map's code errors, falls back to
+-- map 1, so one broken map cannot stop the rounds. Returns the index loaded.
+local function loadMap(index: number): number
+	local ok, result = pcall(MapService.load, index)
+	if ok then
+		TargetService.load(result)
+		return index
+	end
+	warn(`[rounds] map {index} failed to build, loading map 1 instead: {result}`)
+	TargetService.load(MapService.load(1))
+	return 1
 end
 
 -- Everyone gets a fresh character on one of the new map's spawn pads.
@@ -31,7 +40,7 @@ local function respawnEveryone()
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
 			if player.Parent then
-				player:LoadCharacterAsync()
+				pcall(player.LoadCharacterAsync, player) -- fails only if they just left
 			end
 		end)
 	end
@@ -41,8 +50,7 @@ function RoundService.Init() end
 
 function RoundService.Start()
 	task.spawn(function()
-		local mapIndex = 1
-		loadMap(mapIndex)
+		local mapIndex = loadMap(1)
 		local first = true
 		while true do
 			setPhase("Intermission", Round.INTERMISSION_SECONDS)
@@ -50,8 +58,7 @@ function RoundService.Start()
 				task.wait(Round.INTERMISSION_SECONDS)
 			else
 				task.wait(Round.RESULTS_SECONDS)
-				mapIndex = mapIndex % MapService.count() + 1
-				loadMap(mapIndex)
+				mapIndex = loadMap(mapIndex % MapService.count() + 1)
 				respawnEveryone()
 				task.wait(Round.INTERMISSION_SECONDS - Round.RESULTS_SECONDS)
 			end
