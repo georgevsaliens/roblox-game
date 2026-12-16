@@ -12,10 +12,27 @@ tests["NaN and infinity are not finite numbers; strings are not numbers"] = func
 	assert(not ShotRules.isFinite("3"))
 end
 
-tests["a first shot is always allowed; a second must wait most of the interval"] = function()
-	assert(ShotRules.cooldownOk(nil, 100))
-	assert(not ShotRules.cooldownOk(100, 100 + Blaster.FIRE_INTERVAL * 0.5))
-	assert(ShotRules.cooldownOk(100, 100 + Blaster.FIRE_INTERVAL))
+tests["shots may bunch up a little, but the long-run rate is the blaster's"] = function()
+	-- A burst of three bunched-up shots is allowed, a fourth at the same moment is not.
+	local ok, left = ShotRules.takeShot(nil, nil, 100)
+	assert(ok and left == 2)
+	ok, left = ShotRules.takeShot(left, 100, 100)
+	assert(ok and left == 1)
+	ok, left = ShotRules.takeShot(left, 100, 100)
+	assert(ok and left == 0)
+	local refused = ShotRules.takeShot(left, 100, 100)
+	assert(not refused)
+	-- One interval later exactly one more shot is allowed.
+	ok, left = ShotRules.takeShot(0, 100, 100 + Blaster.FIRE_INTERVAL)
+	assert(ok and left < 1e-6)
+	-- Firing steadily at the blaster's rate never runs out.
+	local tokens, at = nil :: number?, nil :: number?
+	for i = 1, 50 do
+		local now = 200 + i * Blaster.FIRE_INTERVAL
+		local allowed, remaining = ShotRules.takeShot(tokens, at, now)
+		assert(allowed)
+		tokens, at = remaining, now
+	end
 end
 
 tests["a shot must start near the head and land within range"] = function()

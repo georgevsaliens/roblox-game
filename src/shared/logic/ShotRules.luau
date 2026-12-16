@@ -7,8 +7,9 @@ local Targets = require("../config/Targets")
 
 local ShotRules = {}
 
--- Shots may arrive a bit bunched up by the network, so allow 70% of the interval.
-local COOLDOWN_SLACK = 0.7
+-- Shots can arrive bunched up by the network: a player may have up to this many
+-- shots in hand, refilled at one per FIRE_INTERVAL, so the long-run rate is exact.
+local BURST = 3
 -- How far the reported muzzle may be from the character's head on the server.
 local MAX_ORIGIN_OFFSET = 15
 -- Oldest shot time accepted, in seconds before now (covers a slow connection).
@@ -22,9 +23,18 @@ function ShotRules.isFinite(value: unknown): boolean
 	return type(value) == "number" and math.isfinite(value)
 end
 
--- True if enough time has passed since this player's last accepted shot.
-function ShotRules.cooldownOk(lastShotAt: number?, now: number): boolean
-	return lastShotAt == nil or now - lastShotAt >= Blaster.FIRE_INTERVAL * COOLDOWN_SLACK
+-- Spends one shot from a player's allowance. `tokens` and `lastAt` are what this
+-- returned last time (nil for a first shot). Returns whether the shot is allowed
+-- and the shots left; store both only when it is allowed.
+function ShotRules.takeShot(tokens: number?, lastAt: number?, now: number): (boolean, number)
+	local available = BURST
+	if tokens and lastAt then
+		available = math.min(BURST, tokens + math.max(0, now - lastAt) / Blaster.FIRE_INTERVAL)
+	end
+	if available < 1 - 1e-6 then -- tolerance for float rounding of the elapsed time
+		return false, available
+	end
+	return true, math.max(0, available - 1)
 end
 
 -- True if the shot starts close enough to the shooter's head.

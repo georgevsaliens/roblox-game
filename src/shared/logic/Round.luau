@@ -4,7 +4,7 @@
 -- Pure: tested in tests/Round.spec.luau.
 
 export type Phase = "Intermission" | "Countdown" | "Playing"
-export type Entry = { name: string, score: number }
+export type Entry = { name: string, score: number, userId: number }
 
 local Round = {}
 

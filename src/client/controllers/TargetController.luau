@@ -27,6 +27,7 @@ type Entry = {
 	postOffsets: { CFrame },
 	radius: number,
 	moving: boolean,
+	postMoves: boolean, -- sliding and orbiting targets carry their post; bobbing ones leave it planted
 	settled: boolean, -- drawn at rest; nothing to redraw until something changes
 }
 
@@ -83,13 +84,14 @@ local function track(target: Model)
 		return
 	end
 	local face = target:WaitForChild("Face", 10)
-	if not face or target.Parent == nil then
+	if not face or target.Parent == nil or entries[target] then
 		return
 	end
 	local base = TargetPose.base(target)
 	local faceParts, faceOffsets = collect(face, base)
 	local postParts, postOffsets = collect(target:FindFirstChild("Post"), base)
 	local tier = target:GetAttribute("Tier")
+	local kind = target:GetAttribute("MotionKind")
 	local info = if type(tier) == "string" and Targets.isTier(tier) then Targets.TIERS[tier :: Targets.Tier] else nil
 	local entry: Entry = {
 		faceParts = faceParts,
@@ -97,14 +99,15 @@ local function track(target: Model)
 		postParts = postParts,
 		postOffsets = postOffsets,
 		radius = if info then info.radius else 2.5,
-		moving = type(target:GetAttribute("MotionKind")) == "string",
+		moving = type(kind) == "string",
+		postMoves = kind == "slide" or kind == "orbit",
 		settled = false,
 	}
 	entries[target] = entry
 
 	target:GetAttributeChangedSignal("Active"):Connect(function()
 		entry.settled = false
-		if target:GetAttribute("Active") == false and target:GetAttribute("ChangedAt") ~= 0 then
+		if target:GetAttribute("Active") == false and target:GetAttribute("Hit") == true then
 			local now = Workspace:GetServerTimeNow()
 			local position = TargetPose.face(target, now).Position
 			confetti(position, if tier == "Legendary" then 80 else 30)
@@ -122,9 +125,11 @@ local function draw()
 	for target, entry in entries do
 		local active = target:GetAttribute("Active") == true
 		local changedAt = numberAttribute(target, "ChangedAt")
-		local waitingToRise = active and changedAt > now
+		-- A change stamped a moment ahead of this client's clock (a staggered rise, or
+		-- clock drift) still needs drawing once its time comes.
+		local pending = changedAt > now
 		local flipping = TargetMotion.isFlipping(active, changedAt, now)
-		if entry.moving or flipping or waitingToRise or not entry.settled then
+		if entry.moving or flipping or pending or not entry.settled then
 			local anchor, face = TargetPose.at(target, now)
 			local angle = TargetMotion.flipAngle(active, changedAt, now)
 			-- Tip back about the bottom edge of the disc.
@@ -134,13 +139,13 @@ local function draw()
 				table.insert(parts, part)
 				table.insert(cframes, tipped * entry.faceOffsets[i])
 			end
-			if entry.moving then
+			if entry.postMoves then
 				for i, part in entry.postParts do
 					table.insert(parts, part)
 					table.insert(cframes, anchor * entry.postOffsets[i])
 				end
 			end
-			entry.settled = not flipping and not waitingToRise
+			entry.settled = not flipping and not pending
 		end
 	end
 	if #parts > 0 then

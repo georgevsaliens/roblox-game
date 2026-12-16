@@ -137,9 +137,12 @@ local function createTarget(id: number, spot: Build.Spot): Model
 	return target
 end
 
-local function setActive(target: Model, active: boolean, at: number)
-	target:SetAttribute("Active", active)
+-- `hit` is true when a shot knocked it down (clients burst confetti), false when
+-- a round ends. Active is set last so clients see the other values when it changes.
+local function setActive(target: Model, active: boolean, at: number, hit: boolean?)
+	target:SetAttribute("Hit", hit == true)
 	target:SetAttribute("ChangedAt", at)
+	target:SetAttribute("Active", active)
 end
 
 function TargetService.Init()
@@ -185,6 +188,11 @@ function TargetService.tryHit(target: Instance, hitPoint: Vector3, judgeTime: nu
 	if target:GetAttribute("Active") ~= true then
 		return nil, false
 	end
+	-- Not while it is still waiting to rise (the staggered start of a round).
+	local changedAt = target:GetAttribute("ChangedAt")
+	if type(changedAt) == "number" and changedAt > judgeTime then
+		return nil, false
+	end
 	local tier = target:GetAttribute("Tier")
 	if not (type(tier) == "string" and Targets.isTier(tier)) then
 		return nil, false
@@ -196,7 +204,7 @@ function TargetService.tryHit(target: Instance, hitPoint: Vector3, judgeTime: nu
 	end
 	local offCentre = math.sqrt(localHit.X * localHit.X + localHit.Y * localHit.Y)
 
-	setActive(target, false, Workspace:GetServerTimeNow())
+	setActive(target, false, Workspace:GetServerTimeNow(), true)
 	generation[target] += 1
 	local myGeneration = generation[target]
 	task.delay(info.respawnSeconds, function()

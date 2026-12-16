@@ -137,7 +137,7 @@ end
 
 -- A bouncy launch pad lying on the ground at `cframe` (its centre at ground level).
 -- Stepping on it throws the player up; `power` is the upward speed (default 110,
--- about 25 studs high). LaunchPadController does the throwing.
+-- about 30 studs high). LaunchPadController does the throwing.
 function Build.launchPad(parent: Instance, cframe: CFrame, power: number?): Model
 	local pad = Build.model("LaunchPad", parent)
 	Build.cylinder(pad, cframe * CFrame.new(0, 0.3, 0), 0.6, 9, Build.COLORS.black)

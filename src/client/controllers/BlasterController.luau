@@ -49,7 +49,6 @@ local effects: Folder
 local fireAction: InputAction
 local fireButton: TextButton
 
-local firing = false
 local lastShot = 0
 local recoil = 0
 local sway = Vector2.zero
@@ -274,10 +273,6 @@ local function buildInput()
 	touch.UIButton = fireButton
 	touch.Parent = fireAction
 	context.Parent = player:WaitForChild("PlayerScripts")
-
-	fireAction.StateChanged:Connect(function(state)
-		firing = state == true
-	end)
 end
 
 local function showFireButton()
@@ -285,16 +280,17 @@ local function showFireButton()
 end
 
 local function onRender(dt: number)
+	camera = Workspace.CurrentCamera
 	local character = aliveCharacter()
 	if not character then
 		viewmodel.Parent = nil
-		firing = false
 		return
 	end
 	viewmodel.Parent = camera
 
+	-- Read the button each frame (not on change) so a held button after respawning still fires.
 	local now = os.clock()
-	if firing and now - lastShot >= Blaster.FIRE_INTERVAL then
+	if fireAction:GetState() == true and now - lastShot >= Blaster.FIRE_INTERVAL then
 		lastShot = now
 		shoot()
 	end
@@ -335,7 +331,12 @@ end
 -- Other players: a small copy of the blaster welded to their right hand, drawn
 -- only on this client, so you can see who is shooting.
 local function holdBlaster(character: Model)
-	local hand = character:WaitForChild("RightHand", 10) or character:FindFirstChild("Right Arm")
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not (humanoid and humanoid:IsA("Humanoid")) then
+		return
+	end
+	local r15 = humanoid.RigType == Enum.HumanoidRigType.R15
+	local hand = character:WaitForChild(if r15 then "RightHand" else "Right Arm", 10)
 	if not (hand and hand:IsA("BasePart")) or character.Parent == nil then
 		return
 	end
@@ -366,8 +367,8 @@ local function holdBlaster(character: Model)
 		piece(Enum.PartType.Cylinder, Vector3.new(0.12, 0.3, 0.3), CFrame.new(0, 0.03, -1.1) * sideways, PALETTE.trim)
 	local tipMuzzle = Instance.new("Attachment")
 	tipMuzzle.Name = "Muzzle"
-	tipMuzzle.WorldPosition = (hand.CFrame * grip * CFrame.new(0, 0.03, -1.2)).Position
 	tipMuzzle.Parent = tip
+	tipMuzzle.WorldPosition = (hand.CFrame * grip * CFrame.new(0, 0.03, -1.2)).Position
 	model.Parent = character
 end
 

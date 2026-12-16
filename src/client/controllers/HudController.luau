@@ -246,7 +246,7 @@ local function showResults()
 	resultsTitle.Text = "ROUND OVER"
 	local you = 0
 	for i, entry in ranking do
-		if entry.name == player.DisplayName then
+		if entry.userId == player.UserId then
 			you = i
 		end
 	end
@@ -272,20 +272,21 @@ local function currentPhase(): string
 	return if type(value) == "string" then value else "Intermission"
 end
 
-local function onPhaseChanged()
+-- `joining` is true for the first call, so joining mid-round shows no "GO!".
+local function onPhaseChanged(joining: boolean?)
 	local phase = currentPhase()
 	results.Visible = false
 	hintLabel.Visible = phase ~= "Playing"
 	if phase == "Intermission" then
 		showResults()
-		if lastRanking then
+		if lastRanking and not joining then
 			pop("TIME'S UP!", GOLD)
 			fadeBig(1.4)
 			SoundController.play("ROUND_END", 0.8)
 		end
 	elseif phase == "Countdown" then
 		lastCountdownNumber = 0
-	elseif phase == "Playing" then
+	elseif phase == "Playing" and not joining then
 		pop("GO!", Color3.fromRGB(120, 255, 120))
 		fadeBig(0.7)
 		SoundController.play("COUNTDOWN", 1, 1.5)
@@ -398,8 +399,10 @@ end
 function HudController.Start()
 	refreshHint()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshHint)
-	ReplicatedStorage:GetAttributeChangedSignal("RoundPhase"):Connect(onPhaseChanged)
-	onPhaseChanged()
+	ReplicatedStorage:GetAttributeChangedSignal("RoundPhase"):Connect(function()
+		onPhaseChanged(false)
+	end)
+	onPhaseChanged(true)
 	RunService.RenderStepped:Connect(onRender)
 	Remotes.TargetHit.OnClientEvent:Connect(onTargetHit)
 	Remotes.RoundOver.OnClientEvent:Connect(function(ranking: { Round.Entry })

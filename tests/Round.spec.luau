@@ -13,16 +13,16 @@ end
 
 tests["ranking puts the best score first and breaks ties by name"] = function()
 	local ranked = Round.rank({
-		{ name = "Zed", score = 40 },
-		{ name = "Amy", score = 90 },
-		{ name = "Bo", score = 40 },
+		{ name = "Zed", score = 40, userId = 1 },
+		{ name = "Amy", score = 90, userId = 2 },
+		{ name = "Bo", score = 40, userId = 3 },
 	})
 	assert(ranked[1].name == "Amy")
 	assert(ranked[2].name == "Bo" and ranked[3].name == "Zed")
 end
 
 tests["ranking does not change the list it was given"] = function()
-	local entries = { { name = "B", score = 1 }, { name = "A", score = 2 } }
+	local entries = { { name = "B", score = 1, userId = 1 }, { name = "A", score = 2, userId = 2 } }
 	Round.rank(entries)
 	assert(entries[1].name == "B")
 end

@@ -61,7 +61,7 @@ function ScoreService.finishRound(): { Round.Entry }
 		local score, best = stat(player, "Score"), stat(player, "Best")
 		if score and best then
 			best.Value = math.max(best.Value, score.Value)
-			table.insert(entries, { name = player.DisplayName, score = score.Value })
+			table.insert(entries, { name = player.DisplayName, score = score.Value, userId = player.UserId })
 		end
 	end
 	return Round.rank(entries)

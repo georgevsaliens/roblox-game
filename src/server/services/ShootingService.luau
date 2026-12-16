@@ -18,7 +18,7 @@ local BLOCK_SLACK = 1
 
 local ShootingService = {}
 
-local lastShotAt: { [Player]: number } = {}
+local shotBudget: { [Player]: { tokens: number, at: number } } = {}
 
 local function isFiniteVector(v: Vector3): boolean
 	return ShotRules.isFinite(v.X) and ShotRules.isFinite(v.Y) and ShotRules.isFinite(v.Z)
@@ -49,12 +49,16 @@ local function onShoot(player: Player, origin: unknown, hitPoint: unknown, targe
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	if not ShotRules.cooldownOk(lastShotAt[player], now) then
+	local budget = shotBudget[player]
+	local allowed, left = ShotRules.takeShot(budget and budget.tokens, budget and budget.at, now)
+	if not allowed then
 		return
 	end
+	shotBudget[player] = { tokens = left, at = now }
 	local character = player.Character
 	local head = if character then character:FindFirstChild("Head") else nil
-	if not (head and head:IsA("BasePart")) then
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if not (head and head:IsA("BasePart") and humanoid and humanoid.Health > 0) then
 		return
 	end
 	if not ShotRules.originOk((origin - head.Position).Magnitude) then
@@ -63,8 +67,6 @@ local function onShoot(player: Player, origin: unknown, hitPoint: unknown, targe
 	if not ShotRules.inRange((hitPoint - origin).Magnitude) then
 		return
 	end
-	lastShotAt[player] = now
-
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
 			Remotes.ShotFx:FireClient(other, player, origin, hitPoint)
@@ -74,7 +76,8 @@ local function onShoot(player: Player, origin: unknown, hitPoint: unknown, targe
 	if typeof(target) ~= "Instance" or not target:IsDescendantOf(TargetService.getFolder()) then
 		return
 	end
-	if blocked(origin, hitPoint) then
+	-- Nothing solid between the head and the claimed muzzle, or between muzzle and hit.
+	if blocked(head.Position, origin) or blocked(origin, hitPoint) then
 		return
 	end
 	local claimedTime = if type(shotTime) == "number" then shotTime else now
@@ -90,7 +93,7 @@ end
 function ShootingService.Init()
 	Remotes.Shoot.OnServerEvent:Connect(onShoot)
 	Players.PlayerRemoving:Connect(function(player)
-		lastShotAt[player] = nil
+		shotBudget[player] = nil
 	end)
 end
 
