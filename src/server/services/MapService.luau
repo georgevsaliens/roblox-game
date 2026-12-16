@@ -160,6 +160,28 @@ local function addBoundary(parent: Instance)
 	end
 end
 
+-- Four paved roads from the plaza edge out to where each area begins (the areas
+-- continue them inside their own footprints).
+local ROAD_FROM = 31 -- starts under the plaza floor
+local ROAD_TO = 55
+local ROAD_WIDTH = 10
+local ROAD_COLOR = Color3.fromRGB(214, 186, 140)
+
+local function addRoads(parent: Instance)
+	local roads = Build.model("Roads", parent)
+	local length = ROAD_TO - ROAD_FROM
+	local middle = (ROAD_FROM + ROAD_TO) / 2
+	for _, yaw in { 0, 90, 180, 270 } do
+		local turn = CFrame.Angles(0, math.rad(yaw), 0)
+		local centre = turn * CFrame.new(0, 0.1, -middle)
+		Build.block(roads, centre, Vector3.new(ROAD_WIDTH, 0.2, length), ROAD_COLOR, Enum.Material.Pavement)
+		for _, side in { -1, 1 } do
+			local edge = centre * CFrame.new(side * (ROAD_WIDTH / 2 - 0.3), 0.02, 0)
+			Build.block(roads, edge, Vector3.new(0.6, 0.2, length), Build.COLORS.cream)
+		end
+	end
+end
+
 -- The golden target circles high above the town for the whole round.
 local LEGENDARY_SPOTS: { Build.Spot } = {
 	{
@@ -183,6 +205,7 @@ function MapService.Init()
 	for _, spot in LEGENDARY_SPOTS do
 		table.insert(spots, spot)
 	end
+	addRoads(map)
 	addSpawns(map)
 	addBoundary(map)
 	map.Parent = Workspace

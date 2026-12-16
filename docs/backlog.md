@@ -5,9 +5,13 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## In progress
 
+- [ ] Bullseye Bay first playable: map, targets, blaster, rounds, HUD (branch `feat/bullseye-bay`) [George + Claude]
+
 ## Next
 
-- [ ] Pick the game concept and write it into `docs/game.md` [George + cousin]
+- [ ] Play Bullseye Bay with two clients (Test > Clients and Servers) and on a phone (Device emulator, then a real phone): check other players' lasers and held blasters, the FIRE button, and the HUD layout on a small screen [George]
+- [ ] Listen to every sound in `config/Sounds` and swap any that sound wrong [George]
+- [ ] Get the cousin's verdict on Bullseye Bay and turn it into backlog items [George + cousin]
 - [ ] Keep the open Baseplate ("Place1", unsaved) as the DEV place: select Workspace, set `UseNewLuauTypeSolver` = Enabled, then File > Publish to Roblox as a private game [George]
 - [ ] Add `servePlaceIds` to `default.project.json` once the DEV place has an ID, so Rojo can only sync into our own places [George]
 - [ ] Decide who owns the Roblox group and the revenue split, in writing, before publishing anything [George + cousin]
@@ -16,14 +20,17 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Later (when the game needs it)
 
+- [ ] Bullseye Bay ideas, untested on players: hit streaks or combo multiplier; practice targets during the intermission; a short "new best!" moment; more Legendary targets or a bonus round
+
 - [ ] Cousin's machine set up per README "Setup on a new machine", once he starts building rather than only playtesting [cousin]
 
 - [ ] Save player data with ProfileStore (via Wally) instead of starting at 0 each session
-- [ ] Remove the starter coin demo: CoinService, CoinSpinController, HudController, logic/Coins, logic/CoinMotion and their specs
 - [ ] Decide on Roblox's Server Authority mode (Workspace.AuthorityMode = Server) before building movement or combat; Roblox now recommends it over custom anti-cheat
 - [ ] Engine-level tests (jest-roblox-cli or Open Cloud Luau Execution) once there is engine-dependent logic worth regression-testing
 
 ## Done
+
+- [x] Game concept picked: Bullseye Bay, a first-person target shooter on a small cartoon island (2026-12-16)
 
 - [x] Coins spin and bob; the server only credits a coin when the player is within reach (2026-12-14)
 - [x] First Studio connection: Rojo connected, MCP enabled, `studio-playtester` passes the coin scenario (2026-12-14)

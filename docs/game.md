@@ -1,34 +1,87 @@
 # The game
 
-## Concept
+## Concept: Bullseye Bay
 
-Not decided yet. George and his cousin will pick it; see `docs/backlog.md`.
-Until then the repo holds a small starter demo that proves the pipeline works
-from a prompt to something visible in Studio.
+A bright, cartoony first-person target-shooting game on a small island. You run
+around with a toy laser blaster and knock down targets for points in 90-second
+rounds. One button: shoot. Everyone on the server plays the same round, and the
+best score wins. There is no fighting between players.
+
+The style (bright colours, chunky shapes, sunny island) is our own. It borrows
+no names, characters, places, art or music from any other game.
 
 ## What exists now
 
-**Starter coin demo** (delete it once the real game starts):
+**Rounds** (`RoundService`, `logic/Round`): the server loops forever through
+Intermission (10 s: last round's results, or "Get ready" before the first),
+Countdown (3, 2, 1) and Playing (90 s). Targets stand up when Playing starts and
+all fall when time runs out. Scores reset at the start of each round. Your best
+round this session is kept in "Best". Nothing is saved between sessions.
 
-- When the server starts, six gold coins appear in a ring 16 studs around the
-  world origin, 3 studs off the ground. Each spins half a turn per second and
-  bobs half a stud up and down (drawn by each player's client only).
-- Touching a coin adds 1 to your "Coins" stat (shown in the player list at the
-  top right) and hides the coin for 5 seconds. The server only counts a touch
-  if your character is within 8 studs of the coin. Standing on a coin's spot
-  collects it again each time it respawns.
-- A label at the top centre of the screen shows "Coins: N".
-- Coins are not saved: every new session starts at 0.
+**Targets** (`TargetService`, `TargetController`, `config/Targets`,
+`logic/TargetMotion`, `TargetPose`): round discs with coloured rings and a
+yellow bullseye, on wooden posts or hanging from buildings, spread across the
+map. Four tiers:
 
-Code: `src/server/services/CoinService.luau` (coins, leaderstats, reach check),
-`src/client/controllers/CoinSpinController.luau` (spin and bob),
-`src/client/controllers/HudController.luau` (the label),
-`src/shared/logic/Coins.luau` (ring layout, respawn and reach rules) and
-`src/shared/logic/CoinMotion.luau` (spin and bob maths), tested in `tests/`.
+| Tier | Colour | Points | Size (radius) | Back up after |
+|---|---|---|---|---|
+| Common | red | 10 | 2.5 | 4 s |
+| Rare | blue | 20 | 2.2 | 5 s |
+| Epic | purple | 35 | 1.7 | 7 s |
+| Legendary | glowing gold | 75 | 2.6 | 15 s |
+
+A hit in the yellow centre (the inner 30% of the radius) is a bullseye and
+scores double. Some targets slide side to side, bob up and down or circle; the
+single Legendary target circles high above the town. A hit target tips over
+backwards in a burst of confetti and springs back up later. Targets move only
+on each player's screen, from a shared clock; the server never moves them but
+uses the same maths to judge hits.
+
+**Blaster** (`BlasterController`, `ShootingService`, `logic/ShotRules`,
+`config/Blaster`): first-person only. Hold left mouse, the right trigger, or the
+round FIRE button on phones to shoot about six lasers a second. Each laser goes
+where the crosshair points. Your screen draws it at once and asks the server to
+score it. The server checks that you are alive, that the shot starts at your
+head and that nothing solid is in the way. It also checks that the point really
+lies on the target's face at that moment, and that you are not firing faster
+than the blaster allows. Other players see your laser in pink, coming from a
+small blaster in your hand.
+
+**Screen** (`HudController`): crosshair; a hitmarker on a hit (gold for a
+bullseye); a top bar with the clock (red in the last 10 seconds) and your score;
+big 3-2-1-GO! and TIME'S UP! text; "+20" or "BULLSEYE! +40" floating up from the
+target; the results panel between rounds; and a one-line controls hint that
+matches your device.
+
+**Sounds** (`SoundController`, `config/Sounds`): laser, hit ding (higher for a
+bullseye), countdown beeps, end-of-round sting and launch-pad whoosh. Free
+Creator Store sounds, chosen by name; swap any that sound wrong in
+`config/Sounds`.
+
+**Launch pads** (`LaunchPadController`, `Build.launchPad`): glowing green pads
+with chevrons throw you about 30 studs into the air.
+
+**The map** (`MapService`, `src/server/map/`): generated in code when the server
+starts (see `docs/decisions.md`). A grass island about 300 studs across with a
+sand beach and sea around it, and sunny cartoon lighting. Six player spawns ring
+the town square. Areas:
+
+- **Town** (centre): the square where everyone spawns.
+- **Farm** (north): red barn, silo, crop field, farmhouse, tractor, wind pump,
+  chicken coop and duck pond.
+- **Fort** (west): wooden fort and construction yard.
+- **Lookout** (east): a hill with a watchtower.
+- **Beach** (south): snack shack, lifeguard tower, umbrellas and sandcastles,
+  and a dock out over the sea with a boathouse and sailboat.
+- **Nature** (the corners between areas): trees, rocks, bushes and flowers.
 
 ## How to see the current build
 
 1. `rojo serve` running in a terminal in this repo, and Studio connected to it
    (Rojo panel > Connect), with your DEV place open.
 2. Press F5 (Test > Play). On a MacBook, F-keys may need the Fn key.
-3. Walk into a coin. Press Shift+F5 to stop.
+3. You spawn in the town square in first person. Wait for 3-2-1-GO!, then
+   click (hold) to blast targets. Watch the score at the top.
+4. Step on a green pad to launch. When the clock hits 0:00 the results show and
+   a new round starts 10 seconds later. Press Shift+F5 to stop.
+5. Two players: Test > Clients and Servers, 2 players, Start.
