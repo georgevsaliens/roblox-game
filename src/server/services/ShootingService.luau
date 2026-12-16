@@ -81,13 +81,14 @@ local function onShoot(player: Player, origin: unknown, hitPoint: unknown, targe
 		return
 	end
 	local claimedTime = if type(shotTime) == "number" then shotTime else now
-	local tier, bullseye = TargetService.tryHit(target, hitPoint, ShotRules.judgeTime(claimedTime, now))
+	local tier, bullseye, hitCount =
+		TargetService.tryHit(player, target, hitPoint, ShotRules.judgeTime(claimedTime, now))
 	if not tier then
 		return
 	end
 	local points = Scoring.points(tier, bullseye)
 	ScoreService.add(player, points)
-	Remotes.TargetHit:FireClient(player, points, bullseye, hitPoint, tier)
+	Remotes.TargetHit:FireClient(player, points, bullseye, hitPoint, tier, target, hitCount)
 end
 
 function ShootingService.Init()

@@ -1,16 +1,21 @@
 --!strict
--- Puts a bullseye target at every spot the map returns, decides hits, knocks a hit
--- target down and stands it back up after its tier's respawn time.
+-- Puts a bullseye target at every spot of the current map and decides hits. Each
+-- player may hit each target once per round (logic/RoundHits); a hit target stays
+-- down only on the shooter's screen (TargetController), so the server never knocks
+-- targets down for everyone. All targets rise when a round starts and fall when it
+-- ends.
 --
 -- The server never moves target parts. Each target's motion and its up/down state
 -- live in attributes (see TargetPose and logic/TargetMotion); every client animates
 -- the parts locally from those, and hits are judged against the same maths here.
+-- ReplicatedStorage attribute TargetCount says how many targets the map has.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local MapService = require(script.Parent.MapService)
-local Build = require(script.Parent.Parent.map.Build)
+local Build = require(script.Parent.Parent.maps.Build)
+local RoundHits = require(ReplicatedStorage.Shared.logic.RoundHits)
 local Scoring = require(ReplicatedStorage.Shared.logic.Scoring)
 local ShotRules = require(ReplicatedStorage.Shared.logic.ShotRules)
 local TargetMotion = require(ReplicatedStorage.Shared.logic.TargetMotion)
@@ -25,9 +30,7 @@ local TargetService = {}
 
 local folder: Folder
 local targets: { Model } = {}
--- Bumped on every knock-down, so a pending stand-up from an older hit is ignored.
-local generation: { [Model]: number } = {}
-local live = false
+local hits = RoundHits.new()
 
 local function rgb(values: { number }): Color3
 	return Color3.fromRGB(values[1], values[2], values[3])
@@ -133,14 +136,11 @@ local function createTarget(id: number, spot: Build.Spot): Model
 		buildPost(target, spot.cframe, Targets.TIERS[spot.tier].radius)
 	end
 	target.Parent = folder
-	generation[target] = 0
 	return target
 end
 
--- `hit` is true when a shot knocked it down (clients burst confetti), false when
--- a round ends. Active is set last so clients see the other values when it changes.
-local function setActive(target: Model, active: boolean, at: number, hit: boolean?)
-	target:SetAttribute("Hit", hit == true)
+-- Active is set last so clients see ChangedAt when it changes.
+local function setActive(target: Model, active: boolean, at: number)
 	target:SetAttribute("ChangedAt", at)
 	target:SetAttribute("Active", active)
 end
@@ -149,14 +149,27 @@ function TargetService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Targets"
 	folder.Parent = Workspace
+	Players.PlayerRemoving:Connect(function(player)
+		RoundHits.forget(hits, player.UserId)
+	end)
 end
 
-function TargetService.Start()
-	for id, spot in MapService.getSpots() do
+function TargetService.Start() end
+
+-- Replaces every target with one per spot of the map that just loaded (they start
+-- down). Call after the map is in Workspace: posts reach down to what is below.
+function TargetService.load(spots: { Build.Spot })
+	for _, target in targets do
+		target:Destroy()
+	end
+	table.clear(targets)
+	RoundHits.clear(hits)
+	for id, spot in spots do
 		if Targets.isTier(spot.tier) then
 			table.insert(targets, createTarget(id, spot))
 		end
 	end
+	ReplicatedStorage:SetAttribute("TargetCount", #targets)
 	print(`[targets] {#targets} targets placed`)
 end
 
@@ -165,12 +178,14 @@ function TargetService.getFolder(): Folder
 	return folder
 end
 
--- Stand every target up (a round starts) or knock them all down (it ends).
+-- Stand every target up (a round starts, and everyone's hits are forgotten) or
+-- knock them all down (it ends).
 function TargetService.setAllActive(active: boolean)
-	live = active
+	if active then
+		RoundHits.clear(hits)
+	end
 	local now = Workspace:GetServerTimeNow()
 	for _, target in targets do
-		generation[target] += 1
 		if target:GetAttribute("Active") ~= active then
 			local at = if active then now + math.random() * RISE_STAGGER else now
 			setActive(target, active, at)
@@ -178,41 +193,43 @@ function TargetService.setAllActive(active: boolean)
 	end
 end
 
--- Judges a hit the shooter reports on `target` at `hitPoint`, at time `judgeTime`.
--- Returns the target's tier and whether it was a bullseye, or nil if it does not
--- count. A counted hit knocks the target down until its respawn time has passed.
-function TargetService.tryHit(target: Instance, hitPoint: Vector3, judgeTime: number): (Targets.Tier?, boolean)
+-- Judges a hit `player` reports on `target` at `hitPoint`, at time `judgeTime`.
+-- Returns the target's tier, whether it was a bullseye and how many different
+-- targets the player has now hit this round; the tier is nil if the hit does not
+-- count (including a target this player already hit this round).
+function TargetService.tryHit(
+	player: Player,
+	target: Instance,
+	hitPoint: Vector3,
+	judgeTime: number
+): (Targets.Tier?, boolean, number)
 	if not (target:IsA("Model") and target.Parent == folder) then
-		return nil, false
+		return nil, false, 0
 	end
 	if target:GetAttribute("Active") ~= true then
-		return nil, false
+		return nil, false, 0
 	end
 	-- Not while it is still waiting to rise (the staggered start of a round).
 	local changedAt = target:GetAttribute("ChangedAt")
 	if type(changedAt) == "number" and changedAt > judgeTime then
-		return nil, false
+		return nil, false, 0
 	end
 	local tier = target:GetAttribute("Tier")
-	if not (type(tier) == "string" and Targets.isTier(tier)) then
-		return nil, false
+	local spotId = target:GetAttribute("SpotId")
+	if not (type(tier) == "string" and Targets.isTier(tier) and type(spotId) == "number") then
+		return nil, false, 0
+	end
+	if RoundHits.has(hits, player.UserId, spotId) then
+		return nil, false, 0
 	end
 	local info = Targets.TIERS[tier :: Targets.Tier]
 	local localHit = TargetPose.face(target, judgeTime):PointToObjectSpace(hitPoint)
 	if not ShotRules.onFace(localHit.X, localHit.Y, localHit.Z, info.radius) then
-		return nil, false
+		return nil, false, 0
 	end
 	local offCentre = math.sqrt(localHit.X * localHit.X + localHit.Y * localHit.Y)
-
-	setActive(target, false, Workspace:GetServerTimeNow(), true)
-	generation[target] += 1
-	local myGeneration = generation[target]
-	task.delay(info.respawnSeconds, function()
-		if live and generation[target] == myGeneration and target.Parent == folder then
-			setActive(target, true, Workspace:GetServerTimeNow())
-		end
-	end)
-	return tier :: Targets.Tier, Scoring.isBullseye(offCentre, info.radius)
+	RoundHits.record(hits, player.UserId, spotId)
+	return tier :: Targets.Tier, Scoring.isBullseye(offCentre, info.radius), RoundHits.count(hits, player.UserId)
 end
 
 return TargetService

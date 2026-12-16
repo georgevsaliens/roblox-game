@@ -9,7 +9,7 @@
 -- giant trees and a high target hovering between their crowns (SW).
 -- The layout is the same every run: everything random comes from Random.new(12345).
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local M = Enum.Material

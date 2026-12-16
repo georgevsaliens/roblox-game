@@ -8,7 +8,7 @@
 -- north-east, the farmhouse, wind pump and chicken coop sit west of the track and
 -- the tractor and a duck pond east of it.
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local M = Enum.Material

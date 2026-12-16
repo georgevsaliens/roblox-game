@@ -10,7 +10,7 @@
 --   z 150..190  a wooden dock out over the sea with a boathouse, a sailboat and buoys.
 -- A raised boardwalk (x -5..5) carries the road from z = 55 all the way to the dock.
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local MAT = Enum.Material

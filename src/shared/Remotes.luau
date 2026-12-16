@@ -33,8 +33,10 @@ return {
 	Shoot = event("Shoot"),
 	-- Server -> every other client, so they see the tracer: (shooter: Player, origin: Vector3, hitPoint: Vector3).
 	ShotFx = event("ShotFx"),
-	-- Server -> the shooter, a confirmed hit: (points: number, bullseye: boolean, position: Vector3, tier: string).
+	-- Server -> the shooter, a confirmed hit: (points: number, bullseye: boolean, position: Vector3,
+	-- tier: string, target: Model, hitCount: number). The target stays down on the shooter's
+	-- screen for the rest of the round; hitCount is how many different targets they have hit.
 	TargetHit = event("TargetHit"),
-	-- Server -> everyone at the end of a round: (ranking: { { name: string, score: number } }).
+	-- Server -> everyone at the end of a round: (ranking: { { name: string, score: number, userId: number } }).
 	RoundOver = event("RoundOver"),
 }

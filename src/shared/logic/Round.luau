@@ -1,6 +1,7 @@
 --!strict
 -- Round timing and the end-of-round ranking. RoundService runs the phases in order:
--- Intermission (results of the last round / get ready), Countdown, Playing.
+-- Intermission (results of the last round, then the next map loads), Countdown,
+-- Playing.
 -- Pure: tested in tests/Round.spec.luau.
 
 export type Phase = "Intermission" | "Countdown" | "Playing"
@@ -8,7 +9,9 @@ export type Entry = { name: string, score: number, userId: number }
 
 local Round = {}
 
-Round.INTERMISSION_SECONDS = 10
+Round.INTERMISSION_SECONDS = 14
+-- Into the intermission, the results stay up this long before the next map loads.
+Round.RESULTS_SECONDS = 5
 Round.COUNTDOWN_SECONDS = 3
 Round.PLAYING_SECONDS = 90
 

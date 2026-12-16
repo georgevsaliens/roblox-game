@@ -10,7 +10,7 @@
 -- the hill: a rope bridge between two outcrops, a tunnel through a rock, a waterfall into a
 -- pool, a ranger hut at the foot, and a launch pad on the east side.
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local MAT = Enum.Material

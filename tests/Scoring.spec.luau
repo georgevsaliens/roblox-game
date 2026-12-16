@@ -18,14 +18,13 @@ tests["a bullseye doubles the tier's points"] = function()
 	assert(Scoring.points("Legendary", true) == 150)
 end
 
-tests["rarer tiers are worth more, smaller and slower to come back"] = function()
+tests["rarer tiers are worth more and smaller"] = function()
 	local order: { Targets.Tier } = { "Common", "Rare", "Epic", "Legendary" }
 	for i = 2, #order do
 		local lower, higher = Targets.TIERS[order[i - 1]], Targets.TIERS[order[i]]
 		assert(higher.points > lower.points, `{order[i]} should be worth more than {order[i - 1]}`)
-		assert(higher.respawnSeconds > lower.respawnSeconds, `{order[i]} should respawn slower`)
+		assert(higher.radius < lower.radius, `{order[i]} should be smaller than {order[i - 1]}`)
 	end
-	assert(Targets.TIERS.Epic.radius < Targets.TIERS.Common.radius)
 end
 
 tests["isTier accepts the four tiers only"] = function()

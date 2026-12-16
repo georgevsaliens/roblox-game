@@ -1,12 +1,15 @@
 --!strict
--- Runs the rounds for the whole server, forever: Intermission (last round's results,
--- then "get ready"), Countdown (3, 2, 1), Playing (targets up, scores count).
+-- Runs the rounds for the whole server, forever, on a new map each round:
+-- Intermission (last round's results, then the next map loads and everyone respawns
+-- on it to look around), Countdown (3, 2, 1), Playing (targets up, scores count).
 -- Clients read the phase from ReplicatedStorage attributes: RoundPhase (string) and
 -- PhaseEndsAt (server time, from Workspace:GetServerTimeNow()).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local MapService = require(script.Parent.MapService)
 local ScoreService = require(script.Parent.ScoreService)
 local TargetService = require(script.Parent.TargetService)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -14,22 +17,51 @@ local Round = require(ReplicatedStorage.Shared.logic.Round)
 
 local RoundService = {}
 
-local function enterPhase(phase: Round.Phase, seconds: number)
+local function setPhase(phase: Round.Phase, seconds: number)
 	ReplicatedStorage:SetAttribute("PhaseEndsAt", Workspace:GetServerTimeNow() + seconds)
 	ReplicatedStorage:SetAttribute("RoundPhase", phase)
-	task.wait(seconds)
+end
+
+local function loadMap(index: number)
+	TargetService.load(MapService.load(index))
+end
+
+-- Everyone gets a fresh character on one of the new map's spawn pads.
+local function respawnEveryone()
+	for _, player in Players:GetPlayers() do
+		task.spawn(function()
+			if player.Parent then
+				player:LoadCharacterAsync()
+			end
+		end)
+	end
 end
 
 function RoundService.Init() end
 
 function RoundService.Start()
 	task.spawn(function()
+		local mapIndex = 1
+		loadMap(mapIndex)
+		local first = true
 		while true do
-			enterPhase("Intermission", Round.INTERMISSION_SECONDS)
-			enterPhase("Countdown", Round.COUNTDOWN_SECONDS)
+			setPhase("Intermission", Round.INTERMISSION_SECONDS)
+			if first then
+				task.wait(Round.INTERMISSION_SECONDS)
+			else
+				task.wait(Round.RESULTS_SECONDS)
+				mapIndex = mapIndex % MapService.count() + 1
+				loadMap(mapIndex)
+				respawnEveryone()
+				task.wait(Round.INTERMISSION_SECONDS - Round.RESULTS_SECONDS)
+			end
+			first = false
+			setPhase("Countdown", Round.COUNTDOWN_SECONDS)
+			task.wait(Round.COUNTDOWN_SECONDS)
 			ScoreService.resetRound()
 			TargetService.setAllActive(true)
-			enterPhase("Playing", Round.PLAYING_SECONDS)
+			setPhase("Playing", Round.PLAYING_SECONDS)
+			task.wait(Round.PLAYING_SECONDS)
 			TargetService.setAllActive(false)
 			Remotes.RoundOver:FireAllClients(ScoreService.finishRound())
 		end

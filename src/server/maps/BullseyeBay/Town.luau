@@ -9,7 +9,7 @@
 -- with the launch pad), market stalls, two-storey house, toy shop, ice cream kiosk.
 -- Roads (|x| < 5 or |z| < 5) stay free of props.
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local M = Enum.Material

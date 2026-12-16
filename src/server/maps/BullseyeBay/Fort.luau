@@ -10,7 +10,7 @@
 --   south-east  site office, spools, cones, barriers, a long run-and-jump ramp
 --   south-west  scaffolding and the yellow tower crane
 
-local Build = require(script.Parent.Build)
+local Build = require(script.Parent.Parent.Build)
 
 local C = Build.COLORS
 local M = Enum.Material

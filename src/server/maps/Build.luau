@@ -1,10 +1,12 @@
 --!strict
--- Helpers for building the map from code. Every part is anchored, smooth and
--- brightly coloured (the cartoon look). Area modules (Town, Farm, ...) use these;
--- MapService calls each area's build() at server start.
+-- Helpers for building maps from code, and the MapDef every map returns. Every part
+-- is anchored, smooth and brightly coloured (the cartoon look). Each map lives in
+-- its own folder, maps/<Name>/, whose Map.luau returns a MapDef; MapService builds
+-- one map at a time and swaps to the next between rounds.
 --
--- Coordinates: Y is up. The island's grass is flat at Y = 0, so a part standing on
--- the ground has its bottom at Y = 0 (centre at Y = size.Y / 2).
+-- Coordinates: Y is up. Every map's ground is flat at Y = 0 (see flatGround), so a
+-- part standing on the ground has its bottom at Y = 0 (centre at Y = size.Y / 2).
+-- Players stay inside x, z in [-200, 200] (MapService adds invisible walls there).
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -23,6 +25,35 @@ export type Motion = { kind: "slide" | "bob" | "orbit", amount: number, period: 
 -- face is a double-sided disc whose flat sides point along cframe.LookVector.
 -- `post = true` puts a wooden post under it down to whatever is below.
 export type Spot = { cframe: CFrame, tier: Tier, motion: Motion?, post: boolean? }
+
+-- A map's sky and mood. MapService applies it to Lighting and its effects when the
+-- map loads. Keep it easy on the eyes: brightness about 2, bloom subtle.
+export type Lighting = {
+	clockTime: number, -- 0..24
+	brightness: number, -- Lighting.Brightness
+	exposure: number, -- Lighting.ExposureCompensation; below 0 darkens (snow and sand need it)
+	ambient: Color3,
+	outdoorAmbient: Color3,
+	atmosphere: { density: number, offset: number, color: Color3, decay: Color3, glare: number, haze: number },
+	colorCorrection: { brightness: number, contrast: number, saturation: number, tint: Color3 },
+	bloom: { intensity: number, size: number, threshold: number },
+	sunRays: { intensity: number, spread: number },
+	clouds: { cover: number, density: number, color: Color3 },
+}
+
+-- What a map's build() returns: where targets go, and where players spawn. Each
+-- spawn is a CFrame on the ground (its Y is the floor height) whose LookVector is
+-- the way players face when they appear; MapService puts a spawn pad there.
+export type Built = { spots: { Spot }, spawns: { CFrame } }
+
+-- One whole map. `build` gets an empty Model to fill (MapService parents it to
+-- Workspace afterwards) and the Terrain, already cleared. It sets its own terrain
+-- colours and water look (Terrain:SetMaterialColor, Terrain.WaterColor ...).
+export type MapDef = {
+	name: string, -- shown to players when the map comes up, e.g. "Bullseye Bay"
+	lighting: Lighting,
+	build: (parent: Model, terrain: Terrain) -> Built,
+}
 
 Build.LAUNCH_PAD_TAG = "LaunchPad"
 
@@ -157,6 +188,63 @@ function Build.launchPad(parent: Instance, cframe: CFrame, power: number?): Mode
 		chevron.CanCollide = false
 	end
 	return pad
+end
+
+-- Flat terrain ground for a whole map, its surface exactly at y = 0, covering x and
+-- z in [-half, half] (`half` a multiple of 4; 240 reaches past the walls at 200).
+-- `pick(x, z)` names the material of the 4 x 4-stud column centred at (x, z): any
+-- solid terrain material, or Water for a pool whose surface is at y = -2. Beneath
+-- the top layer everything down to y = -24 is `bed`.
+--
+-- Why it writes voxels directly, measured in a playtest: terrain is made of 4-stud
+-- voxels, and the Fill* functions round to them (FillCylinder's surface can only sit
+-- at -2, 2, 6 ...). A full voxel layer up to y = -4 with a half-full layer on top
+-- (y -4..0) puts the ground exactly at 0. Use parts, not terrain, for hills, cliffs
+-- and rocks. Avoid Enum.Material.Grass: it grows tall blades through floors and
+-- scripts may not turn that off (LeafyGrass has none).
+function Build.flatGround(
+	terrain: Terrain,
+	half: number,
+	pick: (x: number, z: number) -> Enum.Material,
+	bed: Enum.Material
+)
+	local cells = half * 2 // 4
+	local layers = 6 -- y -24..0, 4 studs each
+	local materials: { { { Enum.Material } } } = {}
+	local occupancies: { { { number } } } = {}
+	for i = 1, cells do
+		local x = -half + 4 * i - 2 -- voxel centre
+		local materialColumn: { { Enum.Material } } = {}
+		local occupancyColumn: { { number } } = {}
+		for layer = 1, layers do
+			materialColumn[layer] = {}
+			occupancyColumn[layer] = {}
+		end
+		for k = 1, cells do
+			local z = -half + 4 * k - 2
+			local top = pick(x, z)
+			for layer = 1, layers do
+				local material, occupancy = bed, 1
+				if top == Enum.Material.Water then
+					if layer == layers then
+						material, occupancy = Enum.Material.Water, 0.5 -- surface at -2
+					elseif layer == layers - 1 then
+						material = Enum.Material.Water
+					end
+				elseif layer == layers then
+					material, occupancy = top, 0.5 -- surface at 0
+				elseif layer == layers - 1 then
+					material = top
+				end
+				materialColumn[layer][k] = material
+				occupancyColumn[layer][k] = occupancy
+			end
+		end
+		materials[i] = materialColumn
+		occupancies[i] = occupancyColumn
+	end
+	local region = Region3.new(Vector3.new(-half, -4 * layers, -half), Vector3.new(half, 0, half))
+	terrain:WriteVoxels(region, 4, materials, occupancies)
 end
 
 return Build

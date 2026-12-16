@@ -1,5 +1,5 @@
 --!strict
--- Target tiers: points, size, colour and how long a target stays down after a hit.
+-- Target tiers: points, size and colour. Each player can hit each target once a round.
 -- Read by TargetService (server), TargetController and HudController (client) and
 -- logic/Scoring. Pure Luau: colours are RGB triples, converted where they are drawn.
 
@@ -8,17 +8,17 @@ export type Tier = "Common" | "Rare" | "Epic" | "Legendary"
 export type TierInfo = {
 	points: number,
 	radius: number, -- studs, radius of the bullseye face
-	respawnSeconds: number,
 	rgb: { number }, -- ring colour
 }
 
 local Targets = {}
 
 Targets.TIERS = {
-	Common = { points = 10, radius = 2.5, respawnSeconds = 4, rgb = { 235, 64, 64 } },
-	Rare = { points = 20, radius = 2.2, respawnSeconds = 5, rgb = { 50, 140, 255 } },
-	Epic = { points = 35, radius = 1.7, respawnSeconds = 7, rgb = { 170, 80, 255 } },
-	Legendary = { points = 75, radius = 2.6, respawnSeconds = 15, rgb = { 255, 190, 30 } },
+	Common = { points = 10, radius = 2.5, rgb = { 235, 64, 64 } },
+	Rare = { points = 20, radius = 2.2, rgb = { 50, 140, 255 } },
+	Epic = { points = 35, radius = 1.7, rgb = { 170, 80, 255 } },
+	-- Small, high and fast-moving on every map: the hardest shot.
+	Legendary = { points = 75, radius = 1.6, rgb = { 255, 190, 30 } },
 } :: { [Tier]: TierInfo }
 
 -- The yellow centre: a hit within this fraction of the radius is a bullseye.
