@@ -77,18 +77,23 @@ local function setUpTerrain()
 	local terrain = Workspace.Terrain
 	terrain:SetMaterialColor(Enum.Material.Grass, Build.COLORS.grass)
 	terrain:SetMaterialColor(Enum.Material.Sand, Build.COLORS.sand)
-	terrain.WaterColor = Color3.fromRGB(30, 185, 215)
-	terrain.WaterTransparency = 0.5
-	terrain.WaterReflectance = 0.4
+	terrain.WaterColor = Color3.fromRGB(20, 140, 200)
+	terrain.WaterTransparency = 0.6
+	terrain.WaterReflectance = 0.3
 	terrain.WaterWaveSize = 0.12
 	terrain.WaterWaveSpeed = 8
+	terrain.GrassLength = 0.25 -- short animated grass, so it does not hide the ground in first person
 
-	local sea = BOUNDARY * 2 + 160
-	terrain:FillBlock(CFrame.new(0, -16, 0), Vector3.new(sea, 8, sea), Enum.Material.Sand) -- seabed, -20..-12
-	terrain:FillBlock(CFrame.new(0, -7, 0), Vector3.new(sea, 10, sea), Enum.Material.Water) -- surface at -2
-	terrain:FillCylinder(CFrame.new(0, -7, 0), 12, SAND_RADIUS, Enum.Material.Sand) -- beach ring, top -1
-	terrain:FillCylinder(CFrame.new(0, -8, 0), 16, GRASS_RADIUS, Enum.Material.Grass) -- island, top 0
-	terrain:FillBlock(CFrame.new(0, -8, 127), Vector3.new(130, 16, 64), Enum.Material.Sand) -- south beach
+	-- Terrain's surface ends up `lift` studs above the top of a fill (measured in
+	-- a playtest: filling to y -2 gives a surface at y 0), so every fill below aims
+	-- that much lower than the surface it wants.
+	local lift = 2
+	local sea = 1200 -- wide enough that the edge of the water is past the horizon
+	terrain:FillBlock(CFrame.new(0, -16 - lift, 0), Vector3.new(sea, 8, sea), Enum.Material.Sand) -- seabed at -12
+	terrain:FillBlock(CFrame.new(0, -7 - lift, 0), Vector3.new(sea, 10, sea), Enum.Material.Water) -- surface at -2
+	terrain:FillCylinder(CFrame.new(0, -7 - lift, 0), 12, SAND_RADIUS, Enum.Material.Sand) -- beach ring at -1
+	terrain:FillCylinder(CFrame.new(0, -8 - lift, 0), 16, GRASS_RADIUS, Enum.Material.Grass) -- island at 0
+	terrain:FillBlock(CFrame.new(0, -8 - lift, 127), Vector3.new(130, 16, 64), Enum.Material.Sand) -- south beach at 0
 
 	if not terrain:FindFirstChildOfClass("Clouds") then
 		local clouds = Instance.new("Clouds")
