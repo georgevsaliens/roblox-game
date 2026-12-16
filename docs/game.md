@@ -93,6 +93,27 @@ the town square. Areas:
   and a dock out over the sea with a boathouse and sailboat.
 - **Nature** (the corners between areas): trees, rocks, bushes and flowers.
 
+**Snowglobe Village** (`maps/SnowglobeVillage/`, 50 targets, about 5,500 parts):
+a snowy valley ringed by mountains, under grey winter light with light snowfall.
+Players spawn around a huge decorated pine in the cobbled square (market stalls,
+presents). North: a lane of snow-roofed cottages (three you can enter) leading
+to a toy workshop with a clock tower. East: a frozen pond with a gazebo, a
+skating hut and a creek with a wooden bridge. West: a ski hill you can walk up,
+with a chairlift, a lodge on top and a ski jump. South-west: an ice fort with
+towers you can climb by ladder. Pine forests, a rock arch, a lookout, a
+treehouse and a lumber camp fill the corners. Four launch pads: workshop roof,
+gazebo roof, fort tower, treehouse.
+
+**Tumbleweed Canyon** (`maps/TumbleweedCanyon/`, 50 targets, about 4,500 parts):
+a desert canyon in warm late-afternoon light, walled in by layered red mesas.
+Players spawn on the main street of a small frontier town (sheriff's office,
+general store, bank with a roof ramp, water tower, windmill). North: a mine
+whose tunnel runs through a mesa, with a ramp to its top. West: two mesas joined
+by a rope bridge. East: a mesa with a tethered hot-air balloon. South: an oasis
+pool with palms, a dinosaur dig site and a railway station with a parked steam
+train. Four launch pads throw you up next to mesas about 22 studs high: hold
+forward in the air to land on top.
+
 ## How to see the current build
 
 1. `rojo serve` running in a terminal in this repo, and Studio connected to it

@@ -17,6 +17,72 @@ Verified: <lune run check / playtest scenario and result>
 Not verified: <e.g. multiplayer, phones, feel>
 ```
 
+## 2026-12-16: A new map every round, once-a-round targets, working pads (branch `feat/map-rotation`)
+
+What changed, from George's first playtest notes:
+
+- **Launch pads work when you walk onto them.** They used to wait for a touch
+  event that fires only when parts overlap, and a character walking onto a pad
+  stands on top of it without overlapping. Now each player's screen checks every
+  frame whether you are standing on a pad.
+- **A new map every round.** Maps rotate Bullseye Bay → Snowglobe Village →
+  Tumbleweed Canyon. Five seconds into the intermission the old map is
+  destroyed, the next is built in its place, its name pops up, and everyone
+  respawns on it with 9 s to look around (intermission is now 14 s). Each map
+  is a folder under `src/server/maps/` with its own lighting; two builder
+  subagents made the new maps in parallel. If a map's code ever errors, the
+  server falls back to Bullseye Bay instead of freezing.
+- **Each target counts once per round, per player.** The server records who hit
+  what (`logic/RoundHits`, with a spec) and ignores repeats. A target you hit
+  tips over and stays down on your screen only; other players still see it up
+  and can hit it. Targets no longer respawn mid-round. Under the clock,
+  "TARGETS 3 / 50" counts the ones you have found.
+- **Harder golden target:** smaller (radius 1.6, was 2.6) and on a wider, faster
+  circle (85 studs, 16 s a lap, at height 58 on Bullseye Bay).
+- **Softer light:** Bullseye Bay's brightness, bloom, saturation and glare are
+  turned down; the new maps were built to the same softer limits.
+
+How to see it:
+1. `rojo serve` running and Studio connected, then F5.
+2. Walk onto the green pad by the bakery (east of the fountain): you fly up.
+3. When the round starts, shoot a target, then shoot it again: the second hit
+   scores nothing, and "TARGETS" under the clock goes up once.
+4. Look up for the small gold target sweeping a wide circle overhead.
+5. Wait for 0:00. After the results, "SNOWGLOBE VILLAGE" pops up and you
+   respawn in the snow; the round after that is "TUMBLEWEED CANYON".
+6. On a new map, walk onto a pad and hold W toward the roof or mesa next to it.
+
+Verified: `lune run check` (format, lint, strict types, 23 Lune tests).
+`luau-reviewer` on the framework; four of its findings fixed (map build
+fallback, posts ignoring players, downed targets no longer catching your shots,
+respawn errors). Four `studio-playtester` runs:
+- Walking onto pads launches you 28-39 studs high.
+- A second hit on the same target scores nothing; the server still has the
+  target up while the shooter sees it flat; the next round it scores again.
+- All three maps load in rotation with no errors from our scripts: 54, 50 and
+  50 targets; the banner shows each name; the player respawns on a spawn pad.
+- Steering in the air from pads lands on the workshop roof and fort tower
+  (Snowglobe) and on two mesas (Tumbleweed). The ski slope and the mine mesa
+  ramp can be walked up, and a fort ladder climbed.
+- No target disc inside a solid part (the first Tumbleweed run found a stone
+  and a barrel in the way; both fixed).
+- Wide and first-person screenshots: edges of the world are mountains or
+  cliffs, nothing glaring.
+
+Two problems found in play and fixed: `Terrain:SetMaterialColor` rejects Water
+(the desert map failed to build; the fallback kept the game running), and the
+map-name banner cannot show when the same map loads twice in a row (it never
+does with three maps).
+
+Not verified:
+- **Two players:** never tested. That covers someone else still seeing a target
+  you hit, and the counter. Use Test > Clients and Servers, 2 players.
+- **Phones:** not tested on either new map (about 4,500-5,500 parts each).
+- **Feel:** whether the golden target is now too hard, and whether 9 s is
+  enough to look around a new map.
+- **The new maps up close:** only some areas were screenshotted; a few targets
+  may be awkward to reach.
+
 ## 2026-12-16: Bullseye Bay, first playable (branch `feat/bullseye-bay`)
 
 What changed: The starter coin demo is gone. In its place is a first-person

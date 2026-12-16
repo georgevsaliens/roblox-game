@@ -11,6 +11,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## Next
 
 - [ ] Play Bullseye Bay with two clients (Test > Clients and Servers) and on a phone (Device emulator, then a real phone): check other players' lasers and held blasters, the FIRE button, and the HUD layout on a small screen [George]
+- [ ] Play all three maps with two clients and judge: is "each target once a round" more fun, is the golden target too hard, is any map too bright or too dark, does any target sit somewhere unreachable? [George + cousin]
 - [ ] Listen to every sound in `config/Sounds` and swap any that sound wrong [George]
 - [ ] Get the cousin's verdict on Bullseye Bay and turn it into backlog items [George + cousin]
 - [ ] Keep the open Baseplate ("Place1", unsaved) as the DEV place: select Workspace, set `UseNewLuauTypeSolver` = Enabled, then File > Publish to Roblox as a private game [George]
