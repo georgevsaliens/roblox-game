@@ -554,8 +554,9 @@ local function archway(area: Instance)
 	local colors = { C.red, C.yellow, C.blue, C.pink, C.lime }
 	for i = 0, 9 do
 		local x = -7.5 + i * 1.65
-		tiny(box(m, x, 10.2 - math.sin(i / 9 * PI) * 0.6, 62.4, 1, 1, 0.2, colors[(i % #colors) + 1], MAT.Fabric))
+		tiny(box(m, x, 10.1, 62.4, 1, 1, 0.2, colors[(i % #colors) + 1], MAT.Fabric))
 	end
+	tiny(beam(m, V3(-7, 10.7, 62.4), V3(7, 10.7, 62.4), 0.2, C.cream, MAT.Fabric))
 end
 
 -- ---------------------------------------------------------------------------
