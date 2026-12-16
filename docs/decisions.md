@@ -72,6 +72,23 @@ friendship (only Edit does; Roblox's Collaboration docs, checked 2026-12-16).
 Someone who starts building gets the repo and the full README setup instead.
 Steps: README, "Sharing the game with testers".
 
+## 2026-12-16: The Bullseye Bay map is generated in code
+
+This changes the 2026-12-14 Rojo decision's "the map lives in the place" for
+this game. `MapService` builds the terrain, lighting and every area from
+`src/server/map/` when the server starts, so the map is in Git: agents can read
+and change it, branches can be merged, and any empty Baseplate becomes the full
+game once Rojo syncs. The cost: the map is edited as code, not with Studio's
+drag tools, and is only visible during play. Hand-built models can still be
+added to the place later; generated parts go in `Workspace.Map`.
+
+## 2026-12-16: selene knows Luau's newer `math` functions
+
+selene 0.33's Roblox standard library lacks `math.isfinite` (and `isnan`,
+`isinf`), which AGENTS.md requires for checking remote arguments.
+`luau_extra.yml` declares them and `selene.toml` uses
+`std = "roblox+luau_extra"`. Remove it once selene's own list has them.
+
 ## Deferred until needed
 
 - Wally (packages): add with the first dependency, likely ProfileStore.

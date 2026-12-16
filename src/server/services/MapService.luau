@@ -77,6 +77,7 @@ local function setUpTerrain()
 	local terrain = Workspace.Terrain
 	terrain:SetMaterialColor(Enum.Material.Grass, Build.COLORS.grass)
 	terrain:SetMaterialColor(Enum.Material.Sand, Build.COLORS.sand)
+	terrain.Decoration = false -- tall animated grass hides low targets in first person
 	terrain.WaterColor = Color3.fromRGB(30, 185, 215)
 	terrain.WaterTransparency = 0.5
 	terrain.WaterReflectance = 0.4

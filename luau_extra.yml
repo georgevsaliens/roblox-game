@@ -1,0 +1,14 @@
+# Luau built-ins that selene's roblox standard library does not list yet.
+globals:
+  math.isfinite:
+    args:
+      - type: number
+    must_use: true
+  math.isnan:
+    args:
+      - type: number
+    must_use: true
+  math.isinf:
+    args:
+      - type: number
+    must_use: true
