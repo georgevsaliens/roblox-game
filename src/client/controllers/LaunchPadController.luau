@@ -4,6 +4,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local SoundController = require(script.Parent.SoundController)
 
@@ -32,8 +33,16 @@ local function launch(pad: BasePart, hit: BasePart)
 	lastLaunch = os.clock()
 	local power = pad:GetAttribute("LaunchPower")
 	local speed = if type(power) == "number" then power else DEFAULT_POWER
-	local velocity = root.AssemblyLinearVelocity
-	root.AssemblyLinearVelocity = Vector3.new(velocity.X, speed, velocity.Z)
+	local function push()
+		local velocity = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X, speed, velocity.Z)
+	end
+	-- Leave the ground state first: while "running", the humanoid holds the character
+	-- to the floor and ate over half the launch in a playtest. Push again after the
+	-- next physics step, once the jump state has applied its own (smaller) velocity.
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	push()
+	RunService.Heartbeat:Once(push)
 	SoundController.play("LAUNCH", 1, 0.8)
 end
 
