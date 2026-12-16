@@ -82,7 +82,6 @@ local function setUpTerrain()
 	terrain.WaterReflectance = 0.3
 	terrain.WaterWaveSize = 0.12
 	terrain.WaterWaveSpeed = 8
-	terrain.GrassLength = 0.25 -- short animated grass, so it does not hide the ground in first person
 
 	-- Terrain's surface ends up `lift` studs above the top of a fill (measured in
 	-- a playtest: filling to y -2 gives a surface at y 0), so every fill below aims
