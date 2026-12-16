@@ -17,6 +17,68 @@ Verified: <lune run check / playtest scenario and result>
 Not verified: <e.g. multiplayer, phones, feel>
 ```
 
+## 2026-12-16: Bullseye Bay, first playable (branch `feat/bullseye-bay`)
+
+What changed: The starter coin demo is gone. In its place is a first-person
+target shooter on a small cartoon island (`docs/game.md` has the full
+description).
+
+- **Rounds:** the server runs them forever: 10 s intermission, 3-2-1, then 90 s
+  of play.
+- **Targets:** 54 targets in four tiers (10/20/35/75 points; a bullseye doubles
+  it) stand up when a round starts. A hit target tips over in confetti and
+  comes back a few seconds later. Some slide, bob or circle; each player's
+  screen animates them from a shared clock, and the server judges hits with the
+  same maths.
+- **Blaster:** holding fire shoots about six lasers a second. The server checks
+  each shot (alive, from your head, nothing in the way, really on the target,
+  not too fast) before scoring it.
+- **Screen and sound:** clock, score, countdown, hit popups, results, sounds.
+- **Launch pads:** five pads throw players 20-40 studs up onto roofs and towers.
+- **The map:** generated in code at server start (new decision in
+  `docs/decisions.md`): Town square, Farm, Fort, Lookout hill, Beach with a
+  dock, and wooded corners. Four builder subagents made the areas in parallel.
+
+Two Studio surprises are now written into the code's comments.
+
+- **Terrain:** terrain fills don't land where you aim. Cylinders round up to whole
+  4-stud voxels, so the island's top layer is written voxel by voxel to put the
+  ground at exactly y 0.
+- **Properties:** a script may not set `Terrain.Decoration` or `GrassLength`;
+  either one crashed the server. The island uses LeafyGrass instead, which has no
+  tall blades.
+
+How to see it:
+1. `rojo serve` running and Studio connected (Rojo > Connect), then F5.
+2. You spawn in the town square in first person. Wait for 3-2-1-GO!.
+3. Hold left click to blast targets; watch the score at the top, the "+20"
+   popups and the confetti. Gold popups mean a bullseye.
+4. Step on a glowing pad (by the bakery, east of the town square) to launch.
+5. At 0:00 the results panel shows; a new round starts 10 s later.
+
+Verified: `lune run check` (format, lint, strict types, 19 Lune tests). Two
+`luau-reviewer` passes, with every bug they found fixed. `studio-playtester`
+runs, the last one on the final map:
+- No errors from our scripts.
+- 54 targets placed.
+- Terrain at y 0.00 everywhere it should be. Spawns and pads sit on the ground.
+- No target is buried or inside a part.
+- A scripted shot and a real held mouse click both scored (0 to 20, 20 to 40).
+  The hit target went down and came back up.
+- All five pads launch: 23-39 studs high after the fix.
+- The Lookout ramps can be walked up to the plateau, and the silo and
+  lifeguard-tower ladders can be climbed.
+- First-person screenshots of every area look right.
+
+Not verified:
+- **Two players:** never tested. That covers other players' pink lasers and the
+  blaster in their hand. Use Test > Clients and Servers, 2 players.
+- **Phones:** the FIRE button is untested.
+- **Fort tower jump:** whether a running jump from the Fort pad lands on the
+  tower deck. The playtester's input was too slow to cross.
+- **Feel:** how the blaster feels, and whether 90 s rounds are the right length.
+- **Sounds:** they load, but nobody has listened to them.
+
 ## 2026-12-14: Coins spin and bob; server checks reach (not committed yet)
 
 What changed: Each player's client now spins every coin half a turn per second

@@ -21,7 +21,7 @@ round this session is kept in "Best". Nothing is saved between sessions.
 **Targets** (`TargetService`, `TargetController`, `config/Targets`,
 `logic/TargetMotion`, `TargetPose`): round discs with coloured rings and a
 yellow bullseye, on wooden posts or hanging from buildings, spread across the
-map. Four tiers:
+map: 54 in all (32 Common, 11 Rare, 10 Epic, 1 Legendary). Four tiers:
 
 | Tier | Colour | Points | Size (radius) | Back up after |
 |---|---|---|---|---|
@@ -58,12 +58,17 @@ bullseye), countdown beeps, end-of-round sting and launch-pad whoosh. Free
 Creator Store sounds, chosen by name; swap any that sound wrong in
 `config/Sounds`.
 
-**Launch pads** (`LaunchPadController`, `Build.launchPad`): glowing green pads
-with chevrons throw you about 30 studs into the air.
+**Launch pads** (`LaunchPadController`, `Build.launchPad`): five glowing pads
+with chevrons, one per area except Nature, throw you 20 to 40 studs into the air
+(each pad has its own power), onto the bakery roof, the lifeguard tower, the
+barn, the Fort's spiral tower and the Lookout plateau. Landing back on a pad
+bounces you again; run onto it to carry your speed across.
 
 **The map** (`MapService`, `src/server/map/`): generated in code when the server
 starts (see `docs/decisions.md`). A grass island about 300 studs across with a
-sand beach and sea around it, and sunny cartoon lighting. Six player spawns ring
+sand beach and sea around it, and sunny cartoon lighting. The ground is
+LeafyGrass terrain rather than Grass, because Grass grows tall animated blades
+through floors and only a human can switch that off in Studio. Six player spawns ring
 the town square. Areas:
 
 - **Town** (centre): the square where everyone spawns.

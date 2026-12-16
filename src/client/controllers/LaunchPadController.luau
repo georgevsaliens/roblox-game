@@ -34,6 +34,9 @@ local function launch(pad: BasePart, hit: BasePart)
 	local power = pad:GetAttribute("LaunchPower")
 	local speed = if type(power) == "number" then power else DEFAULT_POWER
 	local function push()
+		if root.Parent == nil or humanoid.Health <= 0 then
+			return
+		end
 		local velocity = root.AssemblyLinearVelocity
 		root.AssemblyLinearVelocity = Vector3.new(velocity.X, speed, velocity.Z)
 	end
