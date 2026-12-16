@@ -15,9 +15,10 @@ local Workspace = game:GetService("Workspace")
 
 local Build = require(script.Parent.Parent.maps.Build)
 local BullseyeBay = require(script.Parent.Parent.maps.BullseyeBay.Map)
+local TumbleweedCanyon = require(script.Parent.Parent.maps.TumbleweedCanyon.Map)
 
 -- Played in this order, then round again.
-local MAPS: { Build.MapDef } = { BullseyeBay }
+local MAPS: { Build.MapDef } = { BullseyeBay, TumbleweedCanyon }
 
 local BOUNDARY = 200 -- invisible walls at ±BOUNDARY on X and Z
 
