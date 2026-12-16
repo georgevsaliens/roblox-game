@@ -68,6 +68,8 @@ Layout.KEEP_OUT = {
 	{ x0 = 142, x1 = 158, z0 = 62, z1 = 78 },
 	{ x0 = -138, x1 = -122, z0 = 97, z1 = 113 },
 	{ x0 = 86, x1 = 104, z0 = -54, z1 = -38 },
+	{ x0 = 115, x1 = 121, z0 = 5, z1 = 11 }, -- the two targets in the open (Desert.luau)
+	{ x0 = -63, x1 = -57, z0 = -55, z1 = -49 },
 } :: { Rect }
 
 function Layout.isFree(x: number, z: number, margin: number?): boolean

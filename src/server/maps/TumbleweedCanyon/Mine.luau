@@ -110,7 +110,6 @@ local function tunnel(parent: Instance, spots: { Build.Spot })
 		)
 	end
 	Props.barrel(c, -4.5, -127)
-	Props.barrel(c, -4.5, -129.8)
 	Props.crate(c, 4.5, -128, 2.6)
 	Props.crate(c, 4.8, -160, 2.4, 0, 25)
 	-- Targets inside.
