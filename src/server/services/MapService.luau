@@ -73,9 +73,35 @@ local function setUpLighting()
 	sunRays.Spread = 0.8
 end
 
+-- How terrain voxels (4 studs) turn fills into surfaces, measured in a playtest:
+-- FillCylinder fills every voxel it touches completely, so its surface can only sit
+-- at -2, 2, 6...; FillBlock's surface is 2 studs above the block's top; water's is
+-- at the top. So the island's body is two cylinders ending at y -4 (surface -2), and
+-- its top voxel layer (-4..0) is written directly: half full puts the ground at 0,
+-- a quarter full at -1. The island uses LeafyGrass, not Grass, because Grass grows
+-- tall animated blades through floors, and scripts may not turn that off.
+local TOP_LAYER_EXTENT = 172 -- covers the sand ring; a multiple of 4
+local SOUTH_BEACH = { minX = -65, maxX = 65, minZ = 95, maxZ = 159 }
+
+local function topLayerVoxel(x: number, z: number): (Enum.Material, number)
+	local d = math.sqrt(x * x + z * z)
+	local onSouthBeach = x >= SOUTH_BEACH.minX
+		and x <= SOUTH_BEACH.maxX
+		and z >= SOUTH_BEACH.minZ
+		and z <= SOUTH_BEACH.maxZ
+	if onSouthBeach and d <= SAND_RADIUS then
+		return Enum.Material.Sand, 0.5 -- ground at 0
+	elseif d <= GRASS_RADIUS then
+		return Enum.Material.LeafyGrass, 0.5 -- ground at 0
+	elseif d <= SAND_RADIUS then
+		return Enum.Material.Sand, 0.25 -- ground at -1
+	end
+	return Enum.Material.Water, 0.5 -- matches the sea's surface at -2
+end
+
 local function setUpTerrain()
 	local terrain = Workspace.Terrain
-	terrain:SetMaterialColor(Enum.Material.Grass, Build.COLORS.grass)
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Build.COLORS.grass)
 	terrain:SetMaterialColor(Enum.Material.Sand, Build.COLORS.sand)
 	terrain.WaterColor = Color3.fromRGB(20, 140, 200)
 	terrain.WaterTransparency = 0.6
@@ -83,16 +109,28 @@ local function setUpTerrain()
 	terrain.WaterWaveSize = 0.12
 	terrain.WaterWaveSpeed = 8
 
-	-- Terrain's surface ends up `lift` studs above the top of a fill (measured in
-	-- a playtest: filling to y -2 gives a surface at y 0), so every fill below aims
-	-- that much lower than the surface it wants.
-	local lift = 2
 	local sea = 1200 -- wide enough that the edge of the water is past the horizon
-	terrain:FillBlock(CFrame.new(0, -16 - lift, 0), Vector3.new(sea, 8, sea), Enum.Material.Sand) -- seabed at -12
-	terrain:FillBlock(CFrame.new(0, -7 - lift, 0), Vector3.new(sea, 10, sea), Enum.Material.Water) -- surface at -2
-	terrain:FillCylinder(CFrame.new(0, -7 - lift, 0), 12, SAND_RADIUS, Enum.Material.Sand) -- beach ring at -1
-	terrain:FillCylinder(CFrame.new(0, -8 - lift, 0), 16, GRASS_RADIUS, Enum.Material.Grass) -- island at 0
-	terrain:FillBlock(CFrame.new(0, -8 - lift, 127), Vector3.new(130, 16, 64), Enum.Material.Sand) -- south beach at 0
+	terrain:FillBlock(CFrame.new(0, -16, 0), Vector3.new(sea, 8, sea), Enum.Material.Sand) -- seabed
+	terrain:FillBlock(CFrame.new(0, -7, 0), Vector3.new(sea, 10, sea), Enum.Material.Water) -- surface at -2
+	terrain:FillCylinder(CFrame.new(0, -10, 0), 12, SAND_RADIUS, Enum.Material.Sand) -- -16..-4
+	terrain:FillCylinder(CFrame.new(0, -12, 0), 16, GRASS_RADIUS, Enum.Material.LeafyGrass) -- -20..-4
+
+	local cells = TOP_LAYER_EXTENT * 2 // 4
+	local materials: { { { Enum.Material } } } = {}
+	local occupancies: { { { number } } } = {}
+	for i = 1, cells do
+		local x = -TOP_LAYER_EXTENT + 4 * i - 2 -- voxel centre
+		local materialRow: { Enum.Material } = {}
+		local occupancyRow: { number } = {}
+		for k = 1, cells do
+			local z = -TOP_LAYER_EXTENT + 4 * k - 2
+			materialRow[k], occupancyRow[k] = topLayerVoxel(x, z)
+		end
+		materials[i] = { materialRow }
+		occupancies[i] = { occupancyRow }
+	end
+	local corner = Vector3.new(TOP_LAYER_EXTENT, 0, TOP_LAYER_EXTENT)
+	terrain:WriteVoxels(Region3.new(-corner - Vector3.new(0, 4, 0), corner), 4, materials, occupancies)
 
 	if not terrain:FindFirstChildOfClass("Clouds") then
 		local clouds = Instance.new("Clouds")
