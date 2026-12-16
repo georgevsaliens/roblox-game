@@ -91,7 +91,6 @@ local function buildTerrain(terrain: Terrain)
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(176, 128, 88))
 	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(128, 100, 72))
 	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(150, 172, 84))
-	terrain:SetMaterialColor(Enum.Material.Water, Color3.fromRGB(70, 170, 170))
 	terrain.WaterColor = Color3.fromRGB(60, 170, 175)
 	terrain.WaterTransparency = 0.55
 	terrain.WaterReflectance = 0.25

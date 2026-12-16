@@ -49,6 +49,8 @@ export type Built = { spots: { Spot }, spawns: { CFrame } }
 -- One whole map. `build` gets an empty Model to fill (MapService parents it to
 -- Workspace afterwards) and the Terrain, already cleared. It sets its own terrain
 -- colours and water look (Terrain:SetMaterialColor, Terrain.WaterColor ...).
+-- SetMaterialColor takes terrain materials only: Water there errors ("Unsupported
+-- terrain material"; use Terrain.WaterColor), and so do part-only ones like Ice.
 export type MapDef = {
 	name: string, -- shown to players when the map comes up, e.g. "Bullseye Bay"
 	lighting: Lighting,
