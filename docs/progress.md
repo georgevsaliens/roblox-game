@@ -17,6 +17,24 @@ Verified: <lune run check / playtest scenario and result>
 Not verified: <e.g. multiplayer, phones, feel>
 ```
 
+## 2026-12-16: Merged to main and published privately (branch `chore/publish-setup`)
+
+What changed: `feat/bullseye-bay`, `feat/map-rotation` and `feat/match-totals`
+were merged into `main`. George published the place from Studio as a private
+game, "First Game Test" (place 93495668449364,
+https://www.roblox.com/games/93495668449364). `default.project.json` now has
+`servePlaceIds`, so `rojo serve` syncs only into that place and cannot overwrite
+any other place that happens to be open.
+
+How to see it: open the link while signed in as George and press Play. Anyone
+else needs access first (README "Sharing the game with testers").
+
+Verified: before publishing, Studio held exactly `main`'s 52 scripts and no
+others. After publishing, Studio reports place 93495668449364 with the same 52
+scripts. `lune run check` passes.
+Not verified: joining from another account (the cousin is the first test), and
+two players in one server.
+
 ## 2026-12-16: Three-round matches with a final leaderboard (branch `feat/match-totals`)
 
 What changed, from George's second playtest note ("stop it after 3 rounds and

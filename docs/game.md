@@ -122,6 +122,10 @@ forward in the air to land on top.
 
 ## How to see the current build
 
+The private test copy is published as "First Game Test" on George's account:
+https://www.roblox.com/games/93495668449364 (only people given access can join;
+see README "Sharing the game with testers").
+
 1. `rojo serve` running in a terminal in this repo, and Studio connected to it
    (Rojo panel > Connect), with your DEV place open.
 2. Press F5 (Test > Play). On a MacBook, F-keys may need the Fn key.
