@@ -1,9 +1,11 @@
 --!strict
 -- Everything on screen except the blaster: the crosshair and hitmarker, the round
--- clock and your score at the top, the big 3-2-1-GO countdown, "+10" popups where a
--- target was hit, the results between rounds, and a one-line controls hint.
--- Reads the round phase from ReplicatedStorage attributes (set by RoundService) and
--- your score from leaderstats; listens to TargetHit and RoundOver.
+-- clock and your score at the top with how many of the map's targets you have hit,
+-- the big 3-2-1-GO countdown, "+10" popups where a target was hit, the results
+-- between rounds, the next map's name when it loads, and a one-line controls hint.
+-- Reads ReplicatedStorage attributes (RoundPhase, PhaseEndsAt from RoundService;
+-- MapName from MapService; TargetCount from TargetService) and your score from
+-- leaderstats; listens to TargetHit and RoundOver.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +36,7 @@ local gui: ScreenGui
 local clockLabel: TextLabel
 local phaseLabel: TextLabel
 local scoreLabel: TextLabel
+local targetsLabel: TextLabel
 local bigLabel: TextLabel
 local bigScale: UIScale
 local hitmarker: Frame
@@ -48,6 +51,7 @@ local lastRanking: { Round.Entry }? = nil
 local lastClockText = ""
 local lastCountdownNumber = 0
 local hitmarkerShownAt = -math.huge
+local targetsHit = 0 -- different targets you have hit this round
 
 local function label(parent: Instance, size: UDim2, position: UDim2, textSize: number, color: Color3?): TextLabel
 	local text = Instance.new("TextLabel")
@@ -149,6 +153,10 @@ local function buildTopBar()
 	scoreLabel = label(pill, UDim2.new(0.5, -18, 0, 34), UDim2.new(0.5, 0, 0, 22), 32, GOLD)
 	scoreLabel.TextXAlignment = Enum.TextXAlignment.Right
 	scoreLabel.Text = "0"
+
+	targetsLabel = label(gui, UDim2.fromOffset(300, 24), UDim2.new(0.5, 0, 0, 80), 20)
+	targetsLabel.AnchorPoint = Vector2.new(0.5, 0)
+	targetsLabel.Visible = false
 end
 
 local function buildBigText()
@@ -210,9 +218,10 @@ local function fade(text: TextLabel, info: TweenInfo, transparency: number)
 	end
 end
 
-local function pop(text: string, color: Color3)
+local function pop(text: string, color: Color3, textSize: number?)
 	bigLabel.Text = text
 	bigLabel.TextColor3 = color
+	bigLabel.TextSize = textSize or 96
 	fade(bigLabel, TweenInfo.new(0), 0)
 	bigScale.Scale = 1.6
 	TweenService:Create(bigScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
@@ -233,7 +242,7 @@ local function showResults()
 	local ranking = lastRanking
 	if not ranking then
 		resultsTitle.Text = "GET READY!"
-		resultsRows[1].Text = "Blast as many targets as you can."
+		resultsRows[1].Text = "Each target counts once: explore!"
 		resultsRows[2].Text = "Smaller targets = more points."
 		resultsRows[3].Text = "The gold one in the sky is worth 75!"
 		for _, row in resultsRows do
@@ -267,6 +276,10 @@ local function numberAttribute(name: string): number
 	return if type(value) == "number" then value else 0
 end
 
+local function refreshTargets()
+	targetsLabel.Text = string.format("TARGETS  %d / %d", targetsHit, numberAttribute("TargetCount"))
+end
+
 local function currentPhase(): string
 	local value = ReplicatedStorage:GetAttribute("RoundPhase")
 	return if type(value) == "string" then value else "Intermission"
@@ -277,6 +290,7 @@ local function onPhaseChanged(joining: boolean?)
 	local phase = currentPhase()
 	results.Visible = false
 	hintLabel.Visible = phase ~= "Playing"
+	targetsLabel.Visible = phase ~= "Intermission"
 	if phase == "Intermission" then
 		showResults()
 		if lastRanking and not joining then
@@ -286,6 +300,8 @@ local function onPhaseChanged(joining: boolean?)
 		end
 	elseif phase == "Countdown" then
 		lastCountdownNumber = 0
+		targetsHit = 0
+		refreshTargets()
 	elseif phase == "Playing" and not joining then
 		pop("GO!", Color3.fromRGB(120, 255, 120))
 		fadeBig(0.7)
@@ -352,7 +368,16 @@ local function popup(position: Vector3, text: string, color: Color3, big: boolea
 	end)
 end
 
-local function onTargetHit(points: number, bullseye: boolean, position: Vector3, tier: string)
+local function onTargetHit(
+	points: number,
+	bullseye: boolean,
+	position: Vector3,
+	tier: string,
+	_target: Instance?,
+	hitCount: number
+)
+	targetsHit = hitCount
+	refreshTargets()
 	local color = WHITE
 	if Targets.isTier(tier) then
 		local rgb = Targets.TIERS[tier :: Targets.Tier].rgb
@@ -403,6 +428,17 @@ function HudController.Start()
 		onPhaseChanged(false)
 	end)
 	onPhaseChanged(true)
+	-- A new map loaded (between rounds): the results make way for its name.
+	ReplicatedStorage:GetAttributeChangedSignal("MapName"):Connect(function()
+		local name = ReplicatedStorage:GetAttribute("MapName")
+		if type(name) == "string" then
+			results.Visible = false
+			pop(string.upper(name), Color3.fromRGB(170, 220, 255), 64)
+			fadeBig(2.5)
+		end
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal("TargetCount"):Connect(refreshTargets)
+	refreshTargets()
 	RunService.RenderStepped:Connect(onRender)
 	Remotes.TargetHit.OnClientEvent:Connect(onTargetHit)
 	Remotes.RoundOver.OnClientEvent:Connect(function(ranking: { Round.Entry })

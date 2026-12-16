@@ -1,13 +1,16 @@
 --!strict
 -- Draws every target on this client. Moving targets slide, bob or orbit using the
--- shared server clock; a hit target tips over backwards and a respawned one springs
--- up (logic/TargetMotion). A target going down also bursts into confetti.
+-- shared server clock (logic/TargetMotion). All targets spring up when a round
+-- starts and tip over when it ends. A target you hit bursts into confetti and stays
+-- down on your screen only, until the next round: everyone else still sees it up,
+-- because each player can hit each target once (the server checks that).
 -- Only this client's copy of the parts moves; the server never moves them.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TargetMotion = require(ReplicatedStorage.Shared.logic.TargetMotion)
 local TargetPose = require(ReplicatedStorage.Shared.TargetPose)
 local Targets = require(ReplicatedStorage.Shared.config.Targets)
@@ -29,6 +32,7 @@ type Entry = {
 	moving: boolean,
 	postMoves: boolean, -- sliding and orbiting targets carry their post; bobbing ones leave it planted
 	settled: boolean, -- drawn at rest; nothing to redraw until something changes
+	downAt: number?, -- server time you hit it this round; it stays down for you
 }
 
 local TargetController = {}
@@ -102,15 +106,14 @@ local function track(target: Model)
 		moving = type(kind) == "string",
 		postMoves = kind == "slide" or kind == "orbit",
 		settled = false,
+		downAt = nil,
 	}
 	entries[target] = entry
 
 	target:GetAttributeChangedSignal("Active"):Connect(function()
 		entry.settled = false
-		if target:GetAttribute("Active") == false and target:GetAttribute("Hit") == true then
-			local now = Workspace:GetServerTimeNow()
-			local position = TargetPose.face(target, now).Position
-			confetti(position, if tier == "Legendary" then 80 else 30)
+		if target:GetAttribute("Active") == true then
+			entry.downAt = nil -- a new round: it is up for you again
 		end
 	end)
 	target.Destroying:Connect(function()
@@ -125,6 +128,10 @@ local function draw()
 	for target, entry in entries do
 		local active = target:GetAttribute("Active") == true
 		local changedAt = numberAttribute(target, "ChangedAt")
+		local downAt = entry.downAt
+		if downAt then
+			active, changedAt = false, downAt
+		end
 		-- A change stamped a moment ahead of this client's clock (a staggered rise, or
 		-- clock drift) still needs drawing once its time comes.
 		local pending = changedAt > now
@@ -153,6 +160,18 @@ local function draw()
 	end
 end
 
+-- The server confirmed your hit: knock that target down for you, with confetti.
+local function onTargetHit(_points: number, _bullseye: boolean, _position: Vector3, tier: string, target: Instance?)
+	local entry = if typeof(target) == "Instance" and target:IsA("Model") then entries[target] else nil
+	if not (target and entry) or entry.downAt then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	entry.downAt = now
+	entry.settled = false
+	confetti(TargetPose.face(target, now).Position, if tier == "Legendary" then 80 else 30)
+end
+
 function TargetController.Init() end
 
 function TargetController.Start()
@@ -170,6 +189,7 @@ function TargetController.Start()
 		end
 	end)
 	RunService.RenderStepped:Connect(draw)
+	Remotes.TargetHit.OnClientEvent:Connect(onTargetHit)
 end
 
 return TargetController
