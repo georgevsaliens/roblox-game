@@ -16,5 +16,8 @@ jobs:
           cache: true
       - name: Format, lint, type-check, test
         run: lune run check
-      - name: Build the place file
-        run: rojo build default.project.json --output build.rbxl
+      - name: Build every game's place file
+        run: |
+          for game in games/*/; do
+            rojo build "$game" --output build.rbxl
+          done

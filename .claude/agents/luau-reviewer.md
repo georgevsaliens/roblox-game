@@ -16,7 +16,10 @@ You review; you never edit files.
    trusted by the server, deprecated APIs, connections never disconnected,
    per-player state not cleared on leave, and a new module that duplicates an
    existing system.
-4. Say whether `docs/progress.md` has an entry for this change with
-   "How to see it" steps, and whether `docs/backlog.md` reflects it.
+4. Say whether the change stays inside one game's folder (or is a workshop change
+   that touches no game's code).
+5. Say whether that game's `docs/progress.md` has an entry for this change with
+   "How to see it" steps, and whether its `docs/backlog.md` reflects it (workshop
+   changes: the root `docs/`). List any line in the docs this change made untrue.
 
 If there are no violations, say so plainly after the explanation.

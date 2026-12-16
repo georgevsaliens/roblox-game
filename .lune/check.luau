@@ -1,6 +1,7 @@
 --!strict
 -- The one gate. Run it before every commit: `lune run check`.
--- CI runs exactly this, so a pass here means a pass there.
+-- It checks every game and the template. CI runs exactly this, so a pass here
+-- means a pass there.
 
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
@@ -8,28 +9,45 @@ local tools = require("./lib/tools")
 
 tools.ensureDefinitions()
 
-type Step = { name: string, program: string, args: { string } }
-
-local steps: { Step } = {
-	{
-		name = "sourcemap",
-		program = "rojo",
-		args = { "sourcemap", "default.project.json", "--output", "sourcemap.json" },
-	},
-	{ name = "format (stylua)", program = "stylua", args = { "--check", "src", "tests", ".lune" } },
-	{ name = "lint (selene)", program = "selene", args = { "src" } },
-	{ name = "types (luau-lsp)", program = "luau-lsp", args = tools.analyzeArgs({ "src" }) },
-	{ name = "tests (lune)", program = "lune", args = { "run", "test" } },
-}
-
+local folders = tools.gameFolders()
 local failed: { string } = {}
-for _, step in steps do
-	print(stdio.style("bold") .. `== {step.name}` .. stdio.style("reset"))
-	local result = process.exec(step.program, step.args, { stdio = "forward" })
-	if not result.ok then
-		table.insert(failed, step.name)
+
+local function step(name: string, run: () -> boolean)
+	print(stdio.style("bold") .. `== {name}` .. stdio.style("reset"))
+	if not run() then
+		table.insert(failed, name)
 	end
 end
+
+local function forward(program: string, args: { string }): boolean
+	return process.exec(program, args, { stdio = "forward" }).ok
+end
+
+step("format (stylua)", function()
+	return forward("stylua", { "--check", "games", tools.TEMPLATE, ".lune" })
+end)
+
+step("lint (selene)", function()
+	local sources: { string } = {}
+	for _, folder in folders do
+		table.insert(sources, `{folder}/src`)
+	end
+	return forward("selene", sources)
+end)
+
+for _, folder in folders do
+	step(`types (luau-lsp) {folder}`, function()
+		local result = tools.analyze(folder, "src")
+		if not result.ok then
+			print(tools.diagnostics(result))
+		end
+		return result.ok
+	end)
+end
+
+step("tests (lune)", function()
+	return forward("lune", { "run", "test" })
+end)
 
 if #failed > 0 then
 	print(stdio.color("red") .. `FAILED: {table.concat(failed, ", ")}` .. stdio.color("reset"))

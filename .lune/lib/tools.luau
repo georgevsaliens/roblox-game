@@ -1,5 +1,5 @@
 --!strict
--- Shared helpers for the .lune/ task scripts.
+-- Shared helpers for the .lune/ task scripts. They run from the repo root.
 
 local fs = require("@lune/fs")
 local net = require("@lune/net")
@@ -8,11 +8,27 @@ local process = require("@lune/process")
 local tools = {}
 
 local DEFINITIONS_URL = "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau"
-tools.DEFINITIONS = ".cache/globalTypes.d.luau"
+local DEFINITIONS = ".cache/globalTypes.d.luau"
+
+-- The blank game that `lune run new-game` copies. Checked like a real game, so it cannot rot.
+tools.TEMPLATE = "template"
+
+-- Every folder that holds a game: "games/<name>" for each one, then the template.
+function tools.gameFolders(): { string }
+	local folders: { string } = {}
+	for _, name in fs.readDir("games") do
+		if fs.isDir(`games/{name}`) then
+			table.insert(folders, `games/{name}`)
+		end
+	end
+	table.sort(folders)
+	table.insert(folders, tools.TEMPLATE)
+	return folders
+end
 
 -- Roblox API type definitions for luau-lsp. Downloaded once, then cached (gitignored).
 function tools.ensureDefinitions()
-	if fs.isFile(tools.DEFINITIONS) then
+	if fs.isFile(DEFINITIONS) then
 		return
 	end
 	print("Downloading Roblox type definitions for luau-lsp...")
@@ -23,27 +39,40 @@ function tools.ensureDefinitions()
 	if not fs.isDir(".cache") then
 		fs.writeDir(".cache")
 	end
-	fs.writeFile(tools.DEFINITIONS, response.body)
+	fs.writeFile(DEFINITIONS, response.body)
 end
 
--- Rebuilds sourcemap.json so luau-lsp knows where each file lives in the DataModel.
-function tools.sourcemap(): process.ExecResult
-	return process.exec("rojo", { "sourcemap", "default.project.json", "--output", "sourcemap.json" })
-end
-
--- Arguments for `luau-lsp analyze` on the given files or folders.
-function tools.analyzeArgs(paths: { string }): { string }
-	local args = {
+-- Type-checks `path` (relative to the game's folder) with luau-lsp. Rebuilds the
+-- game's sourcemap.json first, so luau-lsp knows where each file lives in the DataModel.
+function tools.analyze(folder: string, path: string): process.ExecResult
+	local root = string.gsub(process.cwd, "[/\\]$", "")
+	local sourcemap = process.exec(
+		"rojo",
+		{ "sourcemap", "default.project.json", "--output", "sourcemap.json" },
+		{ cwd = `{root}/{folder}` }
+	)
+	if not sourcemap.ok then
+		return sourcemap
+	end
+	return process.exec("luau-lsp", {
 		"analyze",
 		"--platform=roblox",
 		"--sourcemap=sourcemap.json",
-		`--definitions=@roblox={tools.DEFINITIONS}`,
-		"--base-luaurc=.luaurc",
-	}
-	for _, path in paths do
-		table.insert(args, path)
+		`--definitions=@roblox={root}/{DEFINITIONS}`,
+		`--base-luaurc={root}/.luaurc`,
+		path,
+	}, { cwd = `{root}/{folder}` })
+end
+
+-- luau-lsp's diagnostics without its startup chatter.
+function tools.diagnostics(result: process.ExecResult): string
+	local lines: { string } = {}
+	for line in string.gmatch(result.stdout .. result.stderr, "[^\n]+") do
+		if not string.match(line, "^%[INFO%]") and not string.match(line, "^%[WARN%] client does not allow") then
+			table.insert(lines, line)
+		end
 	end
-	return args
+	return table.concat(lines, "\n")
 end
 
 return tools
