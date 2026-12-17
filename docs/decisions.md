@@ -2,7 +2,7 @@
 
 Settled choices that hold for every game, and why. Reopen one only with a new
 reason, and record the change here. Choices about a single game are in
-`games/<game>/docs/decisions.md`. Background research: `docs/research/`.
+`games/<name>/docs/decisions.md`. Background research: `docs/research/`.
 
 ## 2026-12-14: Rojo (partially managed), not Studio Script Sync
 

@@ -35,7 +35,7 @@ end
 
 -- The repo once held a single game at its root. Code written there now reaches no game.
 if string.match(path, "^src/") or string.match(path, "^tests/") then
-	stdio.ewrite(`{path} is outside every game, so Rojo never syncs it. Put it in games/<game>/{path}.`)
+	stdio.ewrite(`{path} is outside every game, so Rojo never syncs it. Put it in games/<name>/{path}.`)
 	process.exit(2)
 end
 

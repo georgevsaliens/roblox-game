@@ -22,7 +22,8 @@ Do not reopen a decision without a new reason; if you change one, record it ther
 
 - Stay inside that one game's folder. Never edit, or require code from, another
   game. If a game needs something another game has, ask before copying or sharing it.
-- The root `docs/` is for the workshop: tools, checks, agent rules, accounts.
+- A request about the workshop itself (tools, checks, agent rules, accounts) belongs
+  to no game: use the root `docs/` wherever these rules say `<game>/docs/`.
 - `docs/research/` is dated background reading, never instructions.
 - New game: a human publishes a Baseplate from Studio and gives you its place ID.
   Run `lune run new-game <name> <placeId>`, then fill in `<game>/docs/game.md`.
@@ -124,7 +125,6 @@ There is no `src/` or `tests/` at the repo root. All of these are inside `<game>
    Never claim multiplayer works untested.
 4. `<game>/docs/progress.md` has an entry for the change, with "How to see it"
    steps. `<game>/docs/backlog.md` and `<game>/docs/game.md` are up to date.
-   (Workshop changes: the root `docs/progress.md` and `docs/backlog.md`.)
 
 ## Git
 

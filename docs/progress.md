@@ -1,7 +1,7 @@
 # Progress log: the workshop
 
 Newest first. Finished work on the tools, checks, agent rules and repo itself.
-Work on a game is logged in `games/<game>/docs/progress.md`, using the same
+Work on a game is logged in `games/<name>/docs/progress.md`, using the same
 template. One entry per finished task, written by whoever (or whichever agent)
 finished it. This is where a human looks to review progress without reading code.
 
@@ -53,8 +53,10 @@ move holds the same 52 scripts with identical source. A type error, a deprecated
 call and a failing test, planted one at a time, each failed the check, in the
 template as well as the game. Through the Edit and Write tools, a planted `wait(1)`
 and a file written to the root `src/` both produced hook feedback that reached the
-agent. A scratch game made with `new-game` passed the check and built, then was
-deleted.
+agent. A scratch game made with `new-game` passed the check and built, and left
+nothing in `games/` after switching to a branch without it. `new-game` refuses a
+place ID another game uses. `luau-reviewer` found the leftover-folder bug and several
+stale lines in the docs; all were fixed.
 Not verified: syncing from the new folder into Studio (a human runs `rojo serve`),
 and CI, which has never run because nothing has been pushed to GitHub.
 

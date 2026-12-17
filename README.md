@@ -68,7 +68,8 @@ Studio runs on macOS and Windows only.
 
 ## Every session
 
-1. In a terminal in this repo: `git pull`, then `rojo serve games/<game>` for the
+1. In a terminal in this repo: `git pull` (once the repo has been pushed to
+   GitHub), then `rojo serve games/<name>` for the
    game you want to work on. Leave it running.
 2. In Studio: open your place for that game, then Rojo panel > Connect.
 3. Put Studio beside the chat. (Studio slows down when hidden, and agent
@@ -83,10 +84,11 @@ on a branch you are already looking at its work.
 To switch games, stop `rojo serve` (Ctrl+C), start it with the other folder, and
 connect from the other game's place. Rojo refuses to sync a game into a place that
 is not in its `servePlaceIds`. To run two at once, give the second its own port
-(`rojo serve games/<game> --port 34873`) and type that port in its Rojo panel.
+(`rojo serve games/<name> --port 34873`) and type that port in its Rojo panel.
 
 A branch covers the whole repo, so two chats that edit at the same time need a
-worktree each, even for different games.
+worktree (a second checkout of the repo) each, even for different games. To play
+what a worktree holds, run `rojo serve` from inside that worktree.
 
 ## Reviewing progress yourself
 
@@ -94,8 +96,8 @@ worktree each, even for different games.
    `docs/progress.md`: what changed, how to see it, and what was not verified.
 2. Press F5 in Studio and follow "How to see it". Shift+F5 stops.
 3. For anything multiplayer: Test > Clients and Servers with 2 players.
-4. If it is right, merge the branch (or ask the agent to open a pull request for
-   your cousin to review). If not, say what is wrong in the same chat.
+4. If it is right, merge the branch, or ask the agent to. If not, say what is wrong
+   in the same chat.
 
 ## Sharing a game with testers
 
@@ -139,4 +141,4 @@ into a chat and ask the agent to add it to that game's `docs/backlog.md`.
 - `lune run format`: fix formatting.
 - `lune run test`: just the Lune tests.
 - `lune run new-game <name> <placeId>`: create a blank game in `games/<name>/`.
-- `rojo serve games/<game>`: live-sync that game's code into Studio.
+- `rojo serve games/<name>`: live-sync that game's code into Studio.

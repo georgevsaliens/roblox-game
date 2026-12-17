@@ -5,6 +5,7 @@
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
+local serde = require("@lune/serde")
 local tools = require("./lib/tools")
 
 local name, placeId = process.args[1], process.args[2]
@@ -21,7 +22,16 @@ if fs.isDir(folder) then
 	process.exit(1)
 end
 
--- Copy only what Git tracks, so generated files (sourcemap.json) stay behind.
+-- Two games in one place would overwrite each other's scripts.
+for _, other in tools.gameFolders() do
+	local project = serde.decode("json", fs.readFile(`{other}/default.project.json`))
+	if table.find(project.servePlaceIds, tonumber(placeId)) then
+		print(`Place {placeId} already belongs to {other}. Publish a new place for this game.`)
+		process.exit(1)
+	end
+end
+
+-- Copy only what Git tracks, so stray local files stay behind.
 local tracked = process.exec("git", { "ls-files", tools.TEMPLATE })
 assert(tracked.ok, tracked.stderr)
 for path in string.gmatch(tracked.stdout, "[^\n]+") do

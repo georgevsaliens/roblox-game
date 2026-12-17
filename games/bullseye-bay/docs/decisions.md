@@ -10,7 +10,7 @@ This is the exception to the root Rojo decision (2026-12-14), where the map
 lives in the place. `MapService` builds the terrain, lighting and every area from
 `src/server/maps/` when the server starts, so the map is in Git: agents can read
 and change it, branches can be merged, and any empty Baseplate becomes the full
-game once Rojo syncs. The cost: the map is edited as code, not with Studio's
+game once its place ID is in `servePlaceIds` and Rojo syncs. The cost: the map is edited as code, not with Studio's
 drag tools, and is only visible during play. Hand-built models can still be
 added to the place later; generated parts go in `Workspace.Map`.
 

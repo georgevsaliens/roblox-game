@@ -43,21 +43,20 @@ function tools.ensureDefinitions()
 end
 
 -- Type-checks `path` (relative to the game's folder) with luau-lsp. Rebuilds the
--- game's sourcemap.json first, so luau-lsp knows where each file lives in the DataModel.
+-- game's sourcemap first, so luau-lsp knows where each file lives in the DataModel.
+-- Generated files stay out of games/: one left there would keep a game's folder alive
+-- after switching to a branch without that game.
 function tools.analyze(folder: string, path: string): process.ExecResult
 	local root = string.gsub(process.cwd, "[/\\]$", "")
-	local sourcemap = process.exec(
-		"rojo",
-		{ "sourcemap", "default.project.json", "--output", "sourcemap.json" },
-		{ cwd = `{root}/{folder}` }
-	)
-	if not sourcemap.ok then
-		return sourcemap
+	local sourcemap = `{root}/.cache/{string.gsub(folder, "/", "-")}.sourcemap.json`
+	local built = process.exec("rojo", { "sourcemap", folder, "--output", sourcemap })
+	if not built.ok then
+		return built
 	end
 	return process.exec("luau-lsp", {
 		"analyze",
 		"--platform=roblox",
-		"--sourcemap=sourcemap.json",
+		`--sourcemap={sourcemap}`,
 		`--definitions=@roblox={root}/{DEFINITIONS}`,
 		`--base-luaurc={root}/.luaurc`,
 		path,

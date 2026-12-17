@@ -228,7 +228,7 @@ The pure rules go in `src/shared/logic/`, with specs in `tests/`:
 - `ShotMath` does dolly, orbit, Dutch roll, seeded-noise shake and easing on plain numbers, so Lune can test it without Roblox types.
 - `ScriptLint` counts words and checks words per second, hook length and banned phrases.
 
-Off-engine code lives in a `video/` folder. It has its own `package.json` (Remotion and `@remotion/captions`) and its own `pyproject.toml` (uv, with Kokoro, `stable-ts[mlx]` and a small ElevenLabs client). `lune run check` only touches Luau files, so the two toolchains do not collide. Rendered media goes in `video/out/`, which is added to `.gitignore` along with `video/node_modules/` and `video/.venv/`.
+Off-engine code lives in a `video/` folder. It has its own `package.json` (Remotion and `@remotion/captions`) and its own `pyproject.toml` (uv, with Kokoro, `stable-ts[mlx]` and a small ElevenLabs client). `lune run check` only touches Luau files, so the two toolchains do not collide. Rendered media goes in `video/out/`, which is added to a `.gitignore` in that game's folder along with `video/node_modules/` and `video/.venv/`.
 
 Sets live in the place, not in Git, as `Workspace.Sets.<Name>`. Each has a `Marks` folder of invisible anchored parts whose CFrames give actors their positions and facings. Prebuilt actor rigs live in the place under `ReplicatedStorage.Cast`, outside the Rojo-managed `Shared` folder, so Rojo leaves them alone.
 
@@ -439,7 +439,7 @@ Around each post, they:
 
 A session needs only an approved premise and the playbook, so the prompt can be this short:
 
-> Make video `last-bus` end to end. The premise is approved in docs/video/ideas.md. Follow docs/video/playbook.md on branch feat/video-last-bus. Stop for my approval after the script and after the draft cut.
+> Make video `last-bus` end to end. The premise is approved in docs/video/ideas.md. The game is games/<name>. Follow its docs/video/playbook.md on branch feat/<name>-video-last-bus. Stop for my approval after the script and after the draft cut.
 
 The session then works through the pipeline:
 
@@ -447,7 +447,7 @@ The session then works through the pipeline:
 2. Write `brief.md`, then the scene's `lines`, and run `lune run check` so `ScriptLint` runs.
 3. Print the screenplay and stop for approval.
 4. Generate the voice and timing, stage the shots, and run the check again.
-5. Hand the studio-playtester a concrete scenario: "start play, start video capture, set TakeScene to LastBus, wait for TakeDone, stop capture, stop play; report the file paths, the status and the console".
+5. Hand the studio-playtester the game's place IDs and a concrete scenario: "start play, start video capture, set TakeScene to LastBus, wait for TakeDone, stop capture, stop play; report the file paths, the status and the console".
 6. Run the edit and export, fill in G1 to G7 in `review.md`, and stop for the draft-cut review.
 7. Commit the scene, the timing module and the episode docs on the branch, never the media.
 
@@ -516,7 +516,7 @@ Step 7 covers three things, built only once the pilots justify them:
 
 ### Three next actions
 
-Each of these can be done today with nothing done first:
+Once the plan is approved and has a game folder, each of these can be done with nothing done first:
 
 1. **Give the playtester video capture.** Add `mcp__Roblox_Studio__video_capture` to the tools line of `.claude/agents/studio-playtester.md` and to the allow list in `.claude/settings.json`, so the capture spike can run.
 2. **Start the do-not-reuse list.** Create `docs/video/do-not-reuse.md` with the partying-town lines, Gneef's premises and Virlo's hooks named in this report.

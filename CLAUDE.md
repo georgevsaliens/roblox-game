@@ -24,8 +24,8 @@ counter"). You decide how to build it and which subagents to use. Work like this
    type-checks every `<game>/src/` file you edit with the Edit or Write tool; fix
    what it reports before moving on.
 5. **Check.** `lune run format`, then `lune run check`.
-6. **Playtest.** Hand `studio-playtester` the game's place ID (`servePlaceIds` in
-   its `default.project.json`) and a concrete scenario: what to do and what must be true afterwards (e.g. "touch a coin;
+6. **Playtest.** Hand `studio-playtester` every place ID in the game's
+   `servePlaceIds` (`default.project.json`) and a concrete scenario: what to do and what must be true afterwards (e.g. "touch a coin;
    leaderstats.Coins goes from 0 to 1; no console errors"). If that game is not
    open in Studio, skip and say so.
 7. **Review.** Run `luau-reviewer` on the branch. Fix every rule violation it
