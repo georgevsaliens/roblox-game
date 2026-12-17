@@ -110,18 +110,28 @@ Once:
 1. Publish the game's place, if it is not published yet ("Start a new game", step
    1). A newly published game is playable only by you and people you give access
    to. Roblox may ask you for an age check first.
-2. Give them access, one of two ways (Roblox docs, checked 2026-12-16):
-   - **Early tester** (simplest if they are your Roblox friend): File > Invite
-     early testers > search their name > Invite. Up to 10 friends of a similar
-     age. They see a "preview" watermark.
-   - **Play access** (no friendship needed): Collaborate (top right) > search
-     their Roblox username > set **Play** > Save. Then on Creator Hub: your game >
-     Publish settings > Manage Audience > Manage access > Playtest tab > turn on
-     **Playtesters** > Save Changes.
-3. On Creator Hub, fill in the game's content questionnaire (Maturity &
-   Compliance). Testers under 16 cannot preview a game rated above what their
-   parent allows.
-4. Send them the game's link from its Creator Hub page.
+2. Add them as **early testers**. This is the only way in while the game has no
+   content rating. In Studio: Collaborate (top right) > **Early testers** tab > add
+   them > Save > Copy link, and send them that link. Up to 10 people. Being on the
+   Collaborators list with **Play** access is something else, and does not let
+   anyone into an unrated game.
+3. If the link does not work for them, check each of these (Roblox's list, read
+   2026-12-17):
+   - They are your Roblox friend. If you are 18 or over and they are under 16, you
+     must be Trusted Friends.
+   - You and they have both done Roblox's age check.
+   - They are signed in to the account you added. To anyone signed out, the link
+     shows a page called "Title Unavailable".
+   - "Preview game" is on in their account settings, and their content settings or
+     a parent are not blocking the game.
+
+For more than 10 testers, or people who are not your friends, use **Play** access.
+It also needs the content questionnaire finished on Creator Hub (your game >
+Audience > Maturity & Compliance), and **Playtesters** turned on (Publish settings >
+Manage Audience > Manage access > Playtest tab > Save Changes).
+
+If File > Publish ever asks whether the game has age-restricted content, stop:
+answering that and pressing Publish releases the game to the public.
 
 Each time there is something new to show:
 

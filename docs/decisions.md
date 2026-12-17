@@ -67,11 +67,12 @@ any agent can read them offline.
 
 ## 2026-12-16: Testers play a published build; they do not get the repo
 
-People who only playtest and give ideas (for now, George's cousin) get Play
-access to a game's private published place, not access to the GitHub repo. They
-need only a Roblox account and the Roblox app; the code stays private and
-nothing on their machine needs setting up. Play access needs no Roblox
-friendship (only Edit does; Roblox's Collaboration docs, checked 2026-12-16).
+People who only playtest and give ideas (for now, George's cousin) are added as
+early testers of a game's private published place; they do not get the GitHub repo.
+They need only an age-checked Roblox account and the Roblox app; the code stays
+private and nothing on their machine needs setting up. Plain Play access does not
+work until the game has a content rating (Roblox's early-testers announcement, read
+2026-12-17).
 Someone who starts building gets the repo and the full README setup instead.
 Steps: README, "Sharing a game with testers".
 
