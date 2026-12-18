@@ -1,6 +1,7 @@
 --!strict
 -- Detailed 3D models saved in the place, in ServerStorage.RavenholdAssets
--- (generated meshes: trees, rocks, props, tents). World code clones them and
+-- (trees, rocks, props, tents: free Creator Store models and generated
+-- meshes). Each template's pivot is upright at its bottom centre. World code clones them and
 -- falls back to its own part-built version when a model is missing, so the
 -- game still builds in a place without them.
 --
@@ -13,9 +14,22 @@ local FOLDER_NAME = "RavenholdAssets"
 
 local Assets = {}
 
+local random = Random.new()
+
+-- The saved model with this name. A Folder with this name holds variants of
+-- one model (several trees, say), and each call picks one at random.
 local function template(name: string): Model?
 	local folder = ServerStorage:FindFirstChild(FOLDER_NAME)
 	local found = folder and folder:FindFirstChild(name)
+	if found and found:IsA("Folder") then
+		local variants: { Model } = {}
+		for _, child in found:GetChildren() do
+			if child:IsA("Model") then
+				table.insert(variants, child)
+			end
+		end
+		return if #variants > 0 then variants[random:NextInteger(1, #variants)] else nil
+	end
 	return if found and found:IsA("Model") then found else nil
 end
 

@@ -1,0 +1,38 @@
+---
+description: Where Ravenhold's realistic surfaces and 3D models live (saved in the place, not the repo), where each came from, and why trees and rocks are Creator Store packs rather than generated meshes
+type: decision
+---
+
+The map is still built in code (see world-built-in-code.md), but two kinds of
+content live only in the saved place, because they are uploaded assets:
+
+- **Surfaces:** `MaterialService.RavenholdMaterials` holds 17 generated PBR
+  MaterialVariants named `RH_*` (the names in `src/server/world/Surfaces.luau`),
+  each with three alternates (`RH_AshlarStone1` to `3`, and so on). Tiling is set
+  per surface: armour 1.5–3 studs, wood and roofs 6, stone and ground 8–10.
+  To swap in an alternate, rename it in the place; code uses only the plain name.
+- **Models:** `ServerStorage.RavenholdAssets`, read by `src/server/world/Assets.luau`.
+  A Folder holds variants of one model, and `Assets.place` picks one at random.
+  Every template's pivot is upright at its bottom centre, and scripts, sounds and
+  invisible parts are stripped.
+
+Studio's `generate_mesh` makes stylised, cartoon-like models, so trees, bushes,
+rocks and market props come from free Creator Store packs. Generated meshes are
+used only where the pack search found nothing realistic:
+
+| Name | Source |
+|---|---|
+| PineTree (4) | Ponderosa Pine Trees Pack, asset 89823509493818 (Letaij) |
+| OakTree (6) | (PBR) Realistic Oak Trees Pack, asset 98950444096614 (Letaij) |
+| Bush | Realistic Nature PBR Plant Bush, asset 106219688090496 |
+| Boulder (3), RockSmall (2) | Realistic Rock Pack, asset 9262569938 (Necta Developments) |
+| Barrel, Crate (2), MarketStall (3) | Medieval Market Pack, asset 12499666054 (Infinite Vision) |
+| Campfire | PBX High Quality Camp Fire, asset 128640448276543 (GameHounds Interactive), with its fire, light and sound removed so world code adds its own |
+| Tent, SackPile, WeaponRack, HayBale, HandCart, Well, Anvil | Generated with `generate_mesh` |
+
+There is no Catapult: neither the generator nor the store had a realistic one,
+so world code builds its own from parts.
+
+If the place loses these (a new place, or a reset), the world still builds:
+every caller of `Assets.place` has a part-built fallback, and an unknown
+`MaterialVariant` name renders as the plain base material.
