@@ -31,9 +31,11 @@ used only where the pack search found nothing realistic:
 | Boulder (3), RockSmall (2) | Realistic Rock Pack, asset 9262569938 (Necta Developments) |
 | Barrel, Crate (2), MarketStall (3) | Medieval Market Pack, asset 12499666054 (Infinite Vision) |
 | Campfire | PBX High Quality Camp Fire, asset 128640448276543 (GameHounds Interactive), with its fire, light and sound removed so world code adds its own |
-| Tent, SackPile, WeaponRack, HayBale, HandCart, Well, Anvil | Generated with `generate_mesh` |
+| SackPile, WeaponRack, HayBale, HandCart, Well, Anvil | Generated with `generate_mesh` |
 
-There is no Catapult: neither the generator nor the store had a realistic one,
+There is no Tent: the generated one was a spotless white round pavilion that
+looked cartoonish in screenshots, so the camps use their part-built weathered
+ridge tents. There is no Catapult: neither the generator nor the store had a realistic one,
 so world code builds its own from parts.
 
 If the place loses these (a new place, or a reset), the world still builds:

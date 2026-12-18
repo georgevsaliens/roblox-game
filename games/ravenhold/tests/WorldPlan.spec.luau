@@ -35,9 +35,9 @@ return {
 		assert(WorldPlan.openDistance(-350, 150) > 100) -- deep forest
 	end,
 
-	["the forest has 150 to 300 trees, none on open ground or a road"] = function()
+	["the forest has 300 to 600 trees, none on open ground or a road"] = function()
 		local trees = WorldPlan.treeSpots()
-		assert(#trees >= 150 and #trees <= 300, `{#trees} trees`)
+		assert(#trees >= 300 and #trees <= 600, `{#trees} trees`)
 		for _, tree in trees do
 			assert(WorldPlan.openDistance(tree.x, tree.z) > 6, `tree at {tree.x}, {tree.z}`)
 			assert(WorldPlan.distanceToRoads(tree.x, tree.z) > WorldPlan.ROAD_HALF_WIDTH + 6)

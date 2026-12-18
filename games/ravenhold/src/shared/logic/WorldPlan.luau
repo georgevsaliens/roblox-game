@@ -127,7 +127,7 @@ function WorldPlan.treeSpots(): { Spot }
 			local roll = random()
 			local open = WorldPlan.openDistance(px, pz)
 			-- Near the open ground the forest is dense; far away it thins.
-			local density = if open < 90 then 0.3 elseif open < 180 then 0.16 else 0.06
+			local density = if open < 90 then 0.55 elseif open < 180 then 0.34 else 0.16
 			if open > 6 + size * 7 and roll < density then
 				table.insert(spots, { kind = kind, x = px, z = pz, yaw = yaw, size = size })
 			end
