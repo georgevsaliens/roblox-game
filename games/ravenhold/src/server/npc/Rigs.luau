@@ -2,7 +2,7 @@
 -- R15 rigs for every NPC. One bare rig is made from a HumanoidDescription when
 -- the server starts (Rigs.load yields while Roblox loads the body). Each look
 -- (npc/Looks) is a clone of it, dressed once and cached; Rigs.make clones the
--- cached look and varies the skin tone.
+-- cached look and varies the skin tone and hair colour.
 
 local Players = game:GetService("Players")
 
@@ -87,14 +87,20 @@ local function template(lookId: string): Model
 	return rig
 end
 
--- A new, unparented rig in a look. `keepSkin` keeps the look's own skin tone.
+-- A new, unparented rig in a look. `keepSkin` keeps the look's own skin tone
+-- and hair colour.
 function Rigs.make(lookId: string, keepSkin: boolean?): Model
 	local rig = template(lookId):Clone()
 	if not keepSkin then
 		local skin = Gear.SKINS[math.random(1, #Gear.SKINS)]
+		local hair = Gear.HAIRS[math.random(1, #Gear.HAIRS)]
 		for _, child in rig:GetChildren() do
-			if child:IsA("BasePart") and child.Color == Gear.SKINS[1] then
-				child.Color = skin
+			if child:IsA("BasePart") then
+				if child.Color == Gear.SKINS[1] then
+					child.Color = skin
+				elseif child.Color == Gear.HAIRS[1] then
+					child.Color = hair
+				end
 			end
 		end
 	end
