@@ -104,9 +104,12 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
 
 1. Run `rojo serve games/ravenhold` in a terminal at the repo root. In Studio,
    open this game's place, then Rojo panel > Connect.
-2. Press F5. The Output window shows "[WorldService] built N parts", then
+2. The place must have `Lighting.LightingStyle` = Realistic (and
+   PrioritizeLightingQuality on) saved in it; scripts cannot set it. It is set
+   in the published place.
+3. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
-3. Follow the tutorial card: go out through the sally port and fight, lay
+4. Follow the tutorial card: go out through the sally port and fight, lay
    Caltrops on a road pad, open the SHOP and hire a soldier.
 
 ## Testing shortcuts (Studio only)

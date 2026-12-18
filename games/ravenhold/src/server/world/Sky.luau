@@ -9,8 +9,9 @@
 -- only fires and the sun's glare reach, and a grade that takes a little
 -- saturation out and adds a touch of warmth. No sun rays and no depth of field,
 -- so the fight stays sharp.
--- LightingStyle is Realistic (Lighting.Technology is retired and scripts
--- cannot set it; see docs/notes/script-capability-limits.md).
+-- LightingStyle (Realistic) and PrioritizeLightingQuality are set in the
+-- saved place: scripts may not write them (see
+-- docs/notes/script-capability-limits.md).
 
 local Lighting = game:GetService("Lighting")
 
@@ -108,8 +109,6 @@ local function follow(atmosphere: Atmosphere, grade: ColorCorrectionEffect)
 end
 
 function Sky.build()
-	Lighting.LightingStyle = Enum.LightingStyle.Realistic
-	Lighting.PrioritizeLightingQuality = true
 	Lighting.ClockTime = 13.5 -- GameService's first-wave clock
 	-- A northern latitude keeps the sun lower, so shadows model the walls.
 	Lighting.GeographicLatitude = 52
