@@ -1,18 +1,23 @@
 --!strict
--- The knight's own swing. When the local player uses a melee weapon, this
--- plays a slash (every third swing a lunge) on their character with a whoosh.
--- Animations on your own character replicate, so everyone sees the swing.
--- The server decides what the swing hits, on the same Tool.Activated; this
--- only shows it, and turns the knight to face the nearest invader in reach
--- so a swing goes where a young player means it to. Ranged weapons need
--- nothing here: the server aims and sends the arrow to everyone.
+-- The knight's own swing and shot. When the local player uses a melee weapon,
+-- this plays a slash (every third swing a lunge) on their character with a
+-- whoosh. Animations on your own character replicate, so everyone sees the
+-- swing. The server decides what the swing hits, on the same Tool.Activated,
+-- from the way the knight faces: with the mouse that is the cursor
+-- (AimController); on touch and gamepad this turns the knight to the nearest
+-- invader in reach so a swing goes where a young player means it to.
+-- A bow or crossbow asks the server to shoot (Remotes.Shoot) at the point
+-- under the mouse, or with no point on touch and gamepad, where the server
+-- aims for the player; the server sends the arrow to everyone.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Remotes)
 local Weapons = require(Shared.config.Weapons)
 
+local AimController = require(script.Parent.AimController)
 local EffectsController = require(script.Parent.EffectsController)
 
 local SLASH = "rbxassetid://522635514"
@@ -79,7 +84,11 @@ local function swing(weapon: Weapon)
 	end
 	lastSwing = now
 	swings += 1
-	faceNearest(weapon.reach)
+	if AimController.active() then
+		AimController.faceNow()
+	else
+		faceNearest(weapon.reach)
+	end
 	local track = if swings % 3 == 0 then lunge else slash
 	if track then
 		track:Play(0.05)
@@ -88,16 +97,32 @@ local function swing(weapon: Weapon)
 	EffectsController.sound("swing", nil, 1, if weapon.cooldown > 0.8 then 0.8 else nil)
 end
 
+local function shoot(weapon: Weapon)
+	local now = os.clock()
+	if now - lastSwing < weapon.cooldown * 0.9 then
+		return
+	end
+	lastSwing = now
+	if AimController.active() then
+		AimController.faceNow()
+	end
+	Remotes.Shoot:FireServer(AimController.point())
+end
+
 local function bind(child: Instance)
 	if not child:IsA("Tool") or bound[child] then
 		return
 	end
 	local weapon = weaponFor(child)
-	if not weapon or weapon.kind ~= "melee" then
+	if not weapon then
 		return
 	end
 	bound[child] = child.Activated:Connect(function()
-		swing(weapon)
+		if weapon.kind == "ranged" then
+			shoot(weapon)
+		else
+			swing(weapon)
+		end
 	end)
 	child.Destroying:Once(function()
 		local connection = bound[child]
