@@ -31,9 +31,12 @@ end
 local lastSwing: { [Player]: number } = {}
 local lastNoTarget: { [Player]: number } = {}
 
-local function meleeSwing(player: Player, weapon: Weapons.Weapon, root: BasePart)
-	local origin = root.Position
-	local look = root.CFrame.LookVector
+-- The invaders a melee swing from `origin` toward `look` reaches, nearest first.
+local function meleeHits(
+	weapon: Weapons.Weapon,
+	origin: Vector3,
+	look: Vector3
+): { { unit: CombatService.Unit, distance: number } }
 	local hits: { { unit: CombatService.Unit, distance: number } } = {}
 	for unit in CombatService.enemies() do
 		if CombatService.alive(unit) then
@@ -67,6 +70,22 @@ local function meleeSwing(player: Player, weapon: Weapons.Weapon, root: BasePart
 			return a.distance < b.distance
 		end
 	)
+	return hits
+end
+
+-- Strikes what is in front of the knight; if nothing is, the swing goes at the
+-- nearest invader in reach instead (the client turns the knight to face it).
+local function meleeSwing(player: Player, weapon: Weapons.Weapon, root: BasePart)
+	local origin = root.Position
+	local hits = meleeHits(weapon, origin, root.CFrame.LookVector)
+	if #hits == 0 then
+		local nearest = CombatService.nearest(CombatService.enemies(), origin, weapon.reach, function(unit)
+			return math.abs(unit.root.Position.Y - origin.Y) <= SAME_LEVEL + unit.radius
+		end)
+		if nearest then
+			hits = meleeHits(weapon, origin, nearest.root.Position - origin)
+		end
+	end
 	local level = PlayerDataService.level(player)
 	for i = 1, math.min(#hits, weapon.maxTargets) do
 		CombatService.damageEnemy(

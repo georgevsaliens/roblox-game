@@ -2,7 +2,7 @@
 -- The one SHOP: a big gold button on the right edge (or the B key / gamepad Y)
 -- opens a centred panel with WEAPONS, ARMOUR and SOLDIERS tabs. Each card
 -- shows the item and a price button that reads OWNED, "Unlocks at wave N",
--- BUY with the price, or a dim price when gold is short. Buying asks the
+-- BUY with the price, or how much more gold is needed. Buying asks the
 -- server through Remotes.BuyItem and toasts its answer.
 -- TutorialController calls ShopController.highlight and ShopController.onOpened.
 
@@ -189,7 +189,7 @@ local function refresh()
 			card.button.Text = `BUY  {Format.thousands(item.price)}`
 			Ui.styleButton(card.button, "gold")
 		else
-			card.button.Text = Format.thousands(item.price)
+			card.button.Text = `Need {Format.thousands(math.ceil(item.price - gold))} more gold`
 			Ui.styleButton(card.button, "dim")
 		end
 		card.button:SetAttribute("CardState", state)
@@ -473,7 +473,8 @@ local function buildPanel(root: Frame)
 	goldText.Position = UDim2.fromScale(1, 0.5)
 	goldText.TextXAlignment = Enum.TextXAlignment.Left
 
-	closeButton = Ui.button(panel, "✕", 28, "crimson")
+	-- A plain X: the button font has no ✕ glyph.
+	closeButton = Ui.button(panel, "X", 28, "crimson")
 	closeButton.AnchorPoint = Vector2.new(1, 0)
 	closeButton.Position = UDim2.new(1, -14, 0, 12)
 	closeButton.Size = UDim2.fromOffset(44, 44)

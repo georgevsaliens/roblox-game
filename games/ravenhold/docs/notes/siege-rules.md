@@ -12,14 +12,24 @@ Decided while building the first version (2026-12-18). Numbers live in
   starts and is 0 in the Intermission, so wave 0 counts as wave 1. The shop UI
   (`ShopRules`) and the server (`Shop.check`, DefenseService) use the same rule.
 - **More knights, harder horde:** each extra knight adds 50% more invaders and 12%
-  more health. Past 3 extra knights the count stops growing and health grows
-  instead (`Waves.playerMultipliers`).
+  more health. The count reaches its cap (3x) at 5 knights; past that, extra
+  knights add health instead (`Waves.playerMultipliers`).
+- **Gentle start:** waves 1 to 3 come in groups of 2, 3 and 4 with a 7 s pause
+  between groups (6 from wave 4), and invaders' blows on knights do 50% in wave 1
+  and 75% in wave 2 (`Waves.groupSize`, `Waves.knightDamage`). The first-time
+  player test lost wave 1 when all 8 raiders reached the knight together and
+  killed them in about 3 s.
+- **Swings aim themselves:** a melee swing with nothing in its arc goes at the
+  nearest invader in reach, and the client turns the knight to face it, because
+  young players click at enemies beside them.
+- **Rejoining** in the same run gives back the gold a knight left with, not a
+  fresh purse, so leaving cannot refill gold.
 - **Between waves:** the princess heals 30% and the gate mends 30% of its maximum
   for free. A broken gate stays broken: rebuilding costs 120 gold, only between
   waves, and brings it back to 50%. Mending was added after the first playtest,
   where a gate left at 51/1500 after wave 1 fell in seconds in wave 2.
 - **At most 8 knights per server**, set in the place (Open Cloud `serverSize`, 2026-12-18;
-  it was 50). Past 4 knights the horde only gets tougher, and with 50 knights
+  it was 50). Past 5 knights the horde only gets tougher, and with 50 knights
   invaders would have had about 58 times their health.
 - **Late joiners** get 60% of the wave-clear gold paid so far. Other knights get
   25% of each kill's XP.

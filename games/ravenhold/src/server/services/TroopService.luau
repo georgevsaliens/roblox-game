@@ -218,8 +218,11 @@ local function think(soldier: Soldier, now: number)
 		return
 	end
 	-- Melee: fight invaders near the post, otherwise go back to it.
+	-- Only invaders on the ground outside the walls, where the posts are.
+	local wall = MapLayout.WALL
 	local target = CombatService.nearest(CombatService.enemies(), soldier.post, GUARD_RADIUS, function(enemy)
-		return enemy.root.Position.Y < MapLayout.WALKWAY_Y - 5
+		local at = enemy.root.Position
+		return at.Y < MapLayout.WALKWAY_Y - 5 and at.Z < wall.minZ
 	end)
 	if target and flatDistance(position, soldier.post) > LEASH then
 		target = nil

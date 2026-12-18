@@ -72,6 +72,7 @@ local spawnThread: thread? = nil
 local onCleared: (() -> ())? = nil
 local ladders: { [string]: Model } = {}
 local folder: Folder
+local knightDamage = 1 -- this wave's share of a blow that lands on a knight
 
 local function v(point: MapLayout.Point): Vector3
 	return Vector3.new(point.x, point.y, point.z)
@@ -148,20 +149,21 @@ local function attackDefender(invader: Invader, target: CombatService.Unit)
 	invader.nextAttack = os.clock() + def.cooldown * (0.85 + math.random() * 0.3)
 	Npc.face(invader.npc, target.root.Position)
 	Npc.swing(invader.npc)
+	local damage = if target.player then def.damage * knightDamage else def.damage
 	if def.ranged then
 		local from = invader.unit.root.Position + Vector3.new(0, 1.5, 0)
 		local to = target.root.Position + Vector3.new(0, 0.5, 0)
 		local duration = (to - from).Magnitude / ARROW_SPEED
 		Remotes.Projectile:FireAllClients("arrow", from, to, duration)
 		task.delay(duration, function()
-			CombatService.damageDefender(target, def.damage)
+			CombatService.damageDefender(target, damage)
 		end)
 	else
 		task.delay(MELEE_WINDUP, function()
 			if CombatService.alive(invader.unit) and CombatService.alive(target) then
 				local distance = flatDistance(invader.unit.root.Position, target.root.Position) - target.radius
 				if distance <= def.reach + 2 then
-					CombatService.damageDefender(target, def.damage)
+					CombatService.damageDefender(target, damage)
 				end
 			end
 		end)
@@ -285,7 +287,6 @@ local function removeInvader(invader: Invader)
 	end
 	if invader.def.boss then
 		State:SetAttribute(StateNames.BOSS_NAME, "")
-		Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `{invader.def.name} has fallen!|Ravenhold cheers`)
 	end
 	updateLeft()
 	checkCleared()
@@ -340,6 +341,9 @@ local function spawnInvader(entry: Waves.Spawn, healthMultiplier: number)
 		tween = nil,
 	}
 	unit.onDied = function()
+		if def.boss then
+			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `{def.name} has fallen!|Ravenhold cheers`)
+		end
 		removeInvader(invader)
 	end
 	CombatService.register(unit)
@@ -402,7 +406,7 @@ local function advance(invader: Invader, position: Vector3)
 			end
 		end
 	end
-	if invader.mode == "gate" and GateService.isBroken() then
+	if invader.mode == "gate" and GateService.isBroken() and not invader.def.gateOnly then
 		invader.mode = "breach"
 		invader.route = BREACH
 		invader.waypoint = 2
@@ -517,6 +521,7 @@ end
 function EnemyService.runWave(plan: Waves.Plan, cleared: () -> ())
 	EnemyService.clear()
 	onCleared = cleared
+	knightDamage = plan.knightDamage
 	toSpawn = #plan.spawns
 	updateLeft()
 	spawnThread = task.spawn(function()

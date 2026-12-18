@@ -130,6 +130,23 @@ return {
 		assert(plan.spawns[1].pauseBefore == 0)
 	end,
 
+	["wave 1 comes two at a time, with a pause before each pair"] = function()
+		local plan = Waves.plan(1, 1)
+		for i, spawn in plan.spawns do
+			local startsPair = i > 1 and i % 2 == 1
+			assert((spawn.pauseBefore > 0) == startsPair, `spawn {i} pause {spawn.pauseBefore}`)
+		end
+		assert(Waves.groupSize(4) > Waves.groupSize(3) and Waves.groupSize(3) > Waves.groupSize(1))
+	end,
+
+	["invaders hit knights softer in the first two waves only"] = function()
+		assert(Waves.plan(1, 1).knightDamage < Waves.plan(2, 1).knightDamage)
+		assert(Waves.plan(2, 1).knightDamage < 1)
+		for wave = 3, 20 do
+			assert(Waves.plan(wave, 1).knightDamage == 1, `wave {wave}`)
+		end
+	end,
+
 	["the horde stays a size the server can run"] = function()
 		local plan = Waves.plan(20, 8)
 		assert(#plan.spawns <= 700, `wave 20 with 8 knights has {#plan.spawns}`)

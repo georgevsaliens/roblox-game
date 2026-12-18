@@ -23,8 +23,8 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
 
 - **World:** a stone castle with a gatehouse, corner towers, wall walkways and
   stairs, a sally port, a keep where Princess Elara stands, a market courtyard, a
-  moat bridge, an open field and forest, and two war camps to the south-west and
-  south-east. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
+  moat bridge, an open field and forest, and two war camps beyond the river to
+  the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (30 s
   before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
@@ -34,18 +34,22 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
 - **Invaders:** Raider, Footman, Archer, Spearman, Berserker and Black Knight;
   Battering Rams from wave 5; ladder squads that climb the side walls from
   wave 8; the champion Grimwald Ironhand at wave 10 and Warlord Vorgath at
-  wave 20. They come from the west camp only in wave 1, then from both.
+  wave 20. They come from the west camp only in wave 1, then from both. The
+  first three waves come two, three and four at a time, and invaders hit
+  knights softer in waves 1 and 2.
 - **Knights (players):** click to swing (a melee weapon hits up to its target
-  count in an arc in front; a bow or crossbow auto-aims at the invader you face).
+  count in an arc in front, and turns the knight to the nearest invader in reach
+  if none is in front; a bow or crossbow auto-aims at the invader you face). A
+  knight who falls sees "You fell!" and a countdown to the respawn.
   Kills give gold and XP; levels raise damage and health. Weapons: Arming Sword
   (free), Flanged Mace, Longbow, Longsword, Bearded Axe, Arbalest, Halberd, War
   Hammer, Ravenhold Greatsword. Armour: Gambeson (free), Mail Hauberk, Plate
   Harness, Royal Guard Plate, each shown on the knight.
 - **Soldiers** (shop): Militia Spearman, Man-at-Arms and Royal Knight guard posts
   outside the gate; Crossbowmen man the walls.
-- **Defences** (glowing pads, press E or F): Archer Post and Ballista on the
-  walls, Boiling Oil over the gate, Caltrops on the field. Each upgrades to
-  level 3.
+- **Defences** (glowing pads labelled "BUILD" with the cheapest price, or the
+  wave they open at; press E or F): Archer Post and Ballista on the walls,
+  Boiling Oil over the gate, Caltrops on the field. Each upgrades to level 3.
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
@@ -53,7 +57,9 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   12% more health (the HUD shows "Horde x1.5").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
   boss bar, the knight count and horde size, a SHOP button (B or gamepad Y), and
-  a tutorial card during the first waves that points at what to do next.
+  a START WAVE NOW button under it during breaks, and a tutorial card during the
+  first waves that points at what to do next (a gold beam leads out of the sally
+  port, then to the bridge to wait for wave 1).
 - **Effects:** arrows and bolts in flight, floating damage and gold numbers,
   splinters and camera shake when the gate is hit, burning oil, music that
   follows the phase, and sounds through the Audio API.

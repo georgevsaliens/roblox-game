@@ -2,7 +2,7 @@
 -- Names of the replicated state the server keeps and the client reads.
 --
 -- Run state lives as attributes on a Folder ReplicatedStorage.GameState
--- (created by GameService). Each knight's own state lives as attributes on
+-- (created by src/server/State). Each knight's own state lives as attributes on
 -- their Player. Read with GetAttribute and watch with
 -- GetAttributeChangedSignal; only the server writes them.
 

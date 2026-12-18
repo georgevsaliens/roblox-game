@@ -21,6 +21,10 @@ local SHARED_XP = 0.25 -- other knights get this share of the experience for a k
 
 local PlayerDataService = {}
 
+-- Gold a knight had when they left, by UserId, for this run only: rejoining
+-- gives it back instead of a fresh purse, so leaving cannot refill gold.
+local leftWith: { [number]: number } = {}
+
 local function number(player: Player, name: string): number
 	local value = player:GetAttribute(name)
 	return if type(value) == "number" then value else 0
@@ -34,7 +38,8 @@ local function setFresh(player: Player)
 			catchUp += Progression.waveClearGold(w)
 		end
 	end
-	player:SetAttribute(StateNames.GOLD, Balance.START_GOLD + math.floor(catchUp * CATCH_UP_SHARE))
+	local gold = leftWith[player.UserId] or Balance.START_GOLD + math.floor(catchUp * CATCH_UP_SHARE)
+	player:SetAttribute(StateNames.GOLD, gold)
 	player:SetAttribute(StateNames.LEVEL, 1)
 	player:SetAttribute(StateNames.XP, 0)
 	player:SetAttribute(StateNames.XP_TO_NEXT, Progression.xpToNext(1))
@@ -177,6 +182,7 @@ end
 
 -- Starts every knight's run over (a new siege).
 function PlayerDataService.resetAll()
+	table.clear(leftWith)
 	for _, player in Players:GetPlayers() do
 		setFresh(player)
 	end
@@ -212,6 +218,9 @@ function PlayerDataService.Init()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		leftWith[player.UserId] = number(player, StateNames.GOLD)
+	end)
 end
 
 function PlayerDataService.Start() end

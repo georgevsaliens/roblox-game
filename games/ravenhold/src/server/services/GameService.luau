@@ -82,14 +82,14 @@ local function clearVotes()
 	State:SetAttribute(StateNames.SKIP_VOTES, 0)
 end
 
--- Waits out a phase, ending early on a skip vote if allowed. (Defeat can only
--- happen during a wave, which runWave watches.)
+-- Waits out a phase, ending early on a skip vote if allowed, or if the
+-- princess falls during a Prepare break.
 local function waitPhase(phase: string, seconds: number, canSkip: boolean)
 	clearVotes()
 	setPhase(phase, seconds)
 	local endsAt = os.clock() + seconds
 	while os.clock() < endsAt do
-		if canSkip and skipRequested then
+		if (canSkip and skipRequested) or (phase == Phases.PREPARE and defeated) then
 			break
 		end
 		task.wait(0.2)
@@ -239,7 +239,7 @@ local function runSiege()
 			)
 		end
 		waitPhase(Phases.PREPARE, if wave == 1 then Balance.FIRST_PREPARE_SECONDS else Balance.PREPARE_SECONDS, true)
-		if not runWave(wave) then
+		if defeated or not runWave(wave) then
 			break
 		end
 		lastWave = wave

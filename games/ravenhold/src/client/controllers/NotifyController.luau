@@ -1,12 +1,15 @@
 --!strict
 -- Shows the server's Remotes.Notify messages: big centre banners, red alerts
 -- near the top, small toasts near the bottom, and the golden LEVEL UP burst.
+-- Also tells a knight who falls when they will be back.
 -- Other controllers call NotifyController.toast and NotifyController.banner.
 -- ("gold" messages are shown by HudController next to the gold counter.)
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared.config.Balance)
 local Remotes = require(Shared.Remotes)
 local StateNames = require(Shared.config.StateNames)
 local Format = require(Shared.logic.Format)
@@ -124,7 +127,7 @@ function NotifyController.alert(text: string)
 		old:Destroy()
 	end
 
-	local canvas = group(root, UDim2.fromOffset(620, 58), UDim2.new(0.5, 0, 0, 236), Vector2.new(0.5, 0))
+	local canvas = group(root, UDim2.fromOffset(760, 58), UDim2.new(0.5, 0, 0, 236), Vector2.new(0.5, 0))
 	canvas.Name = "Alert"
 	local strip = Instance.new("Frame")
 	strip.Size = UDim2.new(1, -4, 1, -4)
@@ -138,9 +141,14 @@ function NotifyController.alert(text: string)
 	Ui.stroke(strip, Colors.gold, 2)
 
 	local label = Ui.label(strip, `⚠️  {text}`, 28, Fonts.heavy, Colors.parchment)
-	label.Size = UDim2.new(1, -24, 1, 0)
-	label.Position = UDim2.fromOffset(12, 0)
+	label.Size = UDim2.new(1, -24, 1, -8)
+	label.Position = UDim2.fromOffset(12, 4)
 	label.TextStrokeTransparency = 0.3
+	-- Long warnings shrink to fit rather than being cut off.
+	label.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = 28
+	fit.Parent = label
 
 	canvas.Position = UDim2.new(0.5, 0, 0, 206)
 	local tween = Ui.tween(canvas, Theme.Tween.slide, { Position = UDim2.new(0.5, 0, 0, 236), GroupTransparency = 0 })
@@ -257,6 +265,60 @@ function NotifyController.levelUp(level: string)
 	end)
 end
 
+-- "You fell!" with a countdown to the respawn, until the new character comes.
+local function showFallen()
+	local old = root:FindFirstChild("Fallen")
+	if old then
+		old:Destroy()
+	end
+	local canvas = group(root, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, 0.55), Vector2.new(0.5, 0.5))
+	canvas.Name = "Fallen"
+	local shade = Instance.new("Frame")
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = Colors.crimsonDark
+	shade.BackgroundTransparency = 0.25
+	shade.BorderSizePixel = 0
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.25, 0),
+		NumberSequenceKeypoint.new(0.75, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fade.Parent = shade
+	shade.Parent = canvas
+	local title = Ui.label(canvas, "You fell!", 64, Fonts.title, Colors.parchment)
+	title.AnchorPoint = Vector2.new(0.5, 0)
+	title.Size = UDim2.new(1, -40, 0, 72)
+	title.Position = UDim2.new(0.5, 0, 0, 12)
+	local sub = Ui.label(canvas, "", 28, Fonts.body, Colors.parchment)
+	sub.AnchorPoint = Vector2.new(0.5, 0)
+	sub.Size = UDim2.new(1, -40, 0, 36)
+	sub.Position = UDim2.new(0.5, 0, 0, 92)
+	Ui.tween(canvas, Theme.Tween.slide, { GroupTransparency = 0 })
+	task.spawn(function()
+		for left = Balance.RESPAWN_SECONDS, 1, -1 do
+			if canvas.Parent == nil then
+				return
+			end
+			sub.Text = `Back in the fight in {left}…  Stay close to your soldiers!`
+			task.wait(1)
+		end
+	end)
+end
+
+local function watchCharacter(character: Model)
+	local fallen = root:FindFirstChild("Fallen")
+	if fallen and fallen:IsA("CanvasGroup") then
+		fallen.Name = "FallenLeaving"
+		fadeAway(fallen)
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.Died:Once(showFallen)
+	end
+end
+
 function NotifyController.Init()
 	local _, screenRoot = Ui.screen("Notify", 20, false)
 	root = screenRoot
@@ -284,6 +346,12 @@ function NotifyController.Start()
 			NotifyController.levelUp(text)
 		end
 	end)
+
+	local player = Players.LocalPlayer
+	player.CharacterAdded:Connect(watchCharacter)
+	if player.Character then
+		task.spawn(watchCharacter, player.Character)
+	end
 end
 
 return NotifyController

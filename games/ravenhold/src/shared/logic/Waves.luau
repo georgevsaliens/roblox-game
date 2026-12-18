@@ -19,10 +19,16 @@ export type Plan = {
 	spawns: { Spawn },
 	countMultiplier: number,
 	healthMultiplier: number, -- from wave number and knights together
+	knightDamage: number, -- share of an invader's blow that lands on a knight
 	boss: string?,
 }
 
 local GROUP_SIZE = 6 -- enemies between pauses
+-- The first waves come in smaller groups, so a new knight meets two or three
+-- invaders at a time rather than the whole wave at once.
+local EARLY_GROUP_SIZES: { [number]: number } = { [1] = 2, [2] = 3, [3] = 4 }
+-- And their blows land softer on knights while they learn to fight.
+local EARLY_KNIGHT_DAMAGE: { [number]: number } = { [1] = 0.5, [2] = 0.75 }
 local RAMS_BY_WAVE: { [number]: number } = {
 	[5] = 1,
 	[8] = 1,
@@ -71,6 +77,16 @@ function Waves.playerMultipliers(knights: number): (number, number)
 		count = Balance.COUNT_MULTIPLIER_CAP
 	end
 	return count, health
+end
+
+-- How many invaders come together before a pause, this wave.
+function Waves.groupSize(wave: number): number
+	return EARLY_GROUP_SIZES[wave] or GROUP_SIZE
+end
+
+-- The share of an invader's damage that a knight takes, this wave.
+function Waves.knightDamage(wave: number): number
+	return EARLY_KNIGHT_DAMAGE[wave] or 1
 end
 
 -- The enemy health multiplier from the wave number alone.
@@ -198,8 +214,9 @@ function Waves.plan(wave: number, knights: number): Plan
 	end
 
 	-- Pauses between groups, and a longer breath before a boss.
+	local groupSize = Waves.groupSize(wave)
 	for i, spawn in spawns do
-		if i > 1 and (i - 1) % GROUP_SIZE == 0 then
+		if i > 1 and (i - 1) % groupSize == 0 then
 			spawn.pauseBefore = Balance.GROUP_INTERVAL
 		end
 		if byId[spawn.enemy] and byId[spawn.enemy].boss then
@@ -212,6 +229,7 @@ function Waves.plan(wave: number, knights: number): Plan
 		spawns = spawns,
 		countMultiplier = countMultiplier,
 		healthMultiplier = Waves.waveHealthMultiplier(wave) * knightHealth,
+		knightDamage = Waves.knightDamage(wave),
 		boss = boss,
 	}
 end

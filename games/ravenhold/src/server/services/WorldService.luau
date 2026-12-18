@@ -1,8 +1,8 @@
 --!strict
 -- Builds the whole static world at server start: light, terrain, the castle,
 -- the courtyard, the bridge, the field, the forest and the war camps, all under
--- workspace.Map, plus the one SpawnLocation at PLAYER_SPAWN. Init yields a
--- frame between chunks so the server never stalls for long. Coordinates come
+-- workspace.Map, plus the one SpawnLocation at PLAYER_SPAWN. Init yields
+-- once while it builds. Coordinates come
 -- from config/MapLayout; where scenery may stand comes from logic/WorldPlan.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -119,7 +119,7 @@ MapLayout.BREACH_ROUTE = { p(0, 0, -57), p(0, 0, -36), p(0, 0, 13) }
 
 -- Ladder squads leave the road south of the bridge, go around the north-west or
 -- north-east tower, raise a ladder against a side wall and climb. EnemyService
--- builds the ladder (a TrussPart) at runtime; WorldService leaves a gap in the
+-- builds the ladder (rails and rungs) at runtime; WorldService leaves a gap in the
 -- parapet at each top point and keeps the ground at each base clear.
 MapLayout.LADDER_ROUTES = {
 	west = { p(0, 0, -118), p(-60, 0, -100), p(-100, 0, -60), p(-96, 0, 0), p(-80, 0, 0) },

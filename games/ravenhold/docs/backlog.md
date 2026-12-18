@@ -12,6 +12,8 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] A human listens to every sound and the music and swaps any that sound wrong (IDs at the top of `EffectsController.luau`)
 - [ ] A human plays on a phone: tutorial card, top bars and shop on a small screen
 - [ ] Two-client test: horde scaling, shared wave rewards, skip votes, late-join catch-up gold
+- [ ] Gamepad test: X builds or repairs, B is the second pad option and gate reinforce, Y opens the shop
+- [ ] Build-pad labels in a client controller (they are made on the server now), so they can say BUILD only when the knight can afford it
 - [ ] Set `Lighting.Technology` to Future in the place and save it
 
 ## Later (when the game needs it)

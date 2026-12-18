@@ -20,6 +20,10 @@ local DOOR_THICKNESS = 1.4
 local PLANKS_PER_LEAF = 6
 local HIT_EFFECT_INTERVAL = 0.35
 local DEBRIS_SECONDS = 8
+-- The repair and reinforce prompts hang here, just inside the doorway.
+local REPAIR_POINT = Vector3.new(0, 5, MapLayout.WALL.minZ + MapLayout.WALL_THICKNESS + 1)
+local MAX_USE_DISTANCE = 20 -- the prompts reach 14 studs; allow for lag
+
 local OAK = Color3.fromRGB(104, 72, 44)
 local CHARRED = Color3.fromRGB(40, 30, 24)
 local IRON = Color3.fromRGB(70, 70, 76)
@@ -246,7 +250,17 @@ local function toast(player: Player, text: string)
 	Remotes.Notify:FireClient(player, StateNames.Notify.TOAST, text)
 end
 
+-- Whether a knight is standing at the gate (prompts are triggered by clients).
+local function nearGate(player: Player): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and root:IsA("BasePart") and (root.Position - REPAIR_POINT).Magnitude <= MAX_USE_DISTANCE
+end
+
 local function onRepair(player: Player)
+	if not nearGate(player) then
+		return
+	end
 	if broken then
 		if phase() == StateNames.Phases.WAVE then
 			toast(player, "The gate can only be rebuilt between waves")
@@ -278,7 +292,7 @@ end
 local function onReinforce(player: Player)
 	local nextTier = tier() + 1
 	local price = Balance.GATE_REINFORCE_PRICES[nextTier]
-	if broken or not price then
+	if broken or not price or not nearGate(player) then
 		return
 	end
 	if not PlayerDataService.trySpend(player, price) then
@@ -318,10 +332,10 @@ function GateService.Init()
 	anchor.CanTouch = false
 	anchor.Transparency = 1
 	anchor.Size = Vector3.new(1, 1, 1)
-	anchor.CFrame = CFrame.new(0, 5, MapLayout.WALL.minZ + MapLayout.WALL_THICKNESS + 1)
+	anchor.CFrame = CFrame.new(REPAIR_POINT)
 	anchor.Parent = workspace
 	repairPrompt = makePrompt(anchor, Enum.KeyCode.E, Enum.KeyCode.ButtonX, 0)
-	reinforcePrompt = makePrompt(anchor, Enum.KeyCode.F, Enum.KeyCode.ButtonY, 1)
+	reinforcePrompt = makePrompt(anchor, Enum.KeyCode.F, Enum.KeyCode.ButtonB, 1)
 	repairPrompt.Triggered:Connect(onRepair)
 	reinforcePrompt.Triggered:Connect(onReinforce)
 	State:GetAttributeChangedSignal(StateNames.PHASE):Connect(refreshPrompts)

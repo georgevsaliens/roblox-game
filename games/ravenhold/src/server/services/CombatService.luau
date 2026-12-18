@@ -267,11 +267,19 @@ local function trackCharacter(player: Player, character: Model)
 	local armorChanged = player:GetAttributeChangedSignal(StateNames.ARMOR_TIER):Connect(function()
 		unit.armor = Progression.armorReduction(PlayerDataService.armorTier(player))
 	end)
+	local removed: RBXScriptConnection
 	local function finish()
 		unit.dead = true
 		CombatService.unregister(unit)
 		armorChanged:Disconnect()
+		removed:Disconnect()
 	end
+	-- A respawn or leaving may only unparent the old character, not destroy it.
+	removed = character.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			finish()
+		end
+	end);
 	(humanoid :: Humanoid).Died:Once(finish)
 	character.Destroying:Once(finish)
 end

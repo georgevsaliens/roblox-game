@@ -128,8 +128,7 @@ function PrincessService.Init()
 	State:SetAttribute(StateNames.PRINCESS_HEALTH, Balance.PRINCESS_HEALTH)
 end
 
-function PrincessService.Start()
-	task.spawn(spawnPrincess)
-end
+-- She first appears when GameService resets the siege for the first knight.
+function PrincessService.Start() end
 
 return PrincessService

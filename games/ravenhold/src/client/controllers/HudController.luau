@@ -128,11 +128,12 @@ local function buildTopCentre()
 	bossBar = Ui.bar(bossGroup, UDim2.new(1, 0, 0, 22), Colors.crimson, 16)
 	bossBar.frame.Position = UDim2.fromOffset(0, 26)
 
-	startButton = Ui.button(centre, "START WAVE NOW", 28, "gold")
+	-- On the right under the SHOP button, out of the knight's view ahead.
+	startButton = Ui.button(root, "START WAVE NOW", 24, "gold")
 	startButton.Name = "StartWave"
-	startButton.AnchorPoint = Vector2.new(0.5, 0)
-	startButton.Size = UDim2.fromOffset(340, 64)
-	startButton.Position = UDim2.new(0.5, 0, 0, 140)
+	startButton.AnchorPoint = Vector2.new(1, 0)
+	startButton.Size = UDim2.fromOffset(300, 60)
+	startButton.Position = UDim2.new(1, -14, 0.45, 62)
 	startButton.Visible = false
 end
 

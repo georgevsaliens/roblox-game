@@ -56,8 +56,12 @@ local function buy(player: Player, category: unknown, id: unknown): (boolean, st
 			PlayerDataService.setArmorTier(player, armor.tier)
 		end
 	elseif category == "troop" then
-		local hired, hireMessage = TroopService.hire(player, id)
-		if not hired then
+		local called, hired, hireMessage = pcall(TroopService.hire, player, id)
+		if not called or not hired then
+			if not called then
+				warn(`[ShopService] hiring {id} failed: {hired}`)
+				hireMessage = "Could not hire right now"
+			end
 			PlayerDataService.addGold(player, price) -- refund
 			return false, hireMessage
 		end

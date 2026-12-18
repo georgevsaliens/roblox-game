@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local Gear = require(script.Parent.Gear)
 local Looks = require(script.Parent.Looks)
 
-local LOAD_ATTEMPTS = 5
+local RETRY_MAX_SECONDS = 30
 
 local Rigs = {}
 
@@ -37,7 +37,10 @@ function Rigs.load()
 	if base then
 		return
 	end
-	for attempt = 1, LOAD_ATTEMPTS do
+	-- Keep trying (waiting longer each time): the siege cannot start without it.
+	local attempt = 0
+	while true do
+		attempt += 1
 		local ok, result = pcall(function()
 			return Players:CreateHumanoidModelFromDescriptionAsync(
 				Instance.new("HumanoidDescription"),
@@ -50,9 +53,8 @@ function Rigs.load()
 			return
 		end
 		warn(`[Rigs] could not make the NPC rig (attempt {attempt}): {result}`)
-		task.wait(2)
+		task.wait(math.min(RETRY_MAX_SECONDS, 2 * attempt))
 	end
-	error("[Rigs] gave up making the NPC rig")
 end
 
 function Rigs.isReady(): boolean

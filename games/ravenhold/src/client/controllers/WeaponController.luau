@@ -3,8 +3,9 @@
 -- plays a slash (every third swing a lunge) on their character with a whoosh.
 -- Animations on your own character replicate, so everyone sees the swing.
 -- The server decides what the swing hits, on the same Tool.Activated; this
--- only shows it. Ranged weapons need nothing here: the server sends the
--- arrow to everyone.
+-- only shows it, and turns the knight to face the nearest invader in reach
+-- so a swing goes where a young player means it to. Ranged weapons need
+-- nothing here: the server aims and sends the arrow to everyone.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +20,7 @@ local LUNGE = "rbxassetid://522638767"
 -- A swing animation plays at this speed for a weapon with a 0.6 s cooldown,
 -- faster for quicker weapons and slower for heavier ones.
 local BASE_COOLDOWN = 0.6
+local TURN_EXTRA_REACH = 2 -- turn toward invaders a little past the weapon's reach
 
 type Weapon = Weapons.Weapon
 
@@ -41,6 +43,34 @@ local function weaponFor(tool: Tool): Weapon?
 	return nil
 end
 
+-- Turns the knight to face the nearest living invader within reach, if any.
+local function faceNearest(reach: number)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local invaders = workspace:FindFirstChild("Invaders")
+	if not root or not root:IsA("BasePart") or not invaders then
+		return
+	end
+	local origin = root.Position
+	local best: Vector3? = nil
+	local bestDistance = reach + TURN_EXTRA_REACH
+	for _, model in invaders:GetChildren() do
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local part = model:FindFirstChild("HumanoidRootPart")
+		if humanoid and humanoid.Health > 0 and part and part:IsA("BasePart") then
+			local offset = part.Position - origin
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+			if distance < bestDistance and math.abs(offset.Y) < 8 then
+				best = part.Position
+				bestDistance = distance
+			end
+		end
+	end
+	if best and bestDistance > 0.5 then
+		root.CFrame = CFrame.lookAt(origin, Vector3.new(best.X, origin.Y, best.Z))
+	end
+end
+
 local function swing(weapon: Weapon)
 	local now = os.clock()
 	-- The same allowance the server gives, so a swing shown is a swing made.
@@ -49,6 +79,7 @@ local function swing(weapon: Weapon)
 	end
 	lastSwing = now
 	swings += 1
+	faceNearest(weapon.reach)
 	local track = if swings % 3 == 0 then lunge else slash
 	if track then
 		track:Play(0.05)

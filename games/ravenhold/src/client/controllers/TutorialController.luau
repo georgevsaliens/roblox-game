@@ -3,7 +3,7 @@
 -- objective at a time shows on a parchment card at the left; a gold beam from
 -- the knight to a bobbing marker points at where to go. Steps: go out the
 -- sally port, swing at invaders in wave 1, build on a wall pad, hire a
--- soldier. Contextual tips (new weapon, damaged gate, ladders, princess in
+-- soldier. Between going out and the wave, the card says to wait at the bridge. Contextual tips (new weapon, damaged gate, ladders, princess in
 -- danger) show once each when they apply, also for knights who joined after
 -- wave 3 (who skip the steps).
 
@@ -35,6 +35,8 @@ local TICK_SECONDS = 0.25
 local CARD_WIDTH = 380
 local CARD_X = 16
 local MARKER_HEIGHT = 6
+-- Where a new knight waits for wave 1: the castle end of the bridge.
+local BRIDGE_END = Vector3.new(0, MapLayout.BRIDGE_DECK_Y + 1, MapLayout.BRIDGE.maxZ + 4)
 
 type Objective = { title: string, body: string, target: Vector3? }
 
@@ -141,7 +143,7 @@ local function objectiveFor(step: Tutorial.Step): Objective
 	if step == "sally" then
 		return {
 			title = "Defend Princess Elara!",
-			body = "The Black Banner is coming. Go out the SALLY PORT and meet them at the bridge.",
+			body = "The Black Banner is coming. Follow the gold beam out of the SALLY PORT, the small door in the wall.",
 			target = point(MapLayout.SALLY_PORT_INSIDE),
 		}
 	elseif step == "swing" then
@@ -305,6 +307,16 @@ local function tick()
 			ShopController.highlight(step == "hire")
 			stepObjective = objectiveFor(step)
 		end
+	end
+
+	-- Between going out and wave 1, keep the card up and point at the bridge.
+	if not stepObjective and not stepsFinished() and Tutorial.STEPS[stepIndex] == "swing" then
+		local wait: Objective = {
+			title = "Wait at the bridge",
+			body = "The invaders cross the bridge when the wave starts. Stand on this side and get ready!",
+			target = BRIDGE_END,
+		}
+		stepObjective = wait
 	end
 
 	-- Tips take the card for a few seconds, then the step comes back.
@@ -494,7 +506,7 @@ function TutorialController.Start()
 		if kind == StateNames.Notify.ALERT and typeof(text) == "string" and string.find(text, "Ladder", 1, true) then
 			queueTip("ladder", {
 				title = "Ladders! Guard the side walls",
-				body = "Invaders are climbing the east and west walls. Go up and knock them down!",
+				body = "Invaders are climbing the side walls. Go up and knock them down!",
 			})
 		end
 	end)
@@ -517,14 +529,20 @@ function TutorialController.Start()
 		State.watch(gameState, { StateNames.WAVE }, function()
 			local wave = math.floor(State.number(gameState, StateNames.WAVE, 0))
 			local catalogue = {}
+			local prices: { [string]: number } = {}
 			for _, weapon in Weapons do
 				table.insert(catalogue, { name = weapon.name, unlockWave = weapon.unlockWave })
+				prices[weapon.name] = weapon.price
 			end
 			local names = ShopRules.unlockedAt(catalogue, wave)
 			if #names > 0 then
+				local offers: { string } = {}
+				for _, name in names do
+					table.insert(offers, `{name} ({prices[name]} gold)`)
+				end
 				queueTip(`weapon{wave}`, {
 					title = "New weapon!",
-					body = `New weapon in the SHOP: {table.concat(names, " and ")}`,
+					body = `In the SHOP now: {table.concat(offers, " and ")}. Save your gold for it!`,
 				})
 			end
 		end)

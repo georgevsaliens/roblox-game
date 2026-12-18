@@ -30,7 +30,7 @@ local BALLISTA_SPLASH = 6 -- a bolt also hits invaders this close to where it la
 local PAD_SIZE = 6
 local KEYS = {
 	{ keyboard = Enum.KeyCode.E, gamepad = Enum.KeyCode.ButtonX },
-	{ keyboard = Enum.KeyCode.F, gamepad = Enum.KeyCode.ButtonY },
+	{ keyboard = Enum.KeyCode.F, gamepad = Enum.KeyCode.ButtonB },
 }
 local GOLD = Color3.fromRGB(230, 186, 70)
 local WOOD = Color3.fromRGB(104, 72, 44)
@@ -295,9 +295,10 @@ local function buildCaltrops(pad: PadState, model: Model, frame: CFrame)
 	pad.shooter = pad.part
 end
 
--- An empty pad glows and says BUILD when something can be built on it now,
--- or names the wave it opens at; a built pad shows no marker.
-local function refreshMarker(pad: PadState, canBuild: boolean)
+-- An empty pad glows and says BUILD with its cheapest price when something can
+-- be built on it now, or names the wave it opens at; a built pad shows no marker.
+local function refreshMarker(pad: PadState, cheapest: number?)
+	local canBuild = cheapest ~= nil
 	local marker = pad.marker
 	if marker and marker:IsA("BillboardGui") then
 		marker.Enabled = pad.built == nil
@@ -307,7 +308,7 @@ local function refreshMarker(pad: PadState, canBuild: boolean)
 			for _, defense in defensesFor(pad.kind) do
 				soonest = math.min(soonest, defense.unlockWave)
 			end
-			label.Text = if canBuild then "⚒ BUILD" else `🔒 WAVE {soonest}`
+			label.Text = if cheapest then `⚒ BUILD · {cheapest}g` else `🔒 WAVE {soonest}`
 			label.TextColor3 = if canBuild then GOLD else Color3.fromRGB(190, 180, 160)
 		end
 	end
@@ -386,7 +387,14 @@ local function refreshPrompts(pad: PadState)
 		prompt.Parent = pad.part:FindFirstChild("PromptPoint")
 		table.insert(pad.prompts, prompt)
 	end
-	refreshMarker(pad, #options > 0)
+	local cheapest: number? = nil
+	if not pad.built then
+		for _, option in options do
+			local price = option.defense.levels[option.level].price
+			cheapest = math.min(cheapest or price, price)
+		end
+	end
+	refreshMarker(pad, cheapest)
 end
 
 -- Builds or upgrades a defence on a pad for a knight.
@@ -555,10 +563,11 @@ local function makePad(info: MapLayout.Pad): PadState
 	promptPoint.Parent = slab
 	local marker = Instance.new("BillboardGui")
 	marker.Name = "Marker"
-	-- Sized in studs so far pads shrink instead of cluttering the screen.
-	marker.Size = UDim2.fromScale(6, 1.7)
-	marker.StudsOffset = Vector3.new(0, 4.5, 0)
-	marker.MaxDistance = 70
+	-- Sized in pixels so it stays small up close, and hidden far away so the
+	-- pads across the castle do not clutter the screen.
+	marker.Size = UDim2.fromOffset(150, 34)
+	marker.StudsOffset = Vector3.new(0, 5.5, 0)
+	marker.MaxDistance = 55
 	marker.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
