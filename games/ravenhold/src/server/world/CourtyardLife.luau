@@ -4,9 +4,10 @@
 -- pent board, a store of barrels, a mason's repair pile and scaffolding with a
 -- hoist, a chicken coop and run, a dung heap, the smithy's loaded cart with
 -- its iron and crates, a trough by the well, a washing line before the
--- barracks, a walled herb garden beside the keep, and a hay cart before the
--- hay shed. Each cluster stands inside its box in CourtyardPlan and nothing
--- here collides (every cluster is settled as props).
+-- barracks, a walled herb garden beside the keep, a hay cart before the hay
+-- shed, and rails round the training yard. Each cluster stands inside its
+-- box in CourtyardPlan and nothing here collides (every cluster is settled
+-- as props).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,7 +20,7 @@ local Props = require(script.Parent.Props)
 
 local Life = {}
 
-local T = Kit.tint
+local T = Kit.muted
 local v = Kit.v
 local vary = Build.vary
 local between = CK.between
@@ -262,7 +263,17 @@ local function coop(map: Folder)
 	end
 	Kit.block(model, f * CFrame.new(0, 1.4, -2), v(4, 0.2, 2.8), vary(T.planks, 0.08), "planks", "Floor")
 	Kit.block(model, f * CFrame.new(0, 2.5, -2), v(3.9, 2, 2.7), vary(T.planks, 0.08), "planks", "CoopHouse")
-	Kit.slab(model, at(0, 4.2, -0.3), at(0, 3.7, -3.9), f.RightVector, 4.6, 0.5, vary(T.thatch, 0.06), "thatch", "Roof")
+	Kit.slab(
+		model,
+		at(0, 4.2, -0.3),
+		at(0, 3.7, -3.9),
+		f.RightVector,
+		4.6,
+		0.4,
+		vary(Kit.tone.shingle, 0.04),
+		"slateRoof",
+		"Roof"
+	)
 	Kit.block(model, f * CFrame.new(0.8, 2.1, -3.37), v(0.8, 1, 0.06), T.soot, "rock", "Hatch")
 	local top, bottom = at(0.8, 1.45, -3.4), at(0.8, 0.05, -5.3)
 	Kit.slab(model, top, bottom, f.RightVector, 0.8, 0.1, vary(T.planks, 0.08), "planks", "Ramp")
@@ -274,7 +285,7 @@ local function coop(map: Folder)
 	CK.wattle(model, at(-2.4, 0, -3.4), at(-2.4, 0, -9.2), 1.4)
 	CK.wattle(model, at(-2.4, 0, -9.2), at(2.4, 0, -9.2), 1.4)
 	CK.wattle(model, at(2.4, 0, -9.2), at(2.4, 0, -3.4), 1.4)
-	Kit.block(model, f * CFrame.new(0, 0.03, -6.3), v(4.6, 0.06, 5.6), vary(T.thatch, 0.08), "thatch", "RunStraw")
+	Kit.block(model, f * CFrame.new(0, 0.03, -6.3), v(4.6, 0.06, 5.6), vary(T.thatch, 0.08), "dirt", "RunStraw")
 	Kit.block(model, f * CFrame.new(-1.4, 0.2, -8.4), v(1.4, 0.4, 0.5), vary(T.planks, 0.08), "planks", "Feeder")
 	for _, hen in { v(-1.2, 0.6, -5), v(0.9, 2.4, -6.2), v(-0.5, 4, -7.8), v(1.5, -1, -8.3), v(0.2, 3.3, -4.6) } do
 		CK.chicken(model, f * CFrame.new(hen.X, 0.06, hen.Z) * CFrame.Angles(0, hen.Y, 0))
@@ -296,7 +307,7 @@ local function dungHeap(map: Folder)
 				* CFrame.Angles(between(-0.4, 0.4), i * 1.3, between(-0.4, 0.4)),
 			v(1, 0.05, 0.3),
 			vary(T.thatch, 0.1),
-			"thatch",
+			"dirt",
 			"Straw"
 		)
 	end
@@ -453,8 +464,8 @@ local function herbGarden(map: Folder)
 		Kit.block(model, CFrame.new(x, 0.42, 47.6), v(0.2, 0.84, 0.6), vary(T.beam, 0.08), "beam", "Leg")
 	end
 	for _, x in { 51, 52.1 } do
-		Kit.drum(model, CFrame.new(x, 1.275, 47.6), 0.6, 0.42, vary(T.thatch, 0.06), "thatch", "Skep")
-		Kit.ball(model, CFrame.new(x, 1.575, 47.6), 0.84, vary(T.thatch, 0.06), "thatch", "SkepTop")
+		Kit.drum(model, CFrame.new(x, 1.275, 47.6), 0.6, 0.42, vary(T.thatch, 0.06), "dirt", "Skep")
+		Kit.ball(model, CFrame.new(x, 1.575, 47.6), 0.84, vary(T.thatch, 0.06), "dirt", "SkepTop")
 		Kit.block(model, CFrame.new(x, 1.06, 47.2), v(0.25, 0.14, 0.06), T.soot, "rock", "SkepDoor")
 	end
 	CK.bucket(model, CFrame.new(52.2, 0, 39))
@@ -475,6 +486,52 @@ local function hayCart(map: Folder)
 	Kit.settle(model)
 end
 
+-- Post-and-rail fences on two sides of the training yard, with wooden
+-- practice swords leaning on the south run.
+local function trainingRails(map: Folder)
+	local model = Build.model("TrainingRails", map)
+	local wood = Kit.tone.oakGrey
+	for _, b in { Plan.TRAINING_RAIL_S, Plan.TRAINING_RAIL_W } do
+		local alongX = b.maxX - b.minX > b.maxZ - b.minZ
+		local a = if alongX
+			then v(b.minX + 0.2, 0, (b.minZ + b.maxZ) / 2)
+			else v((b.minX + b.maxX) / 2, 0, b.minZ + 0.2)
+		local e = if alongX then v(b.maxX - 0.2, 0, a.Z) else v(a.X, 0, b.maxZ - 0.2)
+		local length = (e - a).Magnitude
+		local posts = math.max(1, math.round(length / 3.4))
+		for i = 0, posts do
+			local p = a:Lerp(e, i / posts)
+			Kit.block(
+				model,
+				CFrame.new(p.X, 1.5, p.Z) * CFrame.Angles(0, between(-0.2, 0.2), between(-0.03, 0.03)),
+				v(0.4, 3, 0.4),
+				vary(wood, 0.05),
+				"beam",
+				"FencePost"
+			)
+		end
+		for _, y in { 1.2, 2.5 } do
+			Kit.rod(model, a + v(0, y, 0), e + v(0, y + between(-0.08, 0.08), 0), 0.22, vary(wood, 0.05), "beam")
+		end
+	end
+	local S = Plan.TRAINING_RAIL_S
+	for i, x in { 22.4, 22.9, 28.1 } do
+		local foot = v(x, 0.05, S.minZ - 0.7)
+		local top = v(x + 0.15 * i, 2.5, S.minZ + 0.1)
+		Kit.rod(model, foot, top, 0.18, vary(Kit.tone.board, 0.06), "beam")
+		local cf = CFrame.lookAt(foot, top)
+		Kit.block(
+			model,
+			cf * CFrame.new(0, 0, -(top - foot).Magnitude + 0.7),
+			v(0.7, 0.1, 0.12),
+			vary(Kit.tone.oak, 0.05),
+			"beam",
+			"Guard"
+		)
+	end
+	Kit.settle(model)
+end
+
 function Life.build(map: Folder)
 	northStore(map)
 	westWood(map)
@@ -489,6 +546,7 @@ function Life.build(map: Folder)
 	laundry(map)
 	herbGarden(map)
 	hayCart(map)
+	trainingRails(map)
 end
 
 return Life

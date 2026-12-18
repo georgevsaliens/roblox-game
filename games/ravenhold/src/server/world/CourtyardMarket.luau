@@ -12,7 +12,7 @@ local Plan = require(script.Parent.CourtyardPlan)
 
 local Market = {}
 
-local T = Kit.tint
+local T = Kit.muted
 local v = Kit.v
 local vary = Build.vary
 local between = CK.between

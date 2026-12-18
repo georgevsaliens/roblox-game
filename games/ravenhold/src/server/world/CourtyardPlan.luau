@@ -3,7 +3,7 @@
 -- the woodshed in CourtyardSheds), as boxes in studs. Each builder places its
 -- cluster inside its box. Every box was checked by hand against
 -- WorldPlan.COURTYARD_KEEP_CLEAR, WorldPlan.COURTYARD_PATHS, the cobbled paths
--- in Courtyard and the footprints of the buildings and older clutter.
+-- in CourtyardGround and the footprints of the buildings and older clutter.
 -- Pure data, no Instances.
 
 export type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
@@ -38,6 +38,11 @@ Plan.WELL_TROUGH = box(-21.6, -18.4, 10.8, 13.2) -- east of the well
 Plan.LAUNDRY = box(-33.8, -23.2, 20.6, 23.4) -- before the barracks
 Plan.HERB_GARDEN = box(42, 53, 38, 48.5) -- east of the keep
 Plan.HAY_CART = box(44, 56, 18.5, 26.5) -- before the hay shed
+-- Post-and-rail fencing on the south and west sides of the training yard. The
+-- west run stops at z = 4, short of the line east ladder squads walk from
+-- (50, 0) to the princess (it crosses x = 16 at z = 8.8).
+Plan.TRAINING_RAIL_S = box(16.6, 33.4, 16.2, 17)
+Plan.TRAINING_RAIL_W = box(15.8, 16.6, -6.2, 4)
 -- The market.
 Plan.BOOTH_WEST = box(-48.4, -44.4, -9.2, -4.4)
 Plan.BOOTH_LANE = box(-29.5, -24.5, -13, -9.4)
