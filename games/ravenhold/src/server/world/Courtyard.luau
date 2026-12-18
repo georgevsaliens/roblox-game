@@ -24,6 +24,7 @@ local Market = require(script.Parent.CourtyardMarket)
 local Kit = require(script.Parent.PropsKit)
 local Props = require(script.Parent.Props)
 local Sheds = require(script.Parent.CourtyardSheds)
+local Square = require(script.Parent.CourtyardSquare)
 
 local Courtyard = {}
 
@@ -474,6 +475,7 @@ function Courtyard.build(map: Folder)
 	Life.build(map)
 	task.wait()
 	Market.build(map)
+	Square.build(map)
 end
 
 return Courtyard

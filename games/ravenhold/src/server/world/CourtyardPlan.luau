@@ -1,5 +1,5 @@
 --!strict
--- Ground footprints of the courtyard life (CourtyardLife, CourtyardMarket and
+-- Ground footprints of the courtyard life (CourtyardLife, CourtyardMarket, CourtyardSquare and
 -- the woodshed in CourtyardSheds), as boxes in studs. Each builder places its
 -- cluster inside its box. Every box was checked by hand against
 -- WorldPlan.COURTYARD_KEEP_CLEAR, WorldPlan.COURTYARD_PATHS, the cobbled paths
@@ -47,5 +47,12 @@ Plan.TRAINING_RAIL_W = box(15.8, 16.6, -6.2, 4)
 Plan.BOOTH_WEST = box(-48.4, -44.4, -9.2, -4.4)
 Plan.BOOTH_LANE = box(-29.5, -24.5, -13, -9.4)
 Plan.BASKETS = box(-42, -39.8, -28, -25.5)
+
+-- The open undercrofts shelter the existing braziers at (+/-14, -33).
+-- The front three studs of each box are the projecting cloth sunshades.
+Plan.WEAVERS = box(-19, -11, -36, -26)
+Plan.WATCH = box(11, 20, -36, -25)
+Plan.DYER = box(-23, -15, -7, -2)
+Plan.SHIELDS = box(22, 32, -9, -4)
 
 return Plan
