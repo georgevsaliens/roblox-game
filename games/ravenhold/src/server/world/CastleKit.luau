@@ -649,6 +649,132 @@ function Kit.soot(parent: Instance, frame: CFrame, width: number, height: number
 	inner.Transparency = 0.4
 end
 
+-- A battered (sloping) rubble plinth along a face's foot, from below the
+-- ground up to `top`, `depth` deep at the ground, with a course on top.
+function Kit.plinth(parent: Instance, f: Face, a0: number, a1: number, top: number, depth: number)
+	local height = top + 1
+	Kit.pieces(a0, a1, 8, 13, function(p0, p1)
+		local frame = Kit.frame(f, (p0 + p1) / 2, -1 + height / 2, depth / 2)
+		Kit.wedge(parent, "Plinth", v(p1 - p0, height, depth), frame, "rubble", Build.vary(Kit.colors.rubble, 0.05))
+		Kit.slab(
+			parent,
+			f,
+			"PlinthCourse",
+			p0,
+			p1,
+			top,
+			top + 0.45,
+			-0.1,
+			0.32,
+			"ashlar",
+			Build.vary(Kit.colors.paleAshlar, 0.04),
+			"trim"
+		)
+	end)
+end
+
+-- A darker damp band rising from y0 along a face, its top edge ragged.
+function Kit.damp(parent: Instance, f: Face, a0: number, a1: number, y0: number)
+	Kit.pieces(a0, a1, 6, 12, function(p0, p1)
+		local top = y0 + Build.random:NextNumber(1.4, 2.4)
+		Kit.slab(parent, f, "Damp", p0, p1, y0, top, 0, 0.05, "ashlar", Build.vary(Kit.colors.damp, 0.05), "decor")
+		local fade = top + Build.random:NextNumber(0.8, 1.6)
+		Kit.slab(
+			parent,
+			f,
+			"Damp",
+			p0,
+			p1,
+			top,
+			fade,
+			0,
+			0.04,
+			"ashlar",
+			Build.vary(Kit.colors.dampLight, 0.04),
+			"decor"
+		)
+	end)
+end
+
+-- A moulded string course along a face from y: a broad band over a fillet.
+function Kit.stringCourse(parent: Instance, f: Face, a0: number, a1: number, y: number)
+	Kit.pieces(a0, a1, 5, 9, function(p0, p1)
+		local color = Build.vary(Kit.colors.paleAshlar, 0.04)
+		Kit.slab(parent, f, "StringCourse", p0, p1, y + 0.3, y + 0.8, -0.1, 0.38, "ashlar", color, "trim")
+		Kit.slab(parent, f, "StringCourse", p0, p1, y, y + 0.3, -0.1, 0.22, "ashlar", color, "trim")
+	end)
+end
+
+-- Uneven masonry: a wavering levelling course and stones standing a little proud.
+function Kit.stones(parent: Instance, f: Face, a0: number, a1: number, y0: number, y1: number)
+	if a1 - a0 < 4 then
+		return
+	end
+	local line = Build.random:NextNumber(10.5, 11.5)
+	Kit.pieces(a0, a1, 7, 14, function(p0, p1)
+		local y = line + Build.random:NextNumber(-0.25, 0.25)
+		Kit.slab(
+			parent,
+			f,
+			"Course",
+			p0,
+			p1,
+			y,
+			y + 0.22,
+			0,
+			0.07,
+			"ashlar",
+			Build.vary(Kit.colors.paleAshlar, 0.03),
+			"decor"
+		)
+	end)
+	for _ = 1, math.floor((a1 - a0) / 3.5) do
+		local along = Build.random:NextNumber(a0 + 1.5, a1 - 1.5)
+		local y = Build.random:NextNumber(y0, y1)
+		local w = Build.random:NextNumber(1.6, 2.6)
+		Kit.slab(
+			parent,
+			f,
+			"Stone",
+			along - w / 2,
+			along + w / 2,
+			y,
+			y + Build.random:NextNumber(0.85, 1.15),
+			0,
+			Build.random:NextNumber(0.1, 0.2),
+			"ashlar",
+			Build.vary(Kit.colors.ashlar, 0.08),
+			"decor"
+		)
+	end
+end
+
+-- Putlog holes left by the builders' scaffolding, in two rows.
+function Kit.putlogs(parent: Instance, f: Face, a0: number, a1: number)
+	for _, y in { 8.2, 14.4 } do
+		local along = a0 + Build.random:NextNumber(2, 5)
+		while along < a1 - 1 do
+			if Build.random:NextNumber() < 0.7 then
+				Kit.slab(
+					parent,
+					f,
+					"Putlog",
+					along - 0.3,
+					along + 0.3,
+					y,
+					y + 0.6,
+					0,
+					0.09,
+					nil,
+					Kit.colors.hole,
+					"decor"
+				)
+			end
+			along += Build.random:NextNumber(5.5, 7)
+		end
+	end
+end
+
 -- Ivy climbing a face: a few woody stems and a leafy mass that widens and
 -- thins out toward its top. `frame` is on the face at the foot's centre.
 function Kit.ivy(parent: Instance, frame: CFrame, height: number, width: number)

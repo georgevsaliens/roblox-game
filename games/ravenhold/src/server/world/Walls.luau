@@ -139,104 +139,6 @@ end
 ---------------------------------------------------------------------------
 -- Outer faces.
 
--- A battered (sloping) rubble plinth along the foot, with a course on top.
-local function plinth(model: Model, f: Kit.Face, a0: number, a1: number)
-	local depth, height = 2.4, PLINTH_TOP + 1
-	Kit.pieces(a0, a1, 8, 13, function(p0, p1)
-		local frame = Kit.frame(f, (p0 + p1) / 2, -1 + height / 2, depth / 2)
-		Kit.wedge(model, "Plinth", v(p1 - p0, height, depth), frame, "rubble", Build.vary(K.rubble, 0.05))
-		Kit.slab(
-			model,
-			f,
-			"PlinthCourse",
-			p0,
-			p1,
-			PLINTH_TOP,
-			PLINTH_TOP + 0.45,
-			-0.1,
-			0.32,
-			"ashlar",
-			Build.vary(K.paleAshlar, 0.04),
-			"trim"
-		)
-	end)
-end
-
--- A darker damp band rising from y0, its top edge ragged.
-local function damp(model: Model, f: Kit.Face, a0: number, a1: number, y0: number)
-	Kit.pieces(a0, a1, 6, 12, function(p0, p1)
-		local top = y0 + rand(1.4, 2.4)
-		Kit.slab(model, f, "Damp", p0, p1, y0, top, 0, 0.05, "ashlar", Build.vary(K.damp, 0.05), "decor")
-		Kit.slab(
-			model,
-			f,
-			"Damp",
-			p0,
-			p1,
-			top,
-			top + rand(0.8, 1.6),
-			0,
-			0.04,
-			"ashlar",
-			Build.vary(K.dampLight, 0.04),
-			"decor"
-		)
-	end)
-end
-
--- A moulded string course: a broad band over a narrower fillet.
-local function stringCourse(model: Model, f: Kit.Face, a0: number, a1: number, y: number)
-	Kit.pieces(a0, a1, 5, 9, function(p0, p1)
-		local color = Build.vary(K.paleAshlar, 0.04)
-		Kit.slab(model, f, "StringCourse", p0, p1, y + 0.3, y + 0.8, -0.1, 0.38, "ashlar", color, "trim")
-		Kit.slab(model, f, "StringCourse", p0, p1, y, y + 0.3, -0.1, 0.22, "ashlar", color, "trim")
-	end)
-end
-
--- Uneven masonry: a wavering levelling course and stones standing a little proud.
-local function stones(model: Model, f: Kit.Face, a0: number, a1: number, y0: number, y1: number)
-	if a1 - a0 < 4 then
-		return
-	end
-	local line = rand(10.5, 11.5)
-	Kit.pieces(a0, a1, 7, 14, function(p0, p1)
-		local y = line + rand(-0.25, 0.25)
-		Kit.slab(model, f, "Course", p0, p1, y, y + 0.22, 0, 0.07, "ashlar", Build.vary(K.paleAshlar, 0.03), "decor")
-	end)
-	for _ = 1, math.floor((a1 - a0) / 3.5) do
-		local along = rand(a0 + 1.5, a1 - 1.5)
-		local y = rand(y0, y1)
-		local w = rand(1.6, 2.6)
-		Kit.slab(
-			model,
-			f,
-			"Stone",
-			along - w / 2,
-			along + w / 2,
-			y,
-			y + rand(0.85, 1.15),
-			0,
-			rand(0.1, 0.2),
-			"ashlar",
-			Build.vary(K.ashlar, 0.08),
-			"decor"
-		)
-	end
-end
-
--- Putlog holes left by the builders' scaffolding, in two rows.
-local function putlogs(model: Model, f: Kit.Face, a0: number, a1: number)
-	for _, y in { 8.2, 14.4 } do
-		local along = a0 + rand(2, 5)
-		while along < a1 - 1 do
-			if Build.random:NextNumber() < 0.7 then
-				Kit.slab(model, f, "Putlog", along - 0.3, along + 0.3, y, y + 0.6, 0, 0.09, nil, K.hole, "decor")
-			end
-			along += rand(5.5, 7)
-		end
-	end
-end
-
 -- Moss streaks hanging from the string course, and moss at the foot.
 local function mossy(model: Model, f: Kit.Face, a0: number, a1: number, density: number)
 	local along = a0 + rand(1, 6)
@@ -608,10 +510,10 @@ end
 
 local function outerFace(model: Model, f: Kit.Face, a0: number, a1: number, holes: { { number } })
 	for _, span in Kit.spans(a0, a1, holes) do
-		plinth(model, f, span[1], span[2])
-		damp(model, f, span[1], span[2], PLINTH_TOP + 0.45)
-		stones(model, f, span[1], span[2], 6.5, 15.5)
-		putlogs(model, f, span[1], span[2])
+		Kit.plinth(model, f, span[1], span[2], PLINTH_TOP, 2.4)
+		Kit.damp(model, f, span[1], span[2], PLINTH_TOP + 0.45)
+		Kit.stones(model, f, span[1], span[2], 6.5, 15.5)
+		Kit.putlogs(model, f, span[1], span[2])
 	end
 end
 
@@ -622,7 +524,7 @@ local function outerFaces(model: Model)
 	local gatehouse = { -GATEHOUSE_HALF - 1, GATEHOUSE_HALF + 1 }
 	outerFace(model, NORTH_OUT, X0, X1, { sallyClear, gatehouse })
 	for _, span in Kit.spans(X0, X1, { { -GATEHOUSE_HALF, GATEHOUSE_HALF } }) do
-		stringCourse(model, NORTH_OUT, span[1], span[2], STRING_Y)
+		Kit.stringCourse(model, NORTH_OUT, span[1], span[2], STRING_Y)
 		mossy(model, NORTH_OUT, span[1], span[2], 0.55)
 	end
 	scar(model, NORTH_OUT, 50, 10.8, 5, 3.6)
@@ -636,7 +538,7 @@ local function outerFaces(model: Model)
 
 	-- South: the sunny side, with buttresses.
 	outerFace(model, SOUTH_OUT, X0, X1, {})
-	stringCourse(model, SOUTH_OUT, X0, X1, STRING_Y)
+	Kit.stringCourse(model, SOUTH_OUT, X0, X1, STRING_Y)
 	mossy(model, SOUTH_OUT, X0, X1, 0.2)
 	for _, x in { -40, -16, 16, 40 } do
 		buttress(model, SOUTH_OUT, x)
@@ -649,7 +551,7 @@ local function outerFaces(model: Model)
 	-- The side walls, where ladder squads climb at LADDER_Z.
 	for _, f in { WEST_OUT, EAST_OUT } do
 		outerFace(model, f, Z0, Z1, {})
-		stringCourse(model, f, Z0, Z1, STRING_Y)
+		Kit.stringCourse(model, f, Z0, Z1, STRING_Y)
 		mossy(model, f, Z0, Z1, 0.35)
 		for _, z in { 20, 42 } do
 			buttress(model, f, z)
@@ -689,7 +591,7 @@ local function innerFace(model: Model, f: Kit.Face, a0: number, a1: number, damp
 		)
 	end)
 	for _, span in dampSpans do
-		damp(model, f, span[1], span[2], 0)
+		Kit.damp(model, f, span[1], span[2], 0)
 	end
 end
 
