@@ -13,3 +13,7 @@ Found while building Bullseye Bay's maps (2026-12-16):
 - A script may not set `Terrain.Decoration` or `GrassLength`; either one crashed
   the server. Grass then grows tall animated blades through floors, so use
   LeafyGrass, which has none.
+- Pebble and Granite are part materials only, not terrain materials (Ravenhold,
+  2026-12-18).
+- Terrain water can be written as the `LiquidOccupancy` channel through
+  `Terrain:WriteVoxelChannels`.

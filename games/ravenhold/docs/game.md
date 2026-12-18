@@ -17,10 +17,65 @@ ladder squads appear. More knights on the server means a bigger, tougher horde.
 
 ## What exists now
 
-Being built (see `backlog.md`).
+A complete 20-wave run, playable solo or in co-op. Built in code: the world
+(`WorldService`), every system (`src/server/services/`) and all UI
+(`src/client/controllers/`).
+
+- **World:** a stone castle with a gatehouse, corner towers, wall walkways and
+  stairs, a sally port, a keep where Princess Elara stands, a market courtyard, a
+  moat bridge, an open field and forest, and two war camps to the south-west and
+  south-east. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
+- **The run:** a 12 s Intermission, then for each wave a Prepare break (30 s
+  before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
+  attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
+  princess 30% and mends the gate 30%. The princess dying means Defeat;
+  surviving wave 20 means Victory. A summary screen follows either, then a new
+  run.
+- **Invaders:** Raider, Footman, Archer, Spearman, Berserker and Black Knight;
+  Battering Rams from wave 5; ladder squads that climb the side walls from
+  wave 8; the champion Grimwald Ironhand at wave 10 and Warlord Vorgath at
+  wave 20. They come from the west camp only in wave 1, then from both.
+- **Knights (players):** click to swing (a melee weapon hits up to its target
+  count in an arc in front; a bow or crossbow auto-aims at the invader you face).
+  Kills give gold and XP; levels raise damage and health. Weapons: Arming Sword
+  (free), Flanged Mace, Longbow, Longsword, Bearded Axe, Arbalest, Halberd, War
+  Hammer, Ravenhold Greatsword. Armour: Gambeson (free), Mail Hauberk, Plate
+  Harness, Royal Guard Plate, each shown on the knight.
+- **Soldiers** (shop): Militia Spearman, Man-at-Arms and Royal Knight guard posts
+  outside the gate; Crossbowmen man the walls.
+- **Defences** (glowing pads, press E or F): Archer Post and Ballista on the
+  walls, Boiling Oil over the gate, Caltrops on the field. Each upgrades to
+  level 3.
+- **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
+  reinforces it (300 and 700 gold, more health). A broken gate can only be
+  rebuilt between waves.
+- **More knights, harder horde:** each extra knight adds 50% more invaders and
+  12% more health (the HUD shows "Horde x1.5").
+- **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
+  boss bar, the knight count and horde size, a SHOP button (B or gamepad Y), and
+  a tutorial card during the first waves that points at what to do next.
+- **Effects:** arrows and bolts in flight, floating damage and gold numbers,
+  splinters and camera shake when the gate is hit, burning oil, music that
+  follows the phase, and sounds through the Audio API.
+
+Rules settled so far are in `docs/notes/siege-rules.md`; sound in
+`docs/notes/audio.md`.
 
 ## How to see the current build
 
 1. Run `rojo serve games/ravenhold` in a terminal at the repo root. In Studio,
    open this game's place, then Rojo panel > Connect.
-2. Press F5. The Output window shows "[server] started" and "[client] started".
+2. Set `Lighting.Technology` to Future in Studio once (scripts can't).
+3. Press F5. The Output window shows "[WorldService] built N parts", then
+   "[server] started" and "[client] started".
+4. Follow the tutorial card: go out through the sally port and fight, build an
+   Archer Post on a wall pad, open the SHOP and hire a soldier.
+
+## Testing shortcuts (Studio only)
+
+- In the Server view, `workspace:SetAttribute("RavenholdStartWave", 8)` during
+  the Intermission makes the next run start at wave 8. The attribute stays set
+  until cleared.
+- Setting a player's `Gold` attribute in the Server view gives them gold.
+- Killing an invader with `Humanoid.Health = 0` counts (unpaid). Teleport your
+  character from the Client view; server writes get overwritten.
