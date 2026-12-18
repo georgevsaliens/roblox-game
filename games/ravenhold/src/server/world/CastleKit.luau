@@ -1,5 +1,6 @@
 --!strict
--- Pieces the castle's walls, towers and gatehouse share (Walls and Gates only):
+-- Pieces the castle's walls, towers and gatehouse share (Walls and Gates; the
+-- Keep takes its stone colours and a few details from here too):
 -- textured blocks, boxes on a wall face, drum towers built as rings of tall
 -- faces, battered plinths, string courses, corbels, battlements with copings,
 -- arrow loops with splayed reveals, doors, sconces, pointed and round arches,
@@ -23,13 +24,19 @@ local Kit = {}
 local rgb = Build.rgb
 
 -- Part colours multiply the surface textures. Stone keeps to three tones
--- within 6% of one base (the "rubble masonry" colour Surfaces recommends).
+-- close in rendered value. Sandstone needs a much darker tint than rubble.
 Kit.colors = {
 	stone = rgb(150, 144, 134), -- wall faces
-	light = rgb(159, 153, 142), -- dressings: copings, quoins, string courses, jambs
+	light = rgb(89, 85, 79), -- dressings: copings, quoins, string courses, jambs
 	dark = rgb(141, 135, 126), -- plinths and grime
-	paving = rgb(156, 150, 140), -- flagstones on the walks
-	recess = rgb(46, 43, 40), -- the shadowed inside of loops and putlog holes
+	-- Walk flagstones: worn grey-brown, darker than the walls (Slate renders
+	-- light, and at 156, 150, 140 it read pinkish-white in the sun).
+	paving = rgb(122, 116, 107),
+	worn = rgb(108, 103, 95), -- the path feet have worn down the middle of a walk
+	-- Not a stone tone: rain and soot streaks under drains, loops and spouts.
+	grime = rgb(124, 118, 110),
+	patch = rgb(157, 149, 136), -- repairs in a warmer stone, in the rubble surface
+	recess = rgb(23, 22, 21), -- the shadowed inside of loops and putlog holes
 	planks = rgb(140, 132, 124), -- weathered oak boards (the texture carries the brown)
 	beam = rgb(88, 72, 58), -- weathered grey-brown timber
 	iron = rgb(170, 166, 160),
@@ -233,6 +240,31 @@ function Kit.onFace(
 	)
 end
 
+-- A wedge in a face frame, by its extent: full height at out0 (against the
+-- wall), sloping down to nothing at out1. Upside down (`under`), its top is
+-- flat and its underside slopes up to the top at out1, like a corbel.
+function Kit.onFaceWedge(
+	parent: Instance,
+	frame: CFrame,
+	name: string,
+	x0: number,
+	x1: number,
+	y0: number,
+	y1: number,
+	out0: number,
+	out1: number,
+	look: Look?,
+	color: Color3,
+	kind: Kind?,
+	under: boolean?
+): WedgePart
+	local cf = frame * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, -(out0 + out1) / 2)
+	if under then
+		cf *= CFrame.Angles(0, 0, math.pi)
+	end
+	return Kit.wedge(parent, name, v(math.abs(x1 - x0), y1 - y0, out1 - out0), cf, look, color, kind)
+end
+
 -- A box on a wall face between a0 and a1 along it (either order).
 function Kit.slab(
 	parent: Instance,
@@ -355,7 +387,7 @@ function Kit.corbel(parent: Instance, frame: CFrame, reach: number, width: numbe
 			top,
 			-0.2,
 			reach * k / 3,
-			"ashlar",
+			"dressed",
 			Kit.colors.light,
 			"trim"
 		)
@@ -363,22 +395,68 @@ function Kit.corbel(parent: Instance, frame: CFrame, reach: number, width: numbe
 end
 
 -- A battered plinth along a face's foot from below the ground up to `top`,
--- `depth` out at the ground, with a chamfered course on top. Two parts.
+-- `depth` out at the ground, with a dressed course on top whose upper edge is
+-- chamfered back to the face to shed rain. Three parts.
 function Kit.plinth(parent: Instance, f: Face, a0: number, a1: number, top: number, depth: number)
 	local height = top + 1
 	local frame = Kit.frame(f, (a0 + a1) / 2, -1 + height / 2, depth / 2)
 	Kit.wedge(parent, "Plinth", v(math.abs(a1 - a0), height, depth), frame, "ashlar", Kit.colors.dark)
-	Kit.slab(parent, f, "PlinthCourse", a0, a1, top - 0.15, top + 0.35, -0.1, 0.32, "ashlar", Kit.colors.light, "trim")
+	Kit.slab(parent, f, "PlinthCourse", a0, a1, top - 0.2, top + 0.25, -0.1, 0.45, "dressed", Kit.colors.light, "trim")
+	local half = math.abs(a1 - a0) / 2
+	local course = Kit.frame(f, (a0 + a1) / 2, 0)
+	Kit.onFaceWedge(
+		parent,
+		course,
+		"PlinthChamfer",
+		-half,
+		half,
+		top + 0.25,
+		top + 0.65,
+		-0.1,
+		0.45,
+		"dressed",
+		Kit.colors.light,
+		"trim"
+	)
+end
+
+-- A rain or soot streak down a face from `top` to `bottom`, `width` wide,
+-- in a face frame (x along the face). Flat and pass-through.
+function Kit.streak(
+	parent: Instance,
+	frame: CFrame,
+	x: number,
+	top: number,
+	bottom: number,
+	width: number,
+	out: number?
+)
+	local o = out or 0
+	Kit.onFace(
+		parent,
+		frame,
+		"Streak",
+		x - width / 2,
+		x + width / 2,
+		bottom,
+		top,
+		o - 0.05,
+		o + 0.07,
+		nil,
+		Kit.colors.grime,
+		"decor"
+	)
 end
 
 -- A moulded string course along a face at y: one band.
 function Kit.stringCourse(parent: Instance, f: Face, a0: number, a1: number, y: number)
-	Kit.slab(parent, f, "StringCourse", a0, a1, y, y + 0.5, -0.1, 0.36, "ashlar", Kit.colors.light, "trim")
+	Kit.slab(parent, f, "StringCourse", a0, a1, y, y + 0.5, -0.1, 0.36, "dressed", Kit.colors.light, "trim")
 end
 
 -- A putlog hole left by the builders' scaffolding. `frame` is at its centre.
+-- It stands just proud of the face so it shows over streaks and patches.
 function Kit.putlog(parent: Instance, frame: CFrame)
-	Kit.onFace(parent, frame, "Putlog", -0.3, 0.3, -0.3, 0.3, -0.05, 0.03, nil, Kit.colors.recess, "decor")
+	Kit.onFace(parent, frame, "Putlog", -0.32, 0.32, -0.32, 0.32, -0.05, 0.12, nil, Kit.colors.recess, "decor")
 end
 
 -- Quoins: dressed corner stones, alternately long and short, a little proud
@@ -399,7 +477,7 @@ function Kit.quoins(parent: Instance, f: Face, corner: number, dir: number, y0: 
 			y0 + (i + 1) * h - 0.05,
 			-0.05,
 			0.1,
-			"ashlar",
+			"dressed",
 			Kit.colors.light,
 			"trim"
 		)
@@ -412,12 +490,12 @@ end
 function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolean?)
 	local c = Kit.colors
 	local h = height / 2
-	local slit = 0.32
+	local slit = 0.4
 	local reveal = 0.42 -- how far the splayed reveals stand out of the face
 	local mouth = 0.62 -- half the splay's width at the face line
-	Kit.onFace(parent, frame, "Loop", -slit / 2, slit / 2, -h, h, -0.05, 0.02, nil, c.recess, "decor")
+	Kit.onFace(parent, frame, "Loop", -slit / 2, slit / 2, -h, h, -0.05, 0.1, nil, c.recess, "decor")
 	if cross then
-		Kit.onFace(parent, frame, "Loop", -0.65, 0.65, h * 0.15, h * 0.15 + 0.3, -0.05, 0.03, nil, c.recess, "decor")
+		Kit.onFace(parent, frame, "Loop", -0.65, 0.65, h * 0.15, h * 0.15 + 0.3, -0.05, 0.11, nil, c.recess, "decor")
 	end
 	local length = math.sqrt((mouth - slit / 2) ^ 2 + reveal ^ 2)
 	local angle = math.atan2(reveal, mouth - slit / 2)
@@ -428,7 +506,7 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 			"LoopReveal",
 			v(length, height, 0.16),
 			frame * CFrame.new(side * mid, 0, -reveal / 2) * CFrame.Angles(0, side * angle, 0),
-			"ashlar",
+			"dressed",
 			c.light,
 			"trim"
 		)
@@ -443,7 +521,7 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 		h + 0.4,
 		-0.05,
 		reveal,
-		"ashlar",
+		"dressed",
 		c.light,
 		"trim"
 	)
@@ -457,7 +535,7 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 		-h,
 		-0.05,
 		reveal + 0.08,
-		"ashlar",
+		"dressed",
 		c.light,
 		"trim"
 	)
@@ -470,11 +548,11 @@ function Kit.window(parent: Instance, frame: CFrame, width: number, height: numb
 	local w, h = width / 2, height / 2
 	Kit.onFace(parent, frame, "Window", -w, w, -h, h, -0.05, 0.03, nil, c.recess, "decor")
 	Kit.onFace(parent, frame, "WindowBar", -0.07, 0.07, -h, h, 0.03, 0.12, "iron", c.iron, "decor")
-	Kit.onFace(parent, frame, "Reveal", -w - 0.5, -w, -h, h, -0.05, 0.45, "ashlar", c.light, "trim")
-	Kit.onFace(parent, frame, "Reveal", w, w + 0.5, -h, h, -0.05, 0.45, "ashlar", c.light, "trim")
-	Kit.onFace(parent, frame, "Sill", -w - 0.7, w + 0.7, -h - 0.35, -h, -0.05, 0.6, "ashlar", c.light, "trim")
-	Kit.onFace(parent, frame, "Lintel", -w - 0.6, w + 0.6, h, h + 0.6, -0.05, 0.5, "ashlar", c.light, "trim")
-	Kit.onFace(parent, frame, "Drip", -w - 0.9, w + 0.9, h + 0.6, h + 0.85, -0.05, 0.62, "ashlar", c.light, "trim")
+	Kit.onFace(parent, frame, "Reveal", -w - 0.5, -w, -h, h, -0.05, 0.45, "dressed", c.light, "trim")
+	Kit.onFace(parent, frame, "Reveal", w, w + 0.5, -h, h, -0.05, 0.45, "dressed", c.light, "trim")
+	Kit.onFace(parent, frame, "Sill", -w - 0.7, w + 0.7, -h - 0.35, -h, -0.05, 0.6, "dressed", c.light, "trim")
+	Kit.onFace(parent, frame, "Lintel", -w - 0.6, w + 0.6, h, h + 0.6, -0.05, 0.5, "dressed", c.light, "trim")
+	Kit.onFace(parent, frame, "Drip", -w - 0.9, w + 0.9, h + 0.6, h + 0.85, -0.05, 0.62, "dressed", c.light, "trim")
 end
 
 -- An oak door, iron-strapped and studded, in a dressed surround with a drip
@@ -495,7 +573,7 @@ function Kit.door(parent: Instance, frame: CFrame, width: number, height: number
 			height,
 			-0.1,
 			0.3,
-			"ashlar",
+			"dressed",
 			c.light,
 			"trim"
 		)
@@ -510,7 +588,7 @@ function Kit.door(parent: Instance, frame: CFrame, width: number, height: number
 		height + 0.9,
 		-0.1,
 		0.34,
-		"ashlar",
+		"dressed",
 		c.light,
 		"trim"
 	)
@@ -524,7 +602,7 @@ function Kit.door(parent: Instance, frame: CFrame, width: number, height: number
 		height + 1.15,
 		-0.1,
 		0.5,
-		"ashlar",
+		"dressed",
 		c.light,
 		"trim"
 	)
@@ -574,30 +652,34 @@ end
 
 export type LightOptions = { range: number?, brightness: number?, shadows: boolean? }
 
--- A wrought-iron wall sconce holding a burning torch, with a warm light.
--- `mount` is on the face at the back plate's centre, -Z pointing out.
+-- A wrought-iron wall sconce holding a burning torch, with a warm light: a
+-- thin back plate, a bracket of two round bars, an open basket of three prongs
+-- under a ring, and a rag-wrapped torch. `mount` is on the face at the back
+-- plate's centre, -Z pointing out.
 function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 	local opts: LightOptions = options or {}
 	local c = Kit.colors
-	Kit.onFace(parent, mount, "SconcePlate", -0.3, 0.3, -0.6, 0.6, 0, 0.14, "iron", c.iron, "decor")
-	Kit.rod(
-		parent,
-		"SconceArm",
-		mount:PointToWorldSpace(v(0, -0.45, -0.1)),
-		mount:PointToWorldSpace(v(0, 0.2, -0.85)),
-		0.14,
-		"iron",
-		c.iron
-	)
-	local cup = mount:PointToWorldSpace(v(0, 0.4, -0.92))
-	Kit.cylinder(parent, "SconceCup", v(0.5, 0.55, 0.55), Build.upright(cup), "iron", c.iron, "decor")
-	local tip = mount:PointToWorldSpace(v(0, 1.45, -1.08))
-	Kit.rod(parent, "Torch", cup - v(0, 0.3, 0), tip, 0.22, "bark", c.beam, true)
-	local head = Kit.block(
+	local function at(x: number, y: number, out: number): Vector3
+		return mount * v(x, y, -out)
+	end
+	Kit.onFace(parent, mount, "SconcePlate", -0.2, 0.2, -0.75, 0.6, 0, 0.08, "iron", c.iron, "decor")
+	Kit.rod(parent, "SconceArm", at(0, -0.55, 0.05), at(0, 0.3, 0.86), 0.1, "iron", c.iron, true)
+	Kit.rod(parent, "SconceArm", at(0, 0.38, 0.05), at(0, 0.38, 0.86), 0.1, "iron", c.iron, true)
+	local ringY, out = 0.62, 0.92
+	Kit.cylinder(parent, "SconceRing", v(0.07, 0.62, 0.62), Build.upright(at(0, ringY, out)), "iron", c.iron, "decor")
+	local foot = at(0, 0.12, out)
+	for k = 0, 2 do
+		local angle = math.pi / 2 + k * 2 * math.pi / 3
+		local rim = at(math.cos(angle) * 0.27, ringY, out + math.sin(angle) * 0.27)
+		Kit.rod(parent, "SconceProng", rim, foot, 0.06, "iron", c.iron, true)
+	end
+	local tip = at(0, 1.45, 1.08)
+	Kit.rod(parent, "Torch", foot, tip, 0.2, "bark", c.beam, true)
+	local head = Kit.cylinder(
 		parent,
 		"TorchHead",
-		v(0.42, 0.55, 0.42),
-		CFrame.new(tip),
+		v(0.55, 0.36, 0.36),
+		Build.upright(tip),
 		Enum.Material.Fabric,
 		rgb(44, 34, 28),
 		"decor"
@@ -671,7 +753,7 @@ function Kit.battlement(
 	local c = Kit.colors
 	local sill = opts.sill
 	local height = opts.height or Kit.MERLON_HEIGHT
-	Kit.slab(parent, f, "Coping", a0, a1, sill - 0.3, sill, out0 - 0.15, out1 + 0.15, "ashlar", c.light, "ledge")
+	Kit.slab(parent, f, "Coping", a0, a1, sill - 0.3, sill, out0 - 0.15, out1 + 0.15, "dressed", c.light, "ledge")
 	local centres, width = Kit.merlonLayout(a1 - a0, opts.width or 5.5)
 	for i, centre in centres do
 		local lo, hi = a0 + centre - width / 2, a0 + centre + width / 2
@@ -686,7 +768,7 @@ function Kit.battlement(
 			sill + height + 0.3,
 			out0 - 0.12,
 			out1 + 0.12,
-			"ashlar",
+			"dressed",
 			c.light,
 			"trim"
 		)
@@ -719,7 +801,19 @@ function Kit.drumBattlement(
 	for i = 0, d.sides - 1 do
 		local angle = Kit.faceAngle(d, i, faceStart or start)
 		if not (skip and skip(angle)) then
-			Kit.drumFace(parent, d, angle, r0 - 0.15, r1 + 0.15, sill - 0.3, sill, "ashlar", c.light, "ledge", "Coping")
+			Kit.drumFace(
+				parent,
+				d,
+				angle,
+				r0 - 0.15,
+				r1 + 0.15,
+				sill - 0.3,
+				sill,
+				"dressed",
+				c.light,
+				"ledge",
+				"Coping"
+			)
 		end
 	end
 	for i = 0, count - 1 do
@@ -736,7 +830,7 @@ function Kit.drumBattlement(
 			"MerlonCap",
 			v(width + 0.24, 0.3, r1 - r0 + 0.24),
 			frame * CFrame.new(0, height / 2 + 0.15, 0),
-			"ashlar",
+			"dressed",
 			c.light,
 			"trim"
 		)
@@ -795,7 +889,7 @@ function Kit.pointedArch(
 				"Voussoir",
 				v(chord, depth, out1 - out0),
 				centre * CFrame.new(p) * CFrame.Angles(0, 0, a - math.pi / 2),
-				opts.look or "ashlar",
+				opts.look or "dressed",
 				opts.color or Kit.colors.light,
 				opts.kind or "trim"
 			)
@@ -840,7 +934,7 @@ function Kit.roundArch(
 			"Voussoir",
 			v(chord, depth, out1 - out0),
 			frame * CFrame.new(p) * CFrame.Angles(0, 0, a - math.pi / 2),
-			opts.look or "ashlar",
+			opts.look or "dressed",
 			opts.color or Kit.colors.light,
 			opts.kind or "trim"
 		)

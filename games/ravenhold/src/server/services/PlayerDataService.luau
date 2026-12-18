@@ -145,9 +145,9 @@ function PlayerDataService.addWeapon(player: Player, id: string)
 end
 
 -- Dresses a knight's character for their armour tier, under a Ravenhold
--- tabard: a gambeson at tier 0, mail and a coif at tier 1, steel plate and a
+-- tabard: a gambeson and kettle hat at tier 0, mail and a coif at tier 1, steel plate and a
 -- bascinet at tier 2, a plumed great helm and a royal cape at tier 3. Hats and
--- hair are hidden while a helm or coif covers the head.
+-- hair are hidden under the kettle hat, coif or helm.
 local function dressCharacter(character: Model, tier: number)
 	if not character:FindFirstChild("UpperTorso") then
 		return -- not an R15 body; leave it as it is
@@ -162,7 +162,9 @@ local function dressCharacter(character: Model, tier: number)
 		if child:IsA("Accessory") and handle and handle:IsA("BasePart") then
 			local onHead = child.AccessoryType == Enum.AccessoryType.Hat
 				or child.AccessoryType == Enum.AccessoryType.Hair
-			handle.Transparency = if onHead and tier >= 1 then 1 else 0
+			if onHead then
+				handle.Transparency = 1
+			end
 		end
 	end
 	local C = Gear.COLORS
@@ -174,9 +176,13 @@ local function dressCharacter(character: Model, tier: number)
 			Gear.coif(character)
 		else
 			Gear.gambeson(character, C.GAMBESON)
+			Gear.helmet(character, C.DARK_STEEL, true)
+			Gear.boots(character, C.DARK_LEATHER, "leather")
 		end
 		Gear.tabard(character, C.ROYAL_BLUE, C.GOLD) -- with its belt
-		if tier >= 3 then
+		if tier == 0 then
+			Gear.sash(character, C.LEATHER, "leather")
+		elseif tier >= 3 then
 			Gear.greatHelm(character, C.STEEL, C.ROYAL_BLUE)
 			Gear.cape(character, C.ROYAL_BLUE, 3.6)
 		elseif tier == 2 then

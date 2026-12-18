@@ -1,14 +1,18 @@
 --!strict
 -- The Black Banner's two war camps beyond the river, laid out by
--- OutsideCampLayout. Each has two companies of ridge tents in rows facing
--- each other across a curved lane, with a cooking fire and banner each; the
--- commander's pavilion, tall banner and officers' tents at the back with
--- the kitchen and smithy either side; a siege workshop yard with a catapult
+-- OutsideCampLayout. Each has two companies of linen ridge tents facing
+-- across a curved lane, each company with its own yard, fire, banner and
+-- clutter, and laid out differently from the other; the commander's large
+-- striped pavilion, banners and officers' tents at the back with the
+-- kitchen and smithy either side; a siege workshop yard with a catapult
 -- aimed at the castle, a carpenters' lean-to and a watchtower on one side
--- of the way in and two horse lines with carts on the other; trodden lanes,
--- trampled patches, mud, ruts, straw and last tufts of grass; and a closed
--- stockade (on WorldPlan's stake spots) with fire-lit gateposts. The pieces are built by OutsideCampTents,
--- OutsideCampLife, OutsideCampSiege and OutsideCampGround.
+-- of the way in and two horse lines with carts and a trough on the other;
+-- trodden lanes, trampled patches, mud, ruts, straw and last tufts of grass;
+-- and a closed stockade (on WorldPlan's stake spots) with fire-lit
+-- gateposts. The pieces are built by OutsideCampTents, OutsideCampLife,
+-- OutsideCampClutter, OutsideCampSiege and OutsideCampGround. The east camp
+-- is the west one mirrored, with its own random seed and a few pieces of
+-- its own.
 --
 -- The muster ground round the spawn point and the road stay clear: every
 -- piece's footprint is checked against WorldPlan before it is built. Only
@@ -20,6 +24,7 @@ local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Build = require(script.Parent.Build)
 local CampGround = require(script.Parent.OutsideCampGround)
+local Clutter = require(script.Parent.OutsideCampClutter)
 local CampKit = require(script.Parent.OutsideCampKit)
 local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.OutsideKit)
@@ -37,6 +42,8 @@ local TORCH_ANGLE, TORCH_RADIUS = 14, 67.5
 local EDGE_MARGIN = 9
 -- How far every footprint keeps from the spawn circle and the road's edge.
 local CLEARANCE = 1
+-- Each camp's seed for the camps' random stream.
+local SEEDS = { west = 1415, east = 2207 }
 
 -- The camp-local frame (origin on the spawn point, -Z down the road) and
 -- its yaw.
@@ -96,6 +103,24 @@ local function build(parent: Instance, item: Layout.Item, cf: CFrame)
 		CampKit.barrels(parent, cf, item.count or 3)
 	elseif kind == "crates" then
 		CampKit.crates(parent, cf)
+	elseif kind == "grindstone" then
+		Life.grindstone(Build.model("Grindstone", parent), cf)
+	elseif kind == "cookPot" then
+		Clutter.cookPot(parent, cf)
+	elseif kind == "armsStand" then
+		Clutter.armsStand(parent, cf)
+	elseif kind == "armourRack" then
+		Clutter.armourRack(parent, cf)
+	elseif kind == "trough" then
+		Clutter.trough(parent, cf)
+	elseif kind == "stores" then
+		Clutter.stores(parent, cf)
+	elseif kind == "butcher" then
+		Clutter.butcher(parent, cf)
+	elseif kind == "bedrolls" then
+		Clutter.bedrolls(parent, cf)
+	elseif kind == "kindling" then
+		Clutter.kindling(parent, cf)
 	elseif kind == "warBanner" then
 		Siege.warBanner(parent, cf)
 	elseif kind == "commanderBanner" then
@@ -119,6 +144,7 @@ end
 
 function OutsideCamp.build(map: Instance, name: "west" | "east")
 	local model = Build.model(if name == "west" then "CampWest" else "CampEast", map)
+	CampKit.reseed(SEEDS[name])
 	local frame, frameYaw = campFrame(name)
 	local centre = frame.Position
 	-- The east camp is the west camp's mirror image across its road.
@@ -130,6 +156,9 @@ function OutsideCamp.build(map: Instance, name: "west" | "east")
 
 	local ground = Build.model("CampGround", model)
 	for _, item in Layout.ITEMS do
+		if item.camp and item.camp ~= name then
+			continue
+		end
 		local spot = place(item.x, item.z)
 		local yaw: number
 		if item.face == "gate" then
@@ -137,8 +166,8 @@ function OutsideCamp.build(map: Instance, name: "west" | "east")
 		else
 			-- In camp-local degrees, then mirrored and turned into the world.
 			local turn = if item.face == "in"
-				then math.deg(math.atan2(item.x, item.z))
-				elseif item.face == "out" then math.deg(math.atan2(item.x, item.z)) + 180
+				then math.deg(math.atan2(item.x, item.z)) + (item.turn or 0)
+				elseif item.face == "out" then math.deg(math.atan2(item.x, item.z)) + 180 + (item.turn or 0)
 				else item.yaw or 0
 			yaw = frameYaw + math.rad(mirror * turn)
 		end

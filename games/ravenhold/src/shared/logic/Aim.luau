@@ -10,6 +10,13 @@ local MISS_SIDE_MIN = 2.5 -- a miss lands at least this far to one side of the t
 local MISS_SIDE_MAX = 5
 local MISS_PAST_MAX = 3 -- and up to this far beyond it
 
+-- Mouse delta is already integrated over the frame. Leave room above and
+-- below the horizon without ever flipping the camera upside down.
+local RADIANS_PER_PIXEL = math.rad(0.25)
+function Aim.orbit(yaw: number, pitch: number, dx: number, dy: number): (number, number)
+	return yaw - dx * RADIANS_PER_PIXEL, math.clamp(pitch - dy * RADIANS_PER_PIXEL, math.rad(-75), math.rad(70))
+end
+
 -- The yaw (radians, about +Y) of CFrame.Angles(0, yaw, 0) whose LookVector
 -- points along (dx, dz). That LookVector is (-sin yaw, 0, -cos yaw).
 function Aim.yawToward(dx: number, dz: number): number

@@ -210,8 +210,8 @@ function Ui.button(parent: Instance, text: string, textSize: number, style: Butt
 	button.FontFace = Theme.Fonts.heavy
 	button.TextStrokeColor3 = Colors.black
 	Ui.gradient(button, Colors.white, Colors.white)
-	Ui.corner(button, 10)
-	Ui.stroke(button, Colors.gold, 2)
+	Ui.corner(button, 3)
+	Ui.stroke(button, Colors.gold, 1)
 	Ui.styleButton(button, style)
 
 	local scale = Instance.new("UIScale")
@@ -306,15 +306,15 @@ function Ui.bar(parent: Instance, size: UDim2, color: Color3, textSize: number):
 	frame.BackgroundTransparency = 0.15
 	frame.BorderSizePixel = 0
 	frame.ClipsDescendants = false
-	Ui.corner(frame, 6)
-	Ui.stroke(frame, Colors.goldDark, 2)
+	Ui.corner(frame, 2)
+	Ui.stroke(frame, Colors.goldDark, 1)
 
 	local trail = Instance.new("Frame")
 	trail.Name = "Trail"
 	trail.BackgroundColor3 = Colors.goldLight
 	trail.BorderSizePixel = 0
 	trail.Size = UDim2.fromScale(1, 1)
-	Ui.corner(trail, 6)
+	Ui.corner(trail, 2)
 	trail.Parent = frame
 
 	local fill = Instance.new("Frame")
@@ -322,7 +322,7 @@ function Ui.bar(parent: Instance, size: UDim2, color: Color3, textSize: number):
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(1, 1)
-	Ui.corner(fill, 6)
+	Ui.corner(fill, 2)
 	Ui.gradient(fill, Colors.white, Color3.fromRGB(170, 170, 170))
 	fill.Parent = frame
 

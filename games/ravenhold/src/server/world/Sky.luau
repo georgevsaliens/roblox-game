@@ -39,17 +39,17 @@ type Key = {
 local DAY: Key = {
 	brightness = 2.6,
 	exposure = 0,
-	ambient = Color3.fromRGB(40, 42, 46),
-	outdoorAmbient = Color3.fromRGB(96, 100, 108),
-	sunTint = Color3.fromRGB(255, 249, 240),
+	ambient = Color3.fromRGB(52, 55, 61),
+	outdoorAmbient = Color3.fromRGB(116, 122, 131),
+	sunTint = Color3.fromRGB(10, 6, 2),
 	airColour = Color3.fromRGB(196, 204, 212),
 	airDecay = Color3.fromRGB(150, 156, 164),
-	density = 0.32,
-	haze = 1.8,
+	density = 0.345,
+	haze = 2.05,
 	glare = 0,
 	grade = Color3.fromRGB(255, 251, 244),
-	contrast = 0.04,
-	saturation = -0.12,
+	contrast = 0.06,
+	saturation = -0.18,
 }
 
 -- Evening: a lower, warmer sun and a soft warm-grey haze, lifted a little so
@@ -59,7 +59,7 @@ local DUSK: Key = {
 	exposure = 0.3,
 	ambient = Color3.fromRGB(44, 44, 50),
 	outdoorAmbient = Color3.fromRGB(104, 102, 108),
-	sunTint = Color3.fromRGB(255, 222, 188),
+	sunTint = Color3.fromRGB(24, 12, 4),
 	airColour = Color3.fromRGB(206, 196, 186),
 	airDecay = Color3.fromRGB(132, 132, 144),
 	density = 0.35,
@@ -110,8 +110,8 @@ end
 
 function Sky.build()
 	Lighting.ClockTime = 13.5 -- GameService's first-wave clock
-	-- A northern latitude keeps the sun lower, so shadows model the walls.
-	Lighting.GeographicLatitude = 52
+	-- Light the north-facing gate and hall from the road side of the castle.
+	Lighting.GeographicLatitude = -12
 	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
@@ -122,7 +122,7 @@ function Sky.build()
 	-- A small sun disc: a large one reads as a cartoon sun through the haze.
 	local sky = effect(Lighting, "Sky") :: Sky
 	sky.CelestialBodiesShown = true
-	sky.SunAngularSize = 8
+	sky.SunAngularSize = 2
 	sky.MoonAngularSize = 8
 	sky.StarCount = 3000
 
@@ -152,8 +152,8 @@ function Sky.build()
 	-- Broken white-grey cumulus. Terrain:Clear() leaves the Terrain's children.
 	local clouds = effect(workspace.Terrain, "Clouds") :: Clouds
 	clouds.Enabled = true
-	clouds.Cover = 0.55
-	clouds.Density = 0.55
+	clouds.Cover = 0.62
+	clouds.Density = 0.62
 	clouds.Color = Color3.fromRGB(228, 228, 228)
 
 	follow(atmosphere, grade)

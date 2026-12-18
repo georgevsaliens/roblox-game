@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Build = require(script.Parent.Build)
+local CourtyardKit = require(script.Parent.CourtyardKit)
 local Props = require(script.Parent.Props)
 local Kit = require(script.Parent.PropsKit)
 
@@ -33,10 +34,10 @@ local rgb = Build.rgb
 
 local K = MapLayout.KEEP
 
--- Colours: stone in three tones within 5% of the base, as Surfaces.luau's
--- comment suggests for the castle masonry.
+-- Colours: stone in three tones matched by eye. Sandstone renders
+-- lighter than coursed rubble at the same tint.
 local STONE = rgb(150, 144, 134)
-local DRESSED = rgb(158, 151, 141) -- quoins, window and door dressings
+local DRESSED = rgb(89, 85, 79) -- quoins, window and door dressings
 local LOW = rgb(142, 137, 127) -- the plinth and the grime at the foot
 local ROOF_SLATE = rgb(84, 86, 90)
 local LEAD = rgb(96, 98, 100)
@@ -85,7 +86,7 @@ end
 
 -- A string course: a band of stone people pass through.
 local function course(model: Instance, a: Vector3, b: Vector3)
-	box(model, a, b, STONE, "ashlar", "StringCourse").CanCollide = false
+	box(model, a, b, DRESSED, "dressed", "StringCourse").CanCollide = false
 end
 
 -- A frame on a wall face at ground level: X runs along the face, Y up, -Z out.
@@ -123,9 +124,9 @@ local function ring(
 			* CFrame.new(math.cos(angle) * middle, math.sin(angle) * middle, 0)
 			* CFrame.Angles(0, 0, angle - math.pi / 2)
 		if solid then
-			Kit.block(model, cf, v(chord, width, depth), color, "ashlar", "Voussoir")
+			Kit.block(model, cf, v(chord, width, depth), color, "dressed", "Voussoir")
 		else
-			trim(model, cf, v(chord, width, depth), color, "ashlar", "Voussoir")
+			trim(model, cf, v(chord, width, depth), color, "dressed", "Voussoir")
 		end
 	end
 end
@@ -140,7 +141,7 @@ local function dripMould(model: Instance, spring: CFrame, r: number, proud: numb
 			spring * CFrame.new(s * (r + 0.15), -0.3, -depth / 2),
 			v(0.5, 0.6, depth),
 			DRESSED,
-			"ashlar",
+			"dressed",
 			"LabelStop"
 		)
 	end
@@ -162,6 +163,13 @@ local function glazing(model: Instance, base: CFrame, w: number, h: number)
 	)
 	head.CanCollide = false
 	Kit.pane(head, false)
+	-- Iron glazing bars set in the reveal of the great hall lights.
+	if w >= 1.4 then
+		trim(model, base * CFrame.new(0, (h + w / 2) / 2, -0.2), v(0.09, h + w / 2, 0.12), LEAD, "iron", "Mullion")
+		for _, y in { h * 0.45, h } do
+			trim(model, base * CFrame.new(0, y, -0.2), v(w, 0.09, 0.12), LEAD, "iron", "SaddleBar")
+		end
+	end
 end
 
 -- A round-arched window: glass, dressed jambs, a voussoir head, a sill and a
@@ -177,7 +185,7 @@ local function window(model: Instance, face: CFrame, a: number, sill: number, w:
 			base * CFrame.new(s * (w + jamb) / 2, h / 2, -proud / 2),
 			v(jamb, h, proud),
 			DRESSED,
-			"ashlar",
+			"dressed",
 			"Jamb"
 		)
 	end
@@ -199,13 +207,13 @@ local function twinWindow(model: Instance, face: CFrame, a: number, sill: number
 			base * CFrame.new(s * (half + jamb / 2), h / 2, -proud / 2),
 			v(jamb, h, proud),
 			DRESSED,
-			"ashlar",
+			"dressed",
 			"Jamb"
 		)
 	end
-	local shaft = Kit.drum(model, base * CFrame.new(0, h / 2, -0.3), h, 0.22, DRESSED, "ashlar", "Shaft", true)
+	local shaft = Kit.drum(model, base * CFrame.new(0, h / 2, -0.3), h, 0.22, DRESSED, "dressed", "Shaft", true)
 	shaft.CanCollide = false
-	trim(model, base * CFrame.new(0, h + 0.15, -0.3), v(0.7, 0.3, 0.7), DRESSED, "ashlar", "Capital")
+	trim(model, base * CFrame.new(0, h + 0.15, -0.3), v(0.7, 0.3, 0.7), DRESSED, "dressed", "Capital")
 	ring(model, base * CFrame.new(0, h + half, -proud / 2) * CFrame.new(0, -half, 0), half, jamb, proud, 7, DRESSED)
 	trim(model, base * CFrame.new(0, -0.2, -0.45), v(2 * half + 2 * jamb + 0.5, 0.4, 0.9), DRESSED, "flagstone", "Sill")
 	dripMould(model, base * CFrame.new(0, h, 0), half + jamb, proud, 7)
@@ -214,7 +222,7 @@ end
 -- A loop: a narrow slit in a dressed stone surround.
 local function loop(model: Instance, face: CFrame, a: number, sill: number, h: number)
 	local base = face * CFrame.new(a, sill, 0)
-	trim(model, base * CFrame.new(0, h / 2, -0.12), v(1.3, h + 0.9, 0.24), DRESSED, "ashlar", "LoopSurround")
+	trim(model, base * CFrame.new(0, h / 2, -0.12), v(1.3, h + 0.9, 0.24), DRESSED, "dressed", "LoopSurround")
 	local slit = trim(model, base * CFrame.new(0, h / 2, -0.26), v(0.36, h, 0.06), HOLE, "ashlar", "Loop")
 	Kit.pane(slit, false)
 end
@@ -284,7 +292,7 @@ local function quoins(model: Instance, x: number, z: number, sx: number, sz: num
 			CFrame.new(x - sx * (ax / 2 - proud), y + step / 2, z - sz * (az / 2 - proud)),
 			v(ax, step - 0.08, az),
 			DRESSED,
-			"ashlar",
+			"dressed",
 			"Quoin"
 		)
 		y += step
@@ -517,6 +525,9 @@ local function roof(model: Model)
 	local x0, x1 = X0 + PARAPET, X1 - PARAPET
 	local z0, z1 = Z0 + PARAPET, Z1 - PARAPET
 	local valley = (z0 + z1) / 2
+	-- The hall and solar fireplaces share the two roof ridges.
+	CourtyardKit.chimney(model, CFrame.identity, -8, (z0 + valley) / 2, WALK, WALK + 13, true)
+	CourtyardKit.chimney(model, CFrame.identity, 6, (z1 + valley) / 2, WALK, WALK + 11, false)
 	local rise = 8
 	local width = x1 - x0
 	for _, span in { { z0, valley }, { valley, z1 } } do
@@ -572,10 +583,10 @@ local function forebuilding(model: Model)
 	for _, s in { -1, 1 } do
 		local shaft = FB_FRONT * CFrame.new(DOOR_X + s * (r * 1.3 + 0.3), 0, -0.35)
 		local col =
-			Kit.drum(model, shaft * CFrame.new(0, FLOOR + 2.6, 0), 4.2, 0.3, DRESSED, "ashlar", "Colonnette", true)
+			Kit.drum(model, shaft * CFrame.new(0, FLOOR + 2.6, 0), 4.2, 0.3, DRESSED, "dressed", "Colonnette", true)
 		col.CanCollide = false
-		trim(model, shaft * CFrame.new(0, FLOOR + 0.25, 0), v(0.9, 0.5, 0.9), DRESSED, "ashlar", "Base")
-		trim(model, shaft * CFrame.new(0, spring - 0.3, 0), v(1, 0.6, 1), DRESSED, "ashlar", "Capital")
+		trim(model, shaft * CFrame.new(0, FLOOR + 0.25, 0), v(0.9, 0.5, 0.9), DRESSED, "dressed", "Base")
+		trim(model, shaft * CFrame.new(0, spring - 0.3, 0), v(1, 0.6, 1), DRESSED, "dressed", "Capital")
 	end
 	ring(model, springAt * CFrame.new(0, 0, -0.35), r * 1.3, 0.6, 0.7, 11, DRESSED)
 	dripMould(model, springAt, r * 1.3 + 0.6, 0.7, 11)
@@ -675,7 +686,7 @@ local function stair(model: Model)
 		"StairCoping"
 	)
 	-- A newel at the foot.
-	box(model, v(STAIR_X0 - 1, -1, FB_Z0), v(STAIR_X0 + 0.2, 3.6, FB_Z0 + 1.1), DRESSED, "ashlar", "Newel")
+	box(model, v(STAIR_X0 - 1, -1, FB_Z0), v(STAIR_X0 + 0.2, 3.6, FB_Z0 + 1.1), DRESSED, "dressed", "Newel")
 	box(
 		model,
 		v(STAIR_X0 - 1.2, 3.6, FB_Z0 - 0.15),
@@ -751,13 +762,13 @@ local function door(model: Model)
 	)
 	-- The inner order: plain jambs and a ring.
 	for _, s in { -1, 1 } do
-		trim(model, base * CFrame.new(s * (r + 0.35), h / 2, -0.4), v(0.7, h, 0.8), DRESSED, "ashlar", "Jamb")
+		trim(model, base * CFrame.new(s * (r + 0.35), h / 2, -0.4), v(0.7, h, 0.8), DRESSED, "dressed", "Jamb")
 	end
 	ring(model, base * CFrame.new(0, h, -0.4), r, 0.7, 0.8, 7, DRESSED)
 	-- The outer order: jambs with nook shafts, capitals, bases and a ring.
 	local outer = r + 0.7
 	for _, s in { -1, 1 } do
-		trim(model, base * CFrame.new(s * (outer + 0.35), h / 2, -0.5), v(0.7, h, 1), DRESSED, "ashlar", "Jamb")
+		trim(model, base * CFrame.new(s * (outer + 0.35), h / 2, -0.5), v(0.7, h, 1), DRESSED, "dressed", "Jamb")
 		local shaftX = s * (outer + 0.35)
 		local col = Kit.drum(
 			model,
@@ -765,13 +776,13 @@ local function door(model: Model)
 			4.4,
 			0.3,
 			DRESSED,
-			"ashlar",
+			"dressed",
 			"Colonnette",
 			true
 		)
 		col.CanCollide = false
-		trim(model, base * CFrame.new(shaftX, 0.25, -1.1), v(0.9, 0.5, 0.9), DRESSED, "ashlar", "Base")
-		trim(model, base * CFrame.new(shaftX, h - 0.275, -1.1), v(0.95, 0.55, 0.95), DRESSED, "ashlar", "Capital")
+		trim(model, base * CFrame.new(shaftX, 0.25, -1.1), v(0.9, 0.5, 0.9), DRESSED, "dressed", "Base")
+		trim(model, base * CFrame.new(shaftX, h - 0.275, -1.1), v(0.95, 0.55, 0.95), DRESSED, "dressed", "Capital")
 	end
 	ring(model, base * CFrame.new(0, h, -0.8), outer, 0.7, 1.6, 9, DRESSED)
 	dripMould(model, base * CFrame.new(0, h, 0), outer + 0.7, 1.6, 9)

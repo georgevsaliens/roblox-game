@@ -27,7 +27,7 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
 - **Look:** realistic rather than blocky. Surfaces use PBR materials, and
   trees, rocks and props are detailed models (both saved in the place; see
-  `docs/notes/graphics-assets.md`). The curtain walls stand on sloped plinths
+  `docs/notes/graphics-assets.md`). Cut sandstone frames the openings in smaller-scale rubble masonry. The curtain walls stand on sloped plinths
   with machicolated parapets on corbels, arrow loops and a wide embrasure at
   every ballista pad; round corner towers (slate cones on the south pair, open
   battlements on the north), a D-shaped tower on each side wall, and a
@@ -35,23 +35,23 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   raised portcullis. Its oak doors scorch and splinter as the gate loses
   health, then burst into debris when it breaks. The keep is a Norman great tower with corner turrets,
   a forebuilding with a stone stair to an iron-strapped oak door, and a slate
-  roof behind its battlements. The courtyard has two-storey barracks and
+  roof with chimney stacks behind its battlements. The courtyard has two-storey barracks and
   bakehouse (stone below, jettied timber framing above), a stone smithy, lean-to
   sheds and a market on one packed-earth floor with worn cobbled paths, gutters
   and ruts. Outside are a dense pine and oak forest, farmland walled and hedged
   into fields with a farmstead and a windmill, a three-span stone arch bridge,
-  and two war camps laid out in rings: company tents along lanes, a commander's
+  and two war camps with linen tents along curved lanes, a commander's
   pavilion, a siege yard, horse lines and a stockade. The sky is pale and hazy and
   the colours muted. The terrain is one height map
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
-  ranges. Knights show their armour tier, from a gambeson to plumed plate.
+  ranges. Knights show their armour tier, from a gambeson and kettle hat to plumed plate.
   Courtyard clutter, market stalls and ground detail are pass-through;
   buildings, sheds, camp tents, field walls, rocks, the shrine and tree
   trunks collide (the rest of the camps is pass-through). On the castle, walls,
   towers, parapets, merlons, plinths, embrasure ledges and stair rails collide;
   corbels, string courses, loop reveals and the portcullis are pass-through.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
-  before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
+  before wave 1, 22 s after; everyone pressing START WAVE skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
   princess 30% and mends the gate 30%. The princess dying means Defeat;
   surviving wave 20 means Victory. A summary screen follows either, then a new
@@ -62,10 +62,12 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   wave 20. They come from the west camp only in wave 1, then from both. The
   first three waves come two, three and four at a time, and invaders hit
   knights softer in waves 1 and 2.
-- **Knights (players):** click to swing. With a mouse the knight always faces
-  the cursor (the camera still orbits with right-drag), a melee swing hits up to
+- **Knights (players):** click to swing. On desktop, moving the mouse turns the
+  shoulder camera and the knight follows its heading. Scroll to zoom. The
+  pointer returns for the shop, summary, Roblox menu and text entry. Hold
+  Left Alt for HUD buttons and press V to vote during Prepare. A swing hits up to
   its target count in an arc in front (or, with nothing there, the nearest
-  invader in reach), and an arrow flies toward the cursor, stopping at the first
+  invader in reach), and an arrow flies toward the centre reticle, stopping at the first
   invader or wall it meets. On touch and gamepad a swing
   turns to the nearest invader in reach and a bow aims itself. A
   knight who falls sees "You fell!" and a countdown to the respawn.
@@ -95,7 +97,7 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   12% more health (the HUD shows "Horde x1.5").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
   boss bar, the knight count and horde size, a SHOP button (B or gamepad Y), and
-  a START WAVE NOW button under it during breaks, and a tutorial card during the
+  a START WAVE button under it during breaks, and a tutorial card during the
   first waves that points at what to do next (a gold beam leads out of the sally
   port, then to the bridge to wait for wave 1).
 - **Effects:** arrows and bolts in flight, floating damage and gold numbers,
@@ -114,7 +116,9 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
    in the published place.
 3. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
-4. Follow the tutorial card: go out through the sally port and fight, lay
+4. Move the mouse without holding a button, then press B. The pointer should
+   be free in the shop. Close it and the centre reticle should return.
+5. Follow the tutorial card: go out through the sally port and fight, lay
    Caltrops on a road pad, open the SHOP and hire a soldier.
 
 ## Testing shortcuts (Studio only)

@@ -8,7 +8,7 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 17,000 parts after round 3, under the 20,000 budget in
+- **Why:** the map is large and generated (about 17,700 parts after the desktop camera and castle pass, under the 20,000 budget in
   `art-direction.md`, plus
   the terrain height map that `Ground.luau` writes), and the
   gameplay rules (roads, pads, posts, the breach route) read the same layout

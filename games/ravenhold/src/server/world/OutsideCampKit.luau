@@ -16,12 +16,27 @@ local M = Enum.Material
 local rgb = Build.rgb
 local kc = Kit.colors
 
--- The camps' own stream, so changing a camp never shifts the forest's variety.
+-- The camps' own stream, so changing a camp never shifts the forest's
+-- variety. OutsideCamp reseeds it for each camp, so the two differ.
 local random = Random.new(1415)
 
+function CampKit.reseed(seed: number)
+	random = Random.new(seed)
+end
+
 CampKit.colors = {
-	-- Weathered canvas: linen, grey-brown, dark, faded red and soot black.
-	canvas = { rgb(158, 148, 128), rgb(126, 116, 98), rgb(96, 88, 76), rgb(112, 66, 52), rgb(78, 72, 66) },
+	-- Weathered undyed canvas: four close pale linens from off-white to
+	-- grey-brown (a tent picks one of these unless told otherwise), then an
+	-- older darker canvas and a dark, much-mended one. The wool texture
+	-- darkens them, so they sit lighter than plaster.
+	canvas = {
+		rgb(204, 196, 176),
+		rgb(194, 186, 166),
+		rgb(184, 174, 152),
+		rgb(198, 192, 180),
+		rgb(156, 146, 126),
+		rgb(128, 118, 102),
+	},
 	-- The Black Banner's colours as dyed cloth fades in the field: a dark
 	-- soot-brown device on madder red (never pure black or blood red).
 	black = rgb(58, 50, 46),

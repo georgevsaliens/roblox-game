@@ -11,6 +11,9 @@
 -- behind; the passage ceiling behind the arch has murder holes, and the
 -- portcullis hangs raised in its grooves just behind the hall. The hall has
 -- its own machicolated parapet and Ravenhold's arms carved below it.
+-- The murder holes are real shafts up into the hall, dark at the top, in a
+-- ceiling of paler dressed slabs so they read from the road; the
+-- portcullis's bottom rail carries iron-shod, four-sided teeth.
 --
 -- The doorway itself (GATE_WIDTH x GATE_HEIGHT through the wall) stays empty:
 -- GateService builds and breaks the doors. Between the towers nothing comes
@@ -57,7 +60,7 @@ local PARAPET_OUT = 2.1
 local SILL = HEAD + 3
 local STRING_Y = 18.2 -- level with the curtain's
 local STRING_HIGH = 32
-local PLINTH_TOP = 5
+local PLINTH_TOP = 6 -- level with the curtain's
 local BATTER = 1.8
 local TURRET_R = 2.4
 local TURRET_TOP = 54
@@ -75,6 +78,9 @@ local OUTER_ORDER = 1.2
 local ARCH_DEPTH = 1.6 -- how deep the arch ring runs before the tympanum
 local EXTRADOS = ARCH_RADIUS + INNER_ORDER + OUTER_ORDER
 local CEILING = 24 -- the passage ceiling behind the arch
+local SHAFT = 2.4 -- how high the murder holes rise into the hall
+local MURDER_HOLES = { -4.8, -1.6, 1.6, 4.8 }
+local MURDER_HALF = 0.65
 local PORTCULLIS_Z = HALL_BACK + 0.25
 -- The arch springs just above the gateway, so its lowest voussoirs (set at
 -- an angle) stay above GATE_HEIGHT.
@@ -138,6 +144,11 @@ local function towerBody(model: Model, side: number)
 	local x0, x1 = sorted(side * TOWER_INNER, side * TOWER_OUTER)
 	Kit.box(model, "Tower", v(x0, BASE_Y, DRUM_Z), v(x1, HEAD, WALL_FACE), "ashlar", K.stone)
 	Kit.column(model, "Tower", d.x, d.z, BASE_Y, HEAD, DRUM_R, "ashlar", K.stone)
+	-- Upright cylinders turn the masonry courses vertical. Lay a thin
+	-- faceted skin over the exposed half, leaving the collision drum intact.
+	for _, angle in drumFaces(side, math.pi) do
+		Kit.drumFace(model, d, angle, DRUM_R - 0.15, DRUM_R + 0.025, BASE_Y, HEAD, "ashlar", K.stone, "trim", "Facing")
+	end
 	-- A battered foot round the front and the outer flank, none on the
 	-- passage side (nothing may stand in the gateway below its top).
 	for _, angle in drumFaces(side, math.rad(124)) do
@@ -150,7 +161,7 @@ local function towerBody(model: Model, side: number)
 			DRUM_R + 0.3,
 			PLINTH_TOP - 0.15,
 			PLINTH_TOP + 0.35,
-			"ashlar",
+			"dressed",
 			K.light,
 			"trim",
 			"PlinthCourse"
@@ -160,7 +171,7 @@ local function towerBody(model: Model, side: number)
 	Kit.plinth(model, flank, DRUM_Z, WALL_FACE, PLINTH_TOP, BATTER)
 	-- String courses: one level with the curtain's, one at the upper floor.
 	for _, y in { STRING_Y, STRING_HIGH } do
-		Kit.column(model, "StringCourse", d.x, d.z, y, y + 0.5, DRUM_R + 0.36, "ashlar", K.light, "trim")
+		Kit.column(model, "StringCourse", d.x, d.z, y, y + 0.5, DRUM_R + 0.36, "dressed", K.light, "trim")
 		Kit.stringCourse(model, flank, DRUM_Z, WALL_FACE, y)
 	end
 	Kit.stringCourse(model, REAR, x0, x1, STRING_HIGH)
@@ -171,11 +182,15 @@ end
 -- the hero torch by the gate.
 local function towerDress(model: Model, side: number)
 	local d = drumOf(side)
+	-- Mount the openings on the new polygon skin, clear of its vertices.
+	d.radius += 0.14
 	for _, phi in { 40, 90, 140 } do
 		Kit.loop(model, Kit.drumFrame(d, angleAt(side, math.rad(phi)), 10), 2.8, phi == 90)
 	end
 	for _, phi in { 50, 130 } do
-		Kit.loop(model, Kit.drumFrame(d, angleAt(side, math.rad(phi)), 26), 2.6)
+		local angle = angleAt(side, math.rad(phi))
+		Kit.loop(model, Kit.drumFrame(d, angle, 26), 2.6)
+		Kit.streak(model, Kit.drumFrame(d, angle, 0), 0, 24.3, 20.4, 0.5)
 	end
 	Kit.loop(model, Kit.frame(flankOf(side), (DRUM_Z + WALL_FACE) / 2, 10), 2.8)
 	Kit.window(model, Kit.drumFrame(d, angleAt(side, math.pi / 2), 35), 1.3, 2.6)
@@ -187,6 +202,10 @@ local function towerDress(model: Model, side: number)
 	Props.banner(model, CFrame.lookAt(v(d.x, 31, front), v(d.x, 31, front - 1)), 3.6, 9, "ravenhold")
 	-- The door from the walk, and a window over it.
 	Kit.door(model, Kit.frame(REAR, d.x, MapLayout.WALKWAY_Y), 3, 6.5)
+	-- A worn step before it: a dressed sill, hollowed in the middle.
+	local sill = Kit.frame(REAR, d.x, MapLayout.WALKWAY_Y)
+	Kit.onFace(model, sill, "Threshold", -2, 2, -0.02, 0.14, 0, 1.1, "dressed", K.light, "decor")
+	Kit.onFace(model, sill, "ThresholdWear", -1.1, 1.1, 0.14, 0.16, 0, 0.8, "flagstone", K.worn, "decor")
 	Kit.window(model, Kit.frame(REAR, d.x, 35), 1.3, 2.4)
 	-- A torch on each tower by the gate: the gatehouse's two shadow casters.
 	Kit.sconce(
@@ -265,7 +284,7 @@ local function towerTop(model: Model, side: number)
 	local tx, tz = side * (TOWER_OUTER - 2.9), WALL_FACE - 2.6
 	local turret: Kit.Drum = { x = tx, z = tz, radius = TURRET_R, sides = 12 }
 	Kit.column(model, "Turret", tx, tz, HEAD - 0.5, TURRET_TOP, TURRET_R, "ashlar", K.stone)
-	Kit.column(model, "Coping", tx, tz, TURRET_TOP, TURRET_TOP + 0.35, TURRET_R + 0.25, "ashlar", K.light, "trim")
+	Kit.column(model, "Coping", tx, tz, TURRET_TOP, TURRET_TOP + 0.35, TURRET_R + 0.25, "dressed", K.light, "trim")
 	for _, phi in { 0, 90 } do
 		Kit.loop(model, Kit.drumFrame(turret, angleAt(side, math.rad(phi)), TURRET_TOP - 3.5), 2)
 	end
@@ -301,19 +320,29 @@ local function hallMasonry(model: Model)
 		y = top
 	end
 	Kit.box(model, "Wall", v(-HALL_HALF, y, front), v(HALL_HALF, HEAD, ringBack), "ashlar", K.stone)
-	Kit.box(model, "Wall", v(-HALL_HALF, CEILING, ringBack), v(HALL_HALF, HEAD, HALL_BACK), "ashlar", K.stone)
+	-- The ceiling course, cut round the murder holes, then the hall above.
+	local top = CEILING + SHAFT
 	local z = (ringBack + HALL_BACK) / 2
-	for _, x in { -4.5, 0, 4.5 } do
+	local z0, z1 = z - MURDER_HALF, z + MURDER_HALF
+	Kit.box(model, "Ceiling", v(-HALL_HALF, CEILING, ringBack), v(HALL_HALF, top, z0), "dressed", K.light)
+	Kit.box(model, "Ceiling", v(-HALL_HALF, CEILING, z1), v(HALL_HALF, top, HALL_BACK), "dressed", K.light)
+	local holes: { { number } } = {}
+	for _, x in MURDER_HOLES do
+		table.insert(holes, { x - MURDER_HALF, x + MURDER_HALF })
 		Kit.box(
 			model,
 			"MurderHole",
-			v(x - 0.55, CEILING - 0.05, z - 0.55),
-			v(x + 0.55, CEILING, z + 0.55),
+			v(x - MURDER_HALF, top - 0.05, z0),
+			v(x + MURDER_HALF, top, z1),
 			nil,
 			K.recess,
 			"decor"
 		)
 	end
+	for _, span in Kit.spans(-HALL_HALF, HALL_HALF, holes) do
+		Kit.box(model, "Ceiling", v(span[1], CEILING, z0), v(span[2], top, z1), "dressed", K.light)
+	end
+	Kit.box(model, "Wall", v(-HALL_HALF, top, ringBack), v(HALL_HALF, HEAD, HALL_BACK), "ashlar", K.stone)
 end
 
 -- The pointed arch: an inner order running the ring's depth (its soffit is
@@ -330,48 +359,87 @@ local function hallArch(model: Model)
 	})
 end
 
--- The raised portcullis in the slot behind the hall: oak bars and rails, iron
--- spikes and shoe, in grooves cut in both towers' passage faces.
+-- The raised portcullis in the slot behind the hall: oak bars behind a
+-- lattice of oak rails, an iron-bound bottom rail, and under every bar an
+-- iron shoe ending in a four-sided tooth whose point stops just above the
+-- gateway; all in grooves cut in both towers' passage faces.
+local PORTCULLIS_FOOT = GATE_TOP + 1.6 -- the bottom rail's underside
+local TOOTH = 1.15 -- the teeth's length below the shoes
+local SHOE = 0.4
+
+local function tooth(model: Model, x: number)
+	local top = CFrame.new(x, PORTCULLIS_FOOT - SHOE, PORTCULLIS_Z) * CFrame.Angles(0, 0, math.pi)
+	-- Two crossed pairs of wedges, each pair a downward triangle.
+	for _, turn in { 0, math.pi / 2 } do
+		for _, side in { -1, 1 } do
+			Kit.wedge(
+				model,
+				"PortcullisTooth",
+				v(0.2, TOOTH, 0.21),
+				top
+					* CFrame.Angles(0, turn, 0)
+					* CFrame.new(side * 0.105, TOOTH / 2, 0)
+					* CFrame.Angles(0, -side * math.pi / 2, 0),
+				"iron",
+				K.iron,
+				"trim"
+			)
+		end
+	end
+	Kit.block(
+		model,
+		"PortcullisShoe",
+		v(0.5, SHOE, 0.5),
+		CFrame.new(x, PORTCULLIS_FOOT - SHOE / 2, PORTCULLIS_Z),
+		"iron",
+		K.iron,
+		"trim"
+	)
+end
+
 local function portcullis(model: Model)
-	local bottom, top = GATE_TOP + 1.1, 30
+	local bottom, top = PORTCULLIS_FOOT, 30
+	local railZ = PORTCULLIS_Z - 0.42 -- the rails stand in front of the bars
 	local x = -GATE_HALF + 0.75
 	while x < GATE_HALF - 0.5 do
 		Kit.block(
 			model,
 			"PortcullisBar",
-			v(0.42, top - bottom, 0.42),
+			v(0.46, top - bottom, 0.5),
 			CFrame.new(x, (bottom + top) / 2, PORTCULLIS_Z),
 			"beam",
 			K.beam,
 			"trim"
 		)
-		Kit.block(
-			model,
-			"PortcullisSpike",
-			v(0.2, 0.7, 0.2),
-			CFrame.new(x, bottom - 0.35, PORTCULLIS_Z),
-			"iron",
-			K.iron,
-			"trim"
-		)
+		tooth(model, x)
 		x += 1.5
 	end
-	for y = bottom + 0.5, top - 0.3, 1.7 do
+	for y = bottom + 1.7, top - 0.3, 1.7 do
 		Kit.block(
 			model,
 			"PortcullisRail",
 			v(GATE_HALF * 2, 0.36, 0.34),
-			CFrame.new(0, y, PORTCULLIS_Z),
+			CFrame.new(0, y, railZ),
 			"beam",
 			K.beam,
 			"trim"
 		)
 	end
+	-- The bottom rail, bound in iron, across the bars' feet.
 	Kit.block(
 		model,
-		"PortcullisShoe",
-		v(GATE_HALF * 2, 0.3, 0.48),
-		CFrame.new(0, bottom + 0.15, PORTCULLIS_Z),
+		"PortcullisRail",
+		v(GATE_HALF * 2, 0.55, 0.42),
+		CFrame.new(0, bottom + 0.275, railZ),
+		"beam",
+		K.beam,
+		"trim"
+	)
+	Kit.block(
+		model,
+		"PortcullisBand",
+		v(GATE_HALF * 2, 0.16, 0.46),
+		CFrame.new(0, bottom + 0.08, railZ),
 		"iron",
 		K.iron,
 		"trim"
@@ -401,7 +469,7 @@ local function arms(model: Model)
 	local frame = Kit.frame(HALL, 0, 34.5)
 	local field = Build.rgb(92, 102, 124)
 	local ochre = Build.rgb(176, 148, 92)
-	Kit.onFace(model, frame, "ArmsPanel", -1.6, 1.6, -1.5, 1.5, -0.05, 0.14, "ashlar", K.light, "trim")
+	Kit.onFace(model, frame, "ArmsPanel", -1.6, 1.6, -1.5, 1.5, -0.05, 0.14, "dressed", K.light, "trim")
 	Kit.onFace(model, frame, "Arms", -0.95, 0.95, -0.3, 1.05, 0.14, 0.3, "ashlar", field, "trim")
 	Kit.block(
 		model,
@@ -462,7 +530,7 @@ local function hallParapet(model: Model)
 		HEAD + 2.5,
 		-1.15,
 		0.15,
-		"ashlar",
+		"dressed",
 		K.light,
 		"trim"
 	)
@@ -540,7 +608,7 @@ local function surround(model: Model, f: Kit.Face)
 		lintelTop,
 		-0.05,
 		0.24,
-		"ashlar",
+		"dressed",
 		K.light,
 		"trim"
 	)

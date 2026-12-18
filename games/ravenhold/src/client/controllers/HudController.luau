@@ -1,6 +1,6 @@
 --!strict
 -- The always-on HUD. Top centre: wave, phase line with countdown, the PRINCESS
--- and GATE bars, a boss bar while a boss is out, and the START WAVE NOW vote
+-- and GATE bars, a boss bar while a boss is out, and the START WAVE vote
 -- button during Prepare. Top left: gold, level with XP bar, kills. Top right:
 -- how many knights are here and how much bigger and tougher that makes the
 -- horde. Bottom centre: the player's own health (Roblox's bar is hidden).
@@ -20,14 +20,15 @@ local Ui = require(script.Parent.Parent.ui.Ui)
 local State = require(script.Parent.Parent.ui.State)
 local Input = require(script.Parent.Parent.ui.Input)
 
+local Shop = require(script.Parent.ShopController)
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local Phases = StateNames.Phases
 
-local CENTER_WIDTH = 540
-local BAR_WIDTH = 250
+local CENTER_WIDTH = 432
+local BAR_WIDTH = 204
 local PRINCESS_DANGER = 0.3
-local GATE_COLOR = Color3.fromRGB(168, 124, 78)
+local GATE_COLOR = Color3.fromRGB(168, 124, 61)
 local HEALTH_LOW = 0.3
 local GAIN_DEDUPE_SECONDS = 0.5
 
@@ -74,7 +75,7 @@ end
 
 -- A small caption above a bar: glyph plus name.
 local function caption(parent: Instance, text: string, x: number, y: number): TextLabel
-	local label = Ui.label(parent, text, 20, Fonts.heavy, Colors.parchment)
+	local label = Ui.label(parent, text, 16, Fonts.body, Colors.parchment)
 	label.Size = UDim2.fromOffset(BAR_WIDTH, 22)
 	label.Position = UDim2.fromOffset(x, y)
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -85,23 +86,23 @@ local function buildTopCentre()
 	local centre = Ui.box(root, UDim2.fromOffset(CENTER_WIDTH, 280), UDim2.new(0.5, 0, 0, 4), Vector2.new(0.5, 0))
 	centre.Name = "TopCentre"
 
-	waveLabel = Ui.label(centre, "WAVE 1 / 20", 40, Fonts.title, Colors.gold)
-	waveLabel.Size = UDim2.new(1, 0, 0, 44)
+	waveLabel = Ui.label(centre, "WAVE 1 / 20", 32, Fonts.title, Colors.gold)
+	waveLabel.Size = UDim2.new(1, 0, 0, 32)
 	waveLabel.TextStrokeTransparency = 0.25
 
-	phaseLabel = Ui.label(centre, "", 26, Fonts.heavy, Colors.parchment)
+	phaseLabel = Ui.label(centre, "", 21, Fonts.body, Colors.parchment)
 	phaseLabel.Size = UDim2.new(1, 0, 0, 30)
-	phaseLabel.Position = UDim2.fromOffset(0, 44)
+	phaseLabel.Position = UDim2.fromOffset(0, 32)
 	phaseLabel.TextStrokeTransparency = 0.3
 
 	local rightX = CENTER_WIDTH - BAR_WIDTH
-	caption(centre, "👑 PRINCESS", 0, 78)
-	caption(centre, "🛡️ GATE", rightX, 78)
+	caption(centre, "PRINCESS", 0, 61)
+	caption(centre, "GATE", rightX, 61)
 
-	princessBar = Ui.bar(centre, UDim2.fromOffset(BAR_WIDTH, 28), Colors.pink, 18)
-	princessBar.frame.Position = UDim2.fromOffset(0, 101)
-	gateBar = Ui.bar(centre, UDim2.fromOffset(BAR_WIDTH, 28), GATE_COLOR, 18)
-	gateBar.frame.Position = UDim2.fromOffset(rightX, 101)
+	princessBar = Ui.bar(centre, UDim2.fromOffset(BAR_WIDTH, 22), Colors.claret, 18)
+	princessBar.frame.Position = UDim2.fromOffset(0, 82)
+	gateBar = Ui.bar(centre, UDim2.fromOffset(BAR_WIDTH, 22), GATE_COLOR, 18)
+	gateBar.frame.Position = UDim2.fromOffset(rightX, 82)
 
 	-- A red glow over the princess bar that pulses while she is in danger.
 	princessDanger = Instance.new("Frame")
@@ -111,7 +112,7 @@ local function buildTopCentre()
 	princessDanger.BackgroundTransparency = 1
 	princessDanger.BorderSizePixel = 0
 	princessDanger.ZIndex = 2
-	Ui.corner(princessDanger, 6)
+	Ui.corner(princessDanger, 2)
 	princessDanger.Parent = princessBar.frame
 	princessDangerTween = TweenService:Create(
 		princessDanger,
@@ -119,7 +120,7 @@ local function buildTopCentre()
 		{ BackgroundTransparency = 0.35 }
 	)
 
-	bossGroup = Ui.box(centre, UDim2.fromOffset(CENTER_WIDTH, 50), UDim2.fromOffset(0, 136))
+	bossGroup = Ui.box(centre, UDim2.fromOffset(CENTER_WIDTH, 50), UDim2.fromOffset(0, 112))
 	bossGroup.Name = "Boss"
 	bossGroup.Visible = false
 	bossName = Ui.label(bossGroup, "", 22, Fonts.title, Colors.crimson)
@@ -129,7 +130,7 @@ local function buildTopCentre()
 	bossBar.frame.Position = UDim2.fromOffset(0, 26)
 
 	-- On the right under the SHOP button, out of the knight's view ahead.
-	startButton = Ui.button(root, "START WAVE NOW", 24, "gold")
+	startButton = Ui.button(root, "START WAVE", 24, "gold")
 	startButton.Name = "StartWave"
 	startButton.AnchorPoint = Vector2.new(1, 0)
 	startButton.Size = UDim2.fromOffset(300, 60)
@@ -142,28 +143,27 @@ local function buildTopLeft()
 	left.Name = "TopLeft"
 
 	goldRow = Ui.box(left, UDim2.fromOffset(250, 48), UDim2.fromOffset(0, 0))
-	local coin = Ui.coin(goldRow, 38)
-	coin.Position = UDim2.fromOffset(0, 5)
-	goldLabel = Ui.label(goldRow, "0", 42, Fonts.heavy, Colors.gold)
+	local coin = Ui.coin(goldRow, 25)
+	coin.Position = UDim2.fromOffset(0, 11)
+	goldLabel = Ui.label(goldRow, "0", 30, Fonts.heavy, Colors.gold)
 	goldLabel.Size = UDim2.new(1, -48, 1, 0)
-	goldLabel.Position = UDim2.fromOffset(48, 0)
+	goldLabel.Position = UDim2.fromOffset(34, 0)
 	goldLabel.TextXAlignment = Enum.TextXAlignment.Left
 	goldLabel.TextStrokeTransparency = 0.2
 
-	local levelRow = Ui.box(left, UDim2.fromOffset(250, 32), UDim2.fromOffset(0, 54))
-	levelBadge = Ui.label(levelRow, "Lv 1", 20, Fonts.heavy, Colors.parchment)
+	local levelRow = Ui.box(left, UDim2.fromOffset(250, 32), UDim2.fromOffset(0, 44))
+	levelBadge = Ui.label(levelRow, "Lv 1", 20, Fonts.heavy, Colors.white)
 	levelBadge.Size = UDim2.fromOffset(62, 30)
 	levelBadge.BackgroundTransparency = 0
-	levelBadge.BackgroundColor3 = Colors.white
-	Ui.gradient(levelBadge, Colors.royal, Colors.royalDark)
-	Ui.corner(levelBadge, 8)
-	Ui.stroke(levelBadge, Colors.gold, 2)
+	levelBadge.BackgroundColor3 = Colors.royal
+	Ui.corner(levelBadge, 2)
+	Ui.stroke(levelBadge, Colors.gold, 1)
 	xpBar = Ui.bar(levelRow, UDim2.fromOffset(170, 18), Colors.royal, 13)
 	xpBar.frame.Position = UDim2.fromOffset(72, 6)
 
-	killsLabel = Ui.label(left, "⚔️ 0 kills", 22, Fonts.heavy, Colors.parchment)
+	killsLabel = Ui.label(left, "0 kills", 22, Fonts.heavy, Colors.parchment)
 	killsLabel.Size = UDim2.fromOffset(250, 26)
-	killsLabel.Position = UDim2.fromOffset(0, 92)
+	killsLabel.Position = UDim2.fromOffset(0, 80)
 	killsLabel.TextXAlignment = Enum.TextXAlignment.Left
 end
 
@@ -179,10 +179,10 @@ end
 local function buildHealth()
 	local bottom = Ui.box(root, UDim2.fromOffset(400, 34), UDim2.new(0.5, 0, 1, -16), Vector2.new(0.5, 1))
 	bottom.Name = "Health"
-	local heart = Ui.label(bottom, "❤️", 26, Fonts.body, Colors.crimson)
+	local heart = Ui.label(bottom, "HP", 17, Fonts.body, Colors.parchment)
 	heart.Size = UDim2.fromOffset(34, 34)
-	healthBar = Ui.bar(bottom, UDim2.fromOffset(360, 30), Colors.green, 18)
-	healthBar.frame.Position = UDim2.fromOffset(40, 2)
+	healthBar = Ui.bar(bottom, UDim2.fromOffset(360, 22), Colors.green, 18)
+	healthBar.frame.Position = UDim2.fromOffset(40, 6)
 end
 
 -- Shows a floating "+12" that rises from the gold counter and fades. The same
@@ -243,14 +243,15 @@ local function refreshStartButton()
 	local knights = math.max(1, math.floor(stateNumber(StateNames.KNIGHTS, 1)))
 	if votedThisBreak then
 		startButton.Text = `Waiting for others…  ({votes}/{knights})`
-		startButton.TextSize = 24
+		startButton.TextSize = 18
 		Ui.styleButton(startButton, "dim")
 	else
-		startButton.Text = `START WAVE NOW  ({votes}/{knights})`
-		startButton.TextSize = 28
-		Ui.styleButton(startButton, "gold")
+		local key = if Input.kind() == "KeyboardAndMouse" then "[V]  " else ""
+		startButton.Text = `{key}START WAVE  ({votes}/{knights})`
+		startButton.TextSize = 21
+		Ui.styleButton(startButton, "wood")
 	end
-	startButton.Size = UDim2.fromOffset(340, Ui.touchHeight(uiScale, 64))
+	startButton.Size = UDim2.fromOffset(240, Ui.touchHeight(uiScale, 44))
 end
 
 local function refreshWave()
@@ -301,7 +302,7 @@ local function refreshHorde()
 	local size = stateNumber(StateNames.HORDE_SIZE, 1)
 	local toughness = stateNumber(StateNames.HORDE_TOUGHNESS, 1)
 	local who = if knights == 1 then "1 knight" else `{knights} knights`
-	hordeLabel.Text = `🛡️ {who}\nHorde {Format.multiplier(size, 1)} · Tougher {Format.multiplier(toughness, 2)}`
+	hordeLabel.Text = `{who}\nHorde {Format.multiplier(size, 1)} · Tougher {Format.multiplier(toughness, 2)}`
 end
 
 local function refreshPlayer()
@@ -322,7 +323,7 @@ local function refreshPlayer()
 	xpBar.set(State.number(player, StateNames.XP, 0), State.number(player, StateNames.XP_TO_NEXT, 1))
 
 	local kills = math.floor(State.number(player, StateNames.KILLS, 0))
-	killsLabel.Text = if kills == 1 then "⚔️ 1 kill" else `⚔️ {Format.thousands(kills)} kills`
+	killsLabel.Text = if kills == 1 then "1 kill" else `{Format.thousands(kills)} kills`
 end
 
 -- Follows the current character's Humanoid; the previous one's connections are
@@ -368,14 +369,21 @@ function HudController.Start()
 
 	Input.onChanged(refreshStartButton)
 	uiScale:GetPropertyChangedSignal("Scale"):Connect(refreshStartButton)
-	startButton.Activated:Connect(function()
-		if votedThisBreak then
+	local function vote()
+		if votedThisBreak or not startButton.Visible then
 			return
 		end
 		votedThisBreak = true
 		Remotes.VoteSkip:FireServer()
 		Ui.pulse(startButton, 0.1)
 		refreshStartButton()
+	end
+	startButton.Activated:Connect(vote)
+	local input = game:GetService("UserInputService")
+	input.InputBegan:Connect(function(key, processed)
+		if not processed and key.KeyCode == Enum.KeyCode.V and not Shop.isOpen() then
+			vote()
+		end
 	end)
 
 	-- Player state

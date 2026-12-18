@@ -21,10 +21,18 @@ export type Surface = { material: Enum.Material, variant: string }
 
 local M = Enum.Material
 
+-- The saved eight-stud swatch made individual stones nearly head-high.
+-- Set the scale before constructing the map, without editing the place.
+local masonry = game:GetService("MaterialService"):FindFirstChild("RH_RubbleStone", true)
+if masonry and masonry:IsA("MaterialVariant") then
+	masonry.StudsPerTile = 4.5
+end
+
 local Surfaces = {}
 
 Surfaces.list = {
 	-- Castle masonry
+	dressed = { material = M.Sandstone, variant = "" }, -- cut blocks around openings
 	ashlar = { material = M.Cobblestone, variant = "RH_RubbleStone" }, -- coursed wall masonry
 	rubble = { material = M.Cobblestone, variant = "" }, -- rough footings, bridge piers, small stone
 	flagstone = { material = M.Slate, variant = "" }, -- walkways, keep floor, steps, copings

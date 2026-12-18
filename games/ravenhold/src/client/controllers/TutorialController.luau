@@ -1,6 +1,6 @@
 --!strict
 -- A guided first game, client-only and remembered for the session. One
--- objective at a time shows on a parchment card at the left; a gold beam from
+-- objective at a time shows on a dark card at the left; a gold beam from
 -- the knight to a bobbing marker points at where to go. Steps: go out the
 -- sally port, swing at invaders in wave 1, build on a wall pad, hire a
 -- soldier. Between going out and the wave, the card says to wait at the bridge. Contextual tips (new weapon, damaged gate, ladders, princess in
@@ -32,7 +32,7 @@ local Phases = StateNames.Phases
 local CHECK_SECONDS = 1.6 -- how long the check mark shows before the next step
 local TIP_SECONDS = 8
 local TICK_SECONDS = 0.25
-local CARD_WIDTH = 380
+local CARD_WIDTH = 325
 local CARD_X = 16
 local MARKER_HEIGHT = 6
 -- Where a new knight waits for wave 1: the castle end of the bridge.
@@ -316,7 +316,10 @@ local function tick()
 			body = "The invaders cross the bridge when the wave starts. Stand on this side and get ready!",
 			target = BRIDGE_END,
 		}
-		stepObjective = wait
+		-- A respawn or an early spawn outside the walls can advance the
+		-- lesson before the player is actually out. Never point through the gate.
+		local root = rootPart()
+		stepObjective = if root and root.Position.Z >= MapLayout.WALL.minZ then objectiveFor("sally") else wait
 	end
 
 	-- Tips take the card for a few seconds, then the step comes back.
@@ -357,12 +360,12 @@ local function buildCard(root: Frame)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.Position = UDim2.new(0, -CARD_WIDTH - 40, 0.3, 0)
 	card.BackgroundColor3 = Colors.white
-	card.BackgroundTransparency = 0.04
+	card.BackgroundTransparency = 0.19
 	card.BorderSizePixel = 0
 	card.Visible = false
-	Ui.gradient(card, Colors.parchment, Colors.parchmentDark)
-	Ui.corner(card, 10)
-	Ui.stroke(card, Colors.goldDark, 3)
+	Ui.gradient(card, Colors.wood, Colors.woodEdge)
+	Ui.corner(card, 3)
+	Ui.stroke(card, Colors.goldDark, 1)
 	card.Parent = root
 
 	-- The text stacks in an inner frame so the check mark can sit outside the
@@ -378,19 +381,19 @@ local function buildCard(root: Frame)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	content.Parent = card
 
-	local heading = Ui.label(content, "OBJECTIVE", 16, Fonts.heavy, Colors.goldDark)
+	local heading = Ui.label(content, "OBJECTIVE", 16, Fonts.heavy, Colors.gold)
 	heading.LayoutOrder = 1
 	heading.TextStrokeTransparency = 1
 	heading.TextXAlignment = Enum.TextXAlignment.Left
 
-	titleLabel = Ui.label(content, "", 30, Fonts.title, Colors.ink)
+	titleLabel = Ui.label(content, "", 26, Fonts.title, Colors.goldLight)
 	titleLabel.LayoutOrder = 2
 	titleLabel.Size = UDim2.new(1, -30, 0, 0)
 	titleLabel.AutomaticSize = Enum.AutomaticSize.Y
 	titleLabel.TextStrokeTransparency = 1
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
-	bodyLabel = Ui.label(content, "", 22, Fonts.body, Colors.ink)
+	bodyLabel = Ui.label(content, "", 19, Fonts.body, Colors.parchment)
 	bodyLabel.LayoutOrder = 3
 	bodyLabel.Size = UDim2.fromScale(1, 0)
 	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
@@ -403,7 +406,7 @@ local function buildCard(root: Frame)
 	skipButton.Text = "Skip tutorial"
 	skipButton.TextSize = 16
 	skipButton.FontFace = Fonts.body
-	skipButton.TextColor3 = Colors.goldDark
+	skipButton.TextColor3 = Colors.gold
 	skipButton.TextXAlignment = Enum.TextXAlignment.Right
 	skipButton.Size = UDim2.new(1, 0, 0, 24)
 	skipButton.Parent = content
@@ -439,12 +442,12 @@ local function buildPointer()
 	beam = Instance.new("Beam")
 	beam.Attachment1 = targetAttachment
 	beam.Color = ColorSequence.new(Colors.goldLight, Colors.gold)
-	beam.Transparency = NumberSequence.new(0.6, 0.15)
-	beam.LightEmission = 1
+	beam.Transparency = NumberSequence.new(0.7, 0.28)
+	beam.LightEmission = 0.5
 	beam.LightInfluence = 0
 	beam.FaceCamera = true
-	beam.Width0 = 0.5
-	beam.Width1 = 1.4
+	beam.Width0 = 0.12
+	beam.Width1 = 0.38
 	beam.Enabled = false
 	beam.Parent = targetPart
 
@@ -490,6 +493,9 @@ end
 function TutorialController.Start()
 	skipButton.Activated:Connect(finishSteps)
 	local function sizeSkip()
+		skipButton.Text = if Input.kind() == "KeyboardAndMouse"
+			then "Hold Alt for cursor  ·  Skip tutorial"
+			else "Skip tutorial"
 		skipButton.Size = UDim2.new(1, 0, 0, Ui.touchHeight(uiScale, 24))
 	end
 	Input.onChanged(sizeSkip)

@@ -24,8 +24,13 @@ type: decision
 - **Misses**: archers and ballistas roll `Combat.hitChance` (accuracy, halving
   at full reach). The knight's aimed shots never roll; they hit whatever their
   line meets first.
-- **Mouse aim** turns the knight on the client (AutoRotate off) toward the
-  cursor; the server takes the aim point from `Remotes.Shoot` as a direction
+- **Mouse aim** turns the knight on the client (AutoRotate off) with the camera
+  heading. The aim ray runs through the viewport centre after camera shake.
+  The shoulder camera casts a sphere in the Debris group to ignore crowds and
+  the invisible sally-port barrier. Aim still tests invaders separately.
+  Left Alt frees the cursor for HUD actions, and V votes during Prepare.
+  Studio MCP moveTo reported zero relative delta under LockCenter, so test
+  physical mouse movement by hand. The server takes the aim point from `Remotes.Shoot` as a direction
   only (any finite point; reach caps the shot) and uses the replicated facing
   for melee arcs. A client can therefore choose where to shoot, never from
   where, how far or how often.

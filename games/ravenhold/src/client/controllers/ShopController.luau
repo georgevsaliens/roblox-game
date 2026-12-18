@@ -1,5 +1,5 @@
 --!strict
--- The one SHOP: a big gold button on the right edge (or the B key / gamepad Y)
+-- The one SHOP: a shortcut on the right edge (or the B key / gamepad Y)
 -- opens a centred panel with WEAPONS, ARMOUR and SOLDIERS tabs. Each card
 -- shows the item and a price button that reads OWNED, "Unlocks at wave N",
 -- BUY with the price, or how much more gold is needed. Buying asks the
@@ -405,24 +405,25 @@ function ShopController.onOpened(callback: () -> ()): () -> ()
 end
 
 local function buildButton(root: Frame)
-	shopButton = Ui.button(root, "SHOP", 32, "gold")
+	shopButton = Ui.button(root, "SHOP", 23, "wood")
 	shopButton.Name = "ShopButton"
 	shopButton.AnchorPoint = Vector2.new(1, 0.5)
 	-- Above the middle, clear of the touch jump button in the bottom-right.
 	shopButton.Position = UDim2.new(1, -14, 0.45, 0)
-	shopButton.Size = UDim2.fromOffset(118, 100)
+	shopButton.Size = UDim2.fromOffset(100, 74)
 	shopButton.FontFace = Fonts.title
 	shopButton.ZIndex = 2
 
 	shopKeyLabel = Ui.label(shopButton, "B", 16, Fonts.heavy, Colors.ink)
 	shopKeyLabel.AnchorPoint = Vector2.new(0.5, 1)
 	shopKeyLabel.Size = UDim2.fromOffset(28, 22)
-	shopKeyLabel.Position = UDim2.new(0.5, 0, 1, -6)
+	shopKeyLabel.Position = UDim2.new(0.5, 0, 1, -3)
 	shopKeyLabel.TextStrokeTransparency = 1
 	shopKeyLabel.BackgroundTransparency = 0.3
 	shopKeyLabel.BackgroundColor3 = Colors.parchment
-	Ui.corner(shopKeyLabel, 6)
-	shopButton.TextYAlignment = Enum.TextYAlignment.Center
+	Ui.corner(shopKeyLabel, 2)
+	shopButton.TextYAlignment = Enum.TextYAlignment.Top
+	Ui.padding(shopButton, 4, 6)
 
 	-- The tutorial glow: a gold ring around the button that breathes.
 	glow = Instance.new("Frame")

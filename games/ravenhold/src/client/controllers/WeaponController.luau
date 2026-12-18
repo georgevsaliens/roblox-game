@@ -3,11 +3,11 @@
 -- this plays a slash (every third swing a lunge) on their character with a
 -- whoosh. Animations on your own character replicate, so everyone sees the
 -- swing. The server decides what the swing hits, on the same Tool.Activated,
--- from the way the knight faces: with the mouse that is the cursor
+-- from the way the knight faces: with the mouse that is the camera yaw
 -- (AimController); on touch and gamepad this turns the knight to the nearest
 -- invader in reach so a swing goes where a young player means it to.
 -- A bow or crossbow asks the server to shoot (Remotes.Shoot) at the point
--- under the mouse, or with no point on touch and gamepad, where the server
+-- under the reticle, or with no point on touch and gamepad, where the server
 -- aims for the player; the server sends the arrow to everyone.
 
 local Players = game:GetService("Players")

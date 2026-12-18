@@ -6,6 +6,16 @@ local function near(a: number, b: number): boolean
 end
 
 return {
+	["mouse right turns east, up raises the view and pitch stops short of vertical"] = function()
+		local yaw, pitch = Aim.orbit(0, 0, 360, -40)
+		assert(near(yaw, -math.pi / 2) and pitch > 0)
+		local _, high = Aim.orbit(yaw, pitch, 0, -10000)
+		local _, low = Aim.orbit(yaw, pitch, 0, 10000)
+		assert(high < math.pi / 2 and high > pitch and low > -math.pi / 2 and low < 0)
+		local x, y = Aim.orbit(yaw, pitch, -360, 40)
+		assert(near(x, 0) and near(y, 0))
+	end,
+
 	["yaw points the look vector at the target"] = function()
 		for _, offset in { { 0, -1 }, { 1, 0 }, { -3, 4 }, { 0, 5 } } do
 			local yaw = Aim.yawToward(offset[1], offset[2])

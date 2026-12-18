@@ -155,6 +155,10 @@ local function show(won: boolean, wave: number, players: { Row })
 	end)
 end
 
+function SummaryController.isOpen(): boolean
+	return gui.Enabled
+end
+
 function SummaryController.Init()
 	local screenGui, root = Ui.screen("Summary", 30, true)
 	gui = screenGui

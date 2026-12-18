@@ -15,7 +15,10 @@ content live only in the saved place, because they are uploaded assets:
   RH_Flagstone, RH_OakBeam, RH_SlateRoof, RH_Dirt, and RH_Thatch is on notice):
   side by side in Play they read as cartoon textures, and Roblox's own
   Cobblestone, Slate, Wood, RoofShingles and Ground looked real. Wall stone uses
-  RH_RubbleStone. The unused variants stay in the place, harmless.
+  RH_RubbleStone. At runtime Surfaces changes its tile from 8 to 4.5 studs
+  so the stones are in scale beside a knight. Keep upright cylinder textures
+  off the gatehouse front because they turn the courses vertical. Flat facing
+  panels carry the courses horizontally. The unused variants stay in the place, harmless.
   Steel is the exception: `steel` in Surfaces uses Roblox's own Metal with no
   variant, because every generated `RH_Steel` alternate rendered near-black on
   armour and blades, at any part colour and with or without its metalness map.

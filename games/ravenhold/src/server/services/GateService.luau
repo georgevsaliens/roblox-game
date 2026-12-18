@@ -232,7 +232,7 @@ local function buildDoors()
 		-- The courtyard face: three ledges with braces rising from the hinge
 		-- side, and the heavy iron ring.
 		local ledgeYs = LEDGE_YS
-		local ledgeColor = Color3.new(OAK.R * 0.85, OAK.G * 0.85, OAK.B * 0.85)
+		local ledgeColor = Color3.fromRGB(92, 74, 56)
 		for _, y in ledgeYs do
 			makePart(
 				doors,
@@ -242,6 +242,17 @@ local function buildDoors()
 				"beam",
 				true
 			)
+			for _, x in { 0.9, leafWidth - 0.9 } do
+				local bolt = makePart(
+					doors,
+					Vector3.new(0.34, 0.34, 0.18),
+					CFrame.new(side * x, y, back + 0.31),
+					IRON,
+					"iron",
+					true
+				)
+				bolt.Shape = Enum.PartType.Ball
+			end
 		end
 		for l = 1, #ledgeYs - 1 do
 			local from = Vector3.new(side * (leafWidth - 0.9), ledgeYs[l] + 0.5, back + 0.13)

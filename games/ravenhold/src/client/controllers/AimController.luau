@@ -1,31 +1,39 @@
 --!strict
--- Mouse aiming. On keyboard and mouse the knight always turns (yaw only) to
--- face the point under the cursor, and swings and arrows go there. The cursor
--- stays free and the default camera still orbits and zooms; WASD stays
--- camera-relative, so the knight strafes and backpedals while facing the
--- cursor. On touch and gamepad this is off and the knight turns the way it
--- walks, as before (Humanoid.AutoRotate). Switches live with PreferredInput.
-
+-- Desktop shoulder camera. Touch and gamepad keep Roblox's camera.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(ReplicatedStorage:WaitForChild("Shared").logic.Aim)
-local Input = require(script.Parent.Parent.ui.Input)
+local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
+local Shop = require(script.Parent.ShopController)
+local Summary = require(script.Parent.SummaryController)
+local Ui = require(script.Parent.Parent.ui.Ui)
 
 local RAY_LENGTH = 1000
 local TURN_RATE = 20 -- per second; closes 95% of a turn in about 0.15 s
-local DEAD_ZONE = 2 -- studs; a cursor this near the knight does not turn it
+local DEAD_ZONE = 2 -- studs; targets closer than this use automatic bow aim
 -- A point on the ground is raised to chest height, so an arrow aimed at the
--- ground flies level over it instead of diving into the dirt at the cursor.
+-- ground flies level over it instead of diving into the dirt at the reticle.
 local GROUND_RAISE = 2.5
 
 local AimController = {}
 
 local player = Players.LocalPlayer
 local active = false
+local focused = true
+local reticle: Frame
+local yaw, pitch = 0, math.rad(-12)
+local zoom = 10
+local owner: Humanoid? = nil
 local point: Vector3? = nil
+
+-- Camera clearance ignores the invisible sally-port barrier and bodies.
+local cameraParams = RaycastParams.new()
+cameraParams.RespectCanCollide = true
+cameraParams.CollisionGroup = CollisionGroups.DEBRIS
 
 -- Solid world and other fighters: skips the knight's own body and the
 -- pass-through scenery (clutter, hoardings, ground detail).
@@ -33,7 +41,7 @@ local worldParams = RaycastParams.new()
 worldParams.FilterType = Enum.RaycastFilterType.Exclude
 worldParams.RespectCanCollide = true
 
--- Invaders, whatever their parts' CanCollide, so the cursor over one aims at it.
+-- Invaders, whatever their parts' CanCollide, so the reticle over one aims at it.
 local invaderParams = RaycastParams.new()
 invaderParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -50,16 +58,14 @@ local function parts(): (Model?, Humanoid?, BasePart?)
 	return character, humanoid, root
 end
 
--- The world point under the mouse.
+-- The world point under the centre reticle.
 local function mousePoint(character: Model, humanoid: Humanoid, root: BasePart): Vector3?
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return nil
 	end
-	-- GetMouseLocation is measured from the top of the window, as
-	-- ViewportPointToRay expects (neither subtracts the top bar).
-	local mouse = UserInputService:GetMouseLocation()
-	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+	local centre = camera.ViewportSize / 2
+	local ray = camera:ViewportPointToRay(centre.X, centre.Y)
 	local direction = ray.Direction * RAY_LENGTH
 
 	worldParams.FilterDescendantsInstances = { character }
@@ -87,7 +93,7 @@ local function mousePoint(character: Model, humanoid: Humanoid, root: BasePart):
 	if x and z then
 		return Vector3.new(x, feet + GROUND_RAISE, z)
 	end
-	-- Aimed at the horizon: far away the way the mouse points.
+	-- Aimed at the horizon: far away the way the camera points.
 	local flat = Vector3.new(d.X, 0, d.Z)
 	if flat.Magnitude < 1e-3 then
 		return nil
@@ -103,47 +109,79 @@ local function canTurn(humanoid: Humanoid): boolean
 	return state ~= Enum.HumanoidStateType.Climbing and state ~= Enum.HumanoidStateType.Dead
 end
 
--- Turns the knight toward `target`: smoothly over `dt`, or all the way if nil.
-local function face(root: BasePart, target: Vector3, dt: number?)
-	local offset = target - root.Position
-	if Vector3.new(offset.X, 0, offset.Z).Magnitude < DEAD_ZONE then
-		return
-	end
+-- Turns the knight toward the view: smoothly over `dt`, or all the way if nil.
+local function face(root: BasePart, wanted: number, dt: number?)
 	local look = root.CFrame.LookVector
 	local current = Aim.yawToward(look.X, look.Z)
-	local wanted = Aim.yawToward(offset.X, offset.Z)
-	local yaw = if dt then Aim.turn(current, wanted, dt, TURN_RATE) else wanted
-	root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+	local facing = if dt then Aim.turn(current, wanted, dt, TURN_RATE) else wanted
+	root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, facing, 0)
+end
+
+local function updateCamera()
+	local camera = workspace.CurrentCamera
+	local character, humanoid, root = parts()
+	local desktop = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	if not desktop or not camera or not character or not humanoid or not root or humanoid.Health <= 0 then
+		if owner then
+			owner.AutoRotate = true
+			owner = nil
+			if camera then
+				camera.CameraType = Enum.CameraType.Custom
+			end
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		end
+		active = false
+		reticle.Visible = false
+		return
+	end
+
+	if owner ~= humanoid then
+		owner = humanoid
+		local look = root.CFrame.LookVector
+		yaw = Aim.yawToward(look.X, look.Z)
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	local capture = focused
+		and not GuiService.MenuIsOpen
+		and not UserInputService:GetFocusedTextBox()
+		and not UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
+		and not Shop.isOpen()
+		and not Summary.isOpen()
+	UserInputService.MouseBehavior = if capture then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = not capture
+	reticle.Visible = capture
+	humanoid.AutoRotate = not capture
+	if capture and active then
+		local delta = UserInputService:GetMouseDelta()
+		yaw, pitch = Aim.orbit(yaw, pitch, delta.X, delta.Y)
+	end
+	active = capture
+
+	-- Cast the entire shoulder offset from the body, including the lateral
+	-- component, so backing into a wall never puts the camera beyond it.
+	local pivot = root.Position + Vector3.new(0, 2.1, 0)
+	local rotation = CFrame.fromOrientation(pitch, yaw, 0)
+	local offset = rotation:VectorToWorldSpace(Vector3.new(2.25, 0.75, zoom))
+	local hit = workspace:Spherecast(pivot, 0.45, offset, cameraParams)
+	local position = pivot + (if hit then offset.Unit * math.max(0, hit.Distance - 0.05) else offset)
+	camera.CFrame = CFrame.new(position) * rotation
+	camera.Focus = CFrame.new(pivot)
 end
 
 local function step(dt: number)
+	point = nil
 	if not active then
 		return
 	end
 	local character, humanoid, root = parts()
 	if not character or not humanoid or not root then
-		point = nil
 		return
 	end
-	-- A new character (respawn) starts with AutoRotate on.
-	if humanoid.AutoRotate then
-		humanoid.AutoRotate = false
-	end
 	point = mousePoint(character, humanoid, root)
-	if point and canTurn(humanoid) then
-		face(root, point, dt)
-	end
-end
-
-local function refresh()
-	local wasActive = active
-	active = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-	if wasActive and not active then
-		point = nil
-		local _, humanoid = parts()
-		if humanoid then
-			humanoid.AutoRotate = true
-		end
+	if canTurn(humanoid) then
+		-- Aim straight along the view even when looking down at our feet.
+		face(root, yaw, dt)
 	end
 end
 
@@ -152,8 +190,8 @@ function AimController.active(): boolean
 	return active
 end
 
--- The world point under the mouse this frame, or nil when not aiming with it
--- or the cursor is over the knight (then a shot aims itself).
+-- The world point under the reticle this frame, or nil when not aiming with it
+-- or the reticle is over the knight (then a shot aims itself).
 function AimController.point(): Vector3?
 	local _, _, root = parts()
 	local current = point
@@ -167,19 +205,38 @@ function AimController.point(): Vector3?
 	return current
 end
 
--- Turns the knight all the way to the cursor now, for a swing or shot.
+-- Turns the knight all the way to the camera yaw now, for a swing or shot.
 function AimController.faceNow()
 	local _, humanoid, root = parts()
-	if active and point and humanoid and root and canTurn(humanoid) then
-		face(root, point, nil)
+	if active and humanoid and root and canTurn(humanoid) then
+		face(root, yaw, nil)
 	end
 end
 
-function AimController.Init() end
+function AimController.Init()
+	local gui = Ui.screen("Reticle", 1, true)
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	reticle = Ui.box(gui, UDim2.fromOffset(5, 5), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	reticle.BackgroundTransparency = 0
+	reticle.BackgroundColor3 = Color3.fromRGB(255, 245, 217)
+	reticle.Visible = false
+	Ui.round(reticle)
+	Ui.stroke(reticle, Color3.new(0, 0, 0), 1.5, 0.2)
+end
 
 function AimController.Start()
-	refresh()
-	Input.onChanged(refresh)
+	UserInputService.WindowFocusReleased:Connect(function()
+		focused = false
+	end)
+	UserInputService.WindowFocused:Connect(function()
+		focused = true
+	end)
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if active and not processed and input.UserInputType == Enum.UserInputType.MouseWheel then
+			zoom = math.clamp(zoom - input.Position.Z * 1.5, 5, 18)
+		end
+	end)
+	RunService:BindToRenderStep("RavenholdCamera", Enum.RenderPriority.Camera.Value, updateCamera)
 	-- After the camera moves, so the ray matches what is on screen.
 	RunService:BindToRenderStep("RavenholdAim", Enum.RenderPriority.Camera.Value + 2, step)
 end

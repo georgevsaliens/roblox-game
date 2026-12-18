@@ -10,18 +10,18 @@ Theme.Colors = {
 	woodEdge = Color3.fromRGB(16, 11, 8),
 	iron = Color3.fromRGB(70, 70, 78),
 	ironDark = Color3.fromRGB(34, 34, 40),
-	gold = Color3.fromRGB(238, 190, 76),
-	goldLight = Color3.fromRGB(255, 226, 140),
+	gold = Color3.fromRGB(218, 187, 128),
+	goldLight = Color3.fromRGB(237, 216, 170),
 	goldDark = Color3.fromRGB(150, 104, 28),
 	parchment = Color3.fromRGB(244, 230, 196),
 	parchmentDark = Color3.fromRGB(214, 192, 146),
 	ink = Color3.fromRGB(52, 34, 18),
 	crimson = Color3.fromRGB(200, 38, 46),
 	crimsonDark = Color3.fromRGB(110, 16, 22),
-	royal = Color3.fromRGB(52, 88, 186),
+	royal = Color3.fromRGB(58, 78, 96),
 	royalDark = Color3.fromRGB(24, 40, 96),
-	pink = Color3.fromRGB(236, 120, 172),
-	green = Color3.fromRGB(96, 186, 88),
+	claret = Color3.fromRGB(145, 57, 54),
+	green = Color3.fromRGB(68, 115, 94),
 	muted = Color3.fromRGB(150, 138, 118),
 	white = Color3.fromRGB(255, 255, 255),
 	black = Color3.fromRGB(0, 0, 0),
@@ -29,9 +29,9 @@ Theme.Colors = {
 
 Theme.Fonts = {
 	-- Medieval display face for titles and banners.
-	title = Font.fromEnum(Enum.Font.Fondamento),
+	title = Font.fromEnum(Enum.Font.Garamond),
 	-- Heavy, very readable faces for numbers and instructions.
-	heavy = Font.fromEnum(Enum.Font.BuilderSansExtraBold),
+	heavy = Font.fromEnum(Enum.Font.BuilderSansBold),
 	body = Font.fromEnum(Enum.Font.BuilderSansBold),
 }
 

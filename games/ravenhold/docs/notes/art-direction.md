@@ -66,7 +66,9 @@ Seen in the round-2 screenshots:
   come from `Gear.SKINS` and `Gear.HAIRS`, picked per NPC by `Rigs.make`. No
   other part may use `SKINS[1]` or `HAIRS[1]`: `Rigs.make` swaps by exact colour.
 - **Colour.** Keep the range muted and narrow.
-  - Stone uses at most three tones within ±6% of its base.
+  - Match stone tones by rendered value. Rubble stays within ±6% of its base.
+    Cut sandstone renders much brighter and needs a tint near (89, 85, 79).
+    Keep wall repairs in the same rubble material or they show up as white rectangles.
   - Roofs are dark grey slate, about rgb(84, 86, 90), or weathered lead.
   - Timber is weathered grey-brown, about rgb(80, 64, 50), never orange.
   - Plaster is warm off-white, about rgb(196, 188, 170); Roblox's Plaster
@@ -90,7 +92,7 @@ Seen in the round-2 screenshots:
 
 ## Checking a look
 
-World builders cannot see Studio. After merging, one Studio QA agent takes
+After merging, one Studio QA agent takes
 screenshots from these fixed views, so rounds can be compared. Positions are
 camera, then look-at:
 
