@@ -1,0 +1,359 @@
+--!strict
+-- Shape helpers shared by Props, Keep and Courtyard: parts in a Surface,
+-- beams between two points, sloped slabs, triangles, voussoir arches, octagonal
+-- spires, saved models placed with a little random turn and size, and the pass
+-- that makes a prop non-colliding. Also the tints the surfaces are painted with:
+-- light and neutral, because the textures carry the colour and the detail.
+
+local Assets = require(script.Parent.Assets)
+local Build = require(script.Parent.Build)
+local Surfaces = require(script.Parent.Surfaces)
+
+local Kit = {}
+
+local rgb = Build.rgb
+
+-- Tints for each surface. A MaterialVariant's texture is multiplied by the
+-- part's colour, so these stay pale; `Build.vary` nudges each part.
+Kit.tint = {
+	ashlar = rgb(198, 192, 180),
+	ashlarDamp = rgb(150, 145, 134),
+	rubble = rgb(156, 150, 140),
+	flagstone = rgb(168, 162, 152),
+	cobbles = rgb(158, 150, 138),
+	planks = rgb(172, 146, 116),
+	beam = rgb(126, 102, 80),
+	darkBeam = rgb(92, 74, 58),
+	slate = rgb(118, 118, 124),
+	thatch = rgb(196, 172, 124),
+	plaster = rgb(218, 208, 186),
+	iron = rgb(96, 94, 94),
+	steel = rgb(176, 178, 182),
+	mail = rgb(150, 150, 152),
+	leather = rgb(116, 84, 60),
+	linen = rgb(200, 188, 164),
+	burlap = rgb(160, 136, 100),
+	canvas = rgb(140, 128, 106),
+	dirt = rgb(132, 114, 92),
+	rock = rgb(142, 138, 130),
+	bark = rgb(116, 96, 78),
+	rope = rgb(156, 134, 98),
+	moss = rgb(70, 84, 46),
+	soot = rgb(36, 32, 30),
+	gilt = rgb(178, 142, 72),
+	water = rgb(44, 58, 60),
+}
+
+-- Muted dyed cloth for awnings, shutters and stalls.
+Kit.dyes = {
+	rgb(126, 58, 48), -- madder red
+	rgb(172, 140, 80), -- weld yellow
+	rgb(64, 80, 108), -- woad blue
+	rgb(92, 104, 70), -- green
+	rgb(200, 188, 162), -- undyed linen
+}
+
+-- Heraldry: Ravenhold's woad blue and ochre gold; the Black Banner's black and
+-- blood red. Dyed, not painted, so neither is saturated.
+Kit.heraldry = {
+	ravenhold = { main = rgb(40, 54, 94), accent = rgb(176, 140, 66) },
+	invader = { main = rgb(30, 28, 28), accent = rgb(106, 24, 22) },
+} :: { [string]: { main: Color3, accent: Color3 } }
+
+Kit.glowColor = rgb(176, 108, 52) -- a lit window or lantern pane: dim amber
+Kit.emberColor = rgb(214, 92, 34)
+
+function Kit.v(x: number, y: number, z: number): Vector3
+	return Vector3.new(x, y, z)
+end
+
+local function spec(
+	cf: CFrame,
+	size: Vector3,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Build.Spec
+	local s = Surfaces.get(surface)
+	return {
+		name = name,
+		size = size,
+		cframe = cf,
+		color = color,
+		material = s.material,
+		variant = s.variant,
+		decor = decor,
+	}
+end
+
+-- A block in a surface. `decor` parts cast no shadow and skip touch and queries.
+function Kit.block(
+	parent: Instance,
+	cf: CFrame,
+	size: Vector3,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
+	return Build.part(parent, spec(cf, size, color, surface, name, decor))
+end
+
+-- A wedge in a surface: tall at its back (+Z), sloping down to its front (-Z).
+function Kit.wedge(
+	parent: Instance,
+	cf: CFrame,
+	size: Vector3,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): WedgePart
+	return Build.wedge(parent, spec(cf, size, color, surface, name, decor))
+end
+
+-- A cylinder in a surface; its axis is the frame's X.
+function Kit.cylinder(
+	parent: Instance,
+	cf: CFrame,
+	size: Vector3,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
+	return Build.cylinder(parent, spec(cf, size, color, surface, name, decor))
+end
+
+-- An upright cylinder centred on cf.
+function Kit.drum(
+	parent: Instance,
+	cf: CFrame,
+	height: number,
+	radius: number,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
+	return Kit.cylinder(
+		parent,
+		cf * CFrame.Angles(0, 0, math.pi / 2),
+		Vector3.new(height, radius * 2, radius * 2),
+		color,
+		surface,
+		name,
+		decor
+	)
+end
+
+function Kit.ball(
+	parent: Instance,
+	cf: CFrame,
+	diameter: number,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
+	return Build.ball(parent, spec(cf, Vector3.one * diameter, color, surface, name, decor))
+end
+
+-- A glowing part (coals, a lit pane, a flame): Neon, decor, no surface.
+function Kit.glow(parent: Instance, cf: CFrame, size: Vector3, color: Color3, name: string?): Part
+	return Build.part(parent, {
+		name = name or "Glow",
+		size = size,
+		cframe = cf,
+		color = color,
+		material = Enum.Material.Neon,
+		decor = true,
+	})
+end
+
+-- A beam from a to b (world points), square or round. Decor unless `solid`.
+function Kit.rod(
+	parent: Instance,
+	a: Vector3,
+	b: Vector3,
+	thickness: number,
+	color: Color3,
+	surface: string,
+	round: boolean?,
+	solid: boolean?
+): BasePart
+	local length = (b - a).Magnitude
+	local up = if math.abs((b - a).Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	local look = CFrame.lookAt((a + b) / 2, b, up)
+	if round then
+		-- A cylinder runs along X; turn the look frame's -Z onto X.
+		return Kit.cylinder(
+			parent,
+			look * CFrame.Angles(0, math.pi / 2, 0),
+			Vector3.new(length, thickness, thickness),
+			color,
+			surface,
+			"Rod",
+			not solid
+		)
+	end
+	return Kit.block(parent, look, Vector3.new(thickness, thickness, length), color, surface, "Beam", not solid)
+end
+
+-- A beam between two points given in cf's local space.
+function Kit.stick(
+	parent: Instance,
+	cf: CFrame,
+	a: Vector3,
+	b: Vector3,
+	thickness: number,
+	color: Color3,
+	surface: string,
+	round: boolean?,
+	solid: boolean?
+): BasePart
+	return Kit.rod(parent, cf:PointToWorldSpace(a), cf:PointToWorldSpace(b), thickness, color, surface, round, solid)
+end
+
+-- A flat slab whose centre line runs from a to b (a roof slope, a ramp),
+-- `width` wide along `across` (a unit vector at right angles to a-b).
+function Kit.slab(
+	parent: Instance,
+	a: Vector3,
+	b: Vector3,
+	across: Vector3,
+	width: number,
+	thickness: number,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
+	local along = (b - a).Unit
+	local x = across.Unit
+	local y = along:Cross(x).Unit
+	local cf = CFrame.fromMatrix((a + b) / 2, x, y, along)
+	return Kit.block(parent, cf, Vector3.new(width, thickness, (b - a).Magnitude), color, surface, name, decor)
+end
+
+-- A triangle from two wedges. `base` is the centre of its bottom edge: X runs
+-- along the bottom, Y up to the apex, Z through it (thickness centred on it).
+function Kit.triangle(
+	parent: Instance,
+	base: CFrame,
+	width: number,
+	height: number,
+	thickness: number,
+	color: Color3,
+	surface: string,
+	decor: boolean?
+): { WedgePart }
+	local parts = {}
+	for _, side in { -1, 1 } do
+		local part = Kit.wedge(
+			parent,
+			base * CFrame.new(side * width / 4, height / 2, 0) * CFrame.Angles(0, -side * math.pi / 2, 0),
+			Vector3.new(thickness, height, width / 2),
+			color,
+			surface,
+			"Gable",
+			decor
+		)
+		table.insert(parts, part)
+	end
+	return parts
+end
+
+-- Turns a part into plain glass or a dim glow (dropping its surface).
+function Kit.pane(part: BasePart, lit: boolean)
+	part.MaterialVariant = ""
+	part.Material = if lit then Enum.Material.Neon else Enum.Material.Glass
+	part.Color = if lit then Kit.glowColor else Build.rgb(30, 28, 27)
+	part.Reflectance = if lit then 0 else 0.08
+	part.CastShadow = false
+end
+
+-- A round arch of voussoirs. `centre` is the arch circle's centre: X right,
+-- Y up, Z through the wall. Angles in degrees, 0 at the right springing.
+function Kit.arch(
+	parent: Instance,
+	centre: CFrame,
+	innerRadius: number,
+	ringWidth: number,
+	depth: number,
+	fromDegrees: number,
+	toDegrees: number,
+	stones: number,
+	color: Color3,
+	surface: string
+)
+	local step = math.rad(toDegrees - fromDegrees) / stones
+	local middle = innerRadius + ringWidth / 2
+	local chord = 2 * (innerRadius + ringWidth) * math.sin(step / 2) * 1.04
+	for i = 0, stones - 1 do
+		local angle = math.rad(fromDegrees) + step * (i + 0.5)
+		local offset = Vector3.new(math.cos(angle) * middle, math.sin(angle) * middle, 0)
+		Kit.block(
+			parent,
+			centre * CFrame.new(offset) * CFrame.Angles(0, 0, angle - math.pi / 2),
+			Vector3.new(chord, ringWidth, depth),
+			Build.vary(color, 0.05),
+			surface,
+			"Voussoir"
+		)
+	end
+end
+
+-- An octagonal spire (a conical roof): eight triangular faces from a ring of
+-- `radius` at `base` (a world point on the axis) up to an apex `height` above.
+function Kit.spire(
+	parent: Instance,
+	base: Vector3,
+	radius: number,
+	height: number,
+	color: Color3,
+	surface: string
+)
+	local sides = 8
+	local half = math.pi / sides
+	local apothem = radius * math.cos(half)
+	local width = 2 * radius * math.sin(half)
+	local apex = base + Vector3.new(0, height, 0)
+	local thickness = 0.4
+	for i = 0, sides - 1 do
+		local angle = i * 2 * half
+		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local edgeMiddle = base + radial * apothem
+		local up = (apex - edgeMiddle).Unit
+		local normal = (radial - up * radial:Dot(up)).Unit
+		local across = up:Cross(normal)
+		local frame = CFrame.fromMatrix(edgeMiddle - normal * thickness / 2, across, up, normal)
+		Kit.triangle(parent, frame, width, (apex - edgeMiddle).Magnitude, thickness, Build.vary(color, 0.04), surface)
+	end
+end
+
+-- Makes every part under `root` a prop: no collisions, touches or raycasts,
+-- and only the bigger, opaque parts cast shadows.
+function Kit.settle(root: Instance)
+	for _, item in root:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.CanCollide = false
+			item.CanTouch = false
+			item.CanQuery = false
+			local size = item.Size
+			local big = math.max(size.X, size.Y, size.Z) >= 2.5
+			item.CastShadow = big and item.Transparency < 0.3 and item.Material ~= Enum.Material.Neon
+		end
+	end
+end
+
+-- Places a saved model (see Assets) `height` studs tall, give or take 13%,
+-- turned up to `spin` radians either way. Nil if the place lacks it.
+function Kit.asset(name: string, parent: Instance, cf: CFrame, height: number, spin: number): Model?
+	local turn = Build.random:NextNumber(-spin, spin)
+	local scale = Build.random:NextNumber(0.87, 1.13)
+	return Assets.place(name, parent, cf * CFrame.Angles(0, turn, 0), height * scale)
+end
+
+return Kit
