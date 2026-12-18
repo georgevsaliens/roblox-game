@@ -1,14 +1,18 @@
 --!strict
 -- The keep and the princess's dais in front of it.
--- Keep: a massive ashlar tower on a battered rubble plinth, with clasping
--- buttresses at the corners, pilaster strips and two string courses, deep-set
--- lancet windows (stone jambs, pointed heads, mullions, a dim warm glow behind
--- the lit ones), a deep arched porch with steps up to iron-strapped oak doors,
--- four corbelled corner turrets under octagonal slate spires, a corbelled
--- parapet with uneven merlons, a steep slate roof between stone gables with
--- chimneys, and Ravenhold's banners and great flag. Weathering: a damp band at
--- the foot, moss on the north ledges, soot over the torches, ivy, repairs.
--- The keep is solid; only the porch steps can be walked on.
+-- Keep: a Norman great tower in the manner of Rochester or Dover. The main
+-- block (42 by 23) stands on a battered plinth, with square clasping turrets
+-- at its corners that rise a storey above the crenellated parapet, pilaster
+-- buttresses, string courses at each floor, long-and-short quoins, and
+-- round-arched windows with dressed surrounds and drip moulds, from loops in
+-- the basement to the great hall's tall windows at the top. A twin-span slate
+-- roof sits behind the parapet. On the courtyard face (toward -Z) a stone
+-- stair climbs along the wall, under a sloped parapet, into the porch of a
+-- forebuilding, where an iron-strapped oak door in Romanesque orders opens
+-- into the first floor. The forebuilding's east bay is the chapel. Masonry is
+-- the "ashlar" surface in three close tones, copings and steps "flagstone",
+-- roofs "slateRoof", with colours from Surfaces.luau's comment.
+-- The keep is solid; the stair, landing and porch can be walked on.
 -- Dais: two round tiers, the throne on its south side behind the princess, a
 -- canopy on four posts, candles, and a royal carpet from the player spawn to
 -- the dais. PRINCESS's own spot stays free.
@@ -25,568 +29,752 @@ local Keep = {}
 local T = Kit.tint
 local v = Kit.v
 local vary = Build.vary
-local rng = Build.random
+local rgb = Build.rgb
 
 local K = MapLayout.KEEP
-local ROOF = MapLayout.KEEP_HEIGHT - 6 -- the roof deck inside the battlements
-local PARAPET_TOP = ROOF + 3
-local MID_Z = (K.minZ + K.maxZ) / 2
-local RIDGE = ROOF + 10.3
 
--- The porch: an opening in the north face, PORCH_DEPTH deep, up to PORCH_TOP.
-local PORCH_HALF = 5
-local PORCH_DEPTH = 4
-local PORCH_TOP = 17
-local DOOR_Z = K.minZ + PORCH_DEPTH
+-- Colours: stone in three tones within 5% of the base, as Surfaces.luau's
+-- comment suggests for the castle masonry.
+local STONE = rgb(150, 144, 134)
+local DRESSED = rgb(158, 151, 141) -- quoins, window and door dressings
+local LOW = rgb(142, 137, 127) -- the plinth and the grime at the foot
+local ROOF_SLATE = rgb(84, 86, 90)
+local LEAD = rgb(96, 98, 100)
+local OAK = rgb(138, 122, 106) -- weathered oak boards (texture carries the brown)
+local OAK_SEAM = rgb(74, 62, 52)
+local HOLE = rgb(50, 48, 46) -- putlog holes and the dark inside a loop
 
-local function between(lo: number, hi: number): number
-	return rng:NextNumber(lo, hi)
-end
+-- The great tower: main faces, the corner turrets (TURRET square, standing
+-- PROJECT proud of both faces they clasp) and the floor levels.
+local X0, X1 = K.minX + 1, K.maxX - 1 -- main faces at x = -21 and 21
+local Z0, Z1 = 37, K.maxZ - 1 -- courtyard face and back face
+local TURRET = 7
+local PROJECT = 1
+local WALK = 39.5 -- the roof walk behind the parapet
+local SILL = 43 -- crenel sill: the top of the parapet wall
+local MERLON_TOP = MapLayout.KEEP_HEIGHT
+local PARAPET = 2.5 -- parapet thickness
+local TURRET_TOP = 54.5 -- turret crenel sill
+local PLINTH_TOP = 4
+local COURSES = { 10.2, 24.2, 38.8 } -- string courses: bottom of each band
+
+-- The forebuilding along the courtyard face: the porch bay (west) over the
+-- landing, then the chapel bay; the stair climbs to the landing from the west.
+local FB_X0, FB_X1 = -10, 14
+local FB_Z0 = K.minZ -- 31, its front face
+local FB_WALK = 26
+local FLOOR = 11 -- the first floor: the landing, the porch and the door sill
+local PORCH_X1 = 0 -- the porch bay is FB_X0..PORCH_X1
+local DOOR_X = -5
+local STAIR_X0 = -21 -- the foot of the stair
+local STAIR_Z0 = 32 -- treads run from here back to the tower
+local STEPS = 11
 
 -- An axis-aligned block from corner a to corner b.
-local function box(model: Model, a: Vector3, b: Vector3, color: Color3, surface: string, name: string?): Part
+local function box(model: Instance, a: Vector3, b: Vector3, color: Color3, surface: string, name: string?): Part
 	local lo, hi = a:Min(b), a:Max(b)
 	return Kit.block(model, CFrame.new((lo + hi) / 2), hi - lo, color, surface, name)
 end
 
--- Each face: a frame on the face at ground level, its X along the face and -Z
--- pointing out; `half` is half the face's length.
-type Face = { frame: CFrame, half: number, north: boolean }
-local FACES: { Face } = {
-	{ frame = CFrame.lookAt(v(0, 0, K.minZ), v(0, 0, K.minZ - 1)), half = (K.maxX - K.minX) / 2, north = true },
-	{ frame = CFrame.lookAt(v(0, 0, K.maxZ), v(0, 0, K.maxZ + 1)), half = (K.maxX - K.minX) / 2, north = false },
-	{
-		frame = CFrame.lookAt(v(K.minX, 0, MID_Z), v(K.minX - 1, 0, MID_Z)),
-		half = (K.maxZ - K.minZ) / 2,
-		north = false,
-	},
-	{
-		frame = CFrame.lookAt(v(K.maxX, 0, MID_Z), v(K.maxX + 1, 0, MID_Z)),
-		half = (K.maxZ - K.minZ) / 2,
-		north = false,
-	},
-}
-
--- The stretches of a face a band at height y0 may run along (the north face
--- is cut by the porch below PORCH_TOP), reaching `ext` past each corner.
-local function spans(face: Face, y0: number, ext: number): { { number } }
-	local h = face.half + ext
-	if face.north and y0 < PORCH_TOP then
-		return { { -h, -PORCH_HALF }, { PORCH_HALF, h } }
-	end
-	return { { -h, h } }
+-- A small block that casts no shadow and lets people through.
+local function trim(model: Instance, cf: CFrame, size: Vector3, color: Color3, surface: string, name: string): Part
+	local part = Kit.block(model, cf, size, color, surface, name, true)
+	part.CanCollide = false
+	return part
 end
 
--- A block on a face from along a0..a1 and y0..y1, standing `out` proud of the
--- face and sunk `inside` into it.
-local function band(
-	model: Model,
-	face: Face,
-	a0: number,
-	a1: number,
-	y0: number,
-	y1: number,
-	out: number,
-	inside: number,
+-- A string course: a band of stone people pass through.
+local function course(model: Instance, a: Vector3, b: Vector3)
+	box(model, a, b, STONE, "ashlar", "StringCourse").CanCollide = false
+end
+
+-- A frame on a wall face at ground level: X runs along the face, Y up, -Z out.
+local function faceAt(x: number, z: number, out: Vector3): CFrame
+	return CFrame.lookAt(v(x, 0, z), v(x, 0, z) + out)
+end
+
+local MID_Z = (Z0 + Z1) / 2
+local FRONT = faceAt(0, Z0, -Vector3.zAxis)
+local BACK = faceAt(0, Z1, Vector3.zAxis)
+local WEST = faceAt(X0, MID_Z, -Vector3.xAxis)
+local EAST = faceAt(X1, MID_Z, Vector3.xAxis)
+local FB_FRONT = faceAt(0, FB_Z0, -Vector3.zAxis)
+local FB_EAST = faceAt(FB_X1, (FB_Z0 + Z0) / 2, Vector3.xAxis)
+
+-- A ring of voussoirs, all one tone (dressed stone is cut from one bed).
+-- `centre` is the circle's centre: X right, Y up, Z through the wall; the
+-- stones are `depth` deep, centred on it. Degrees run 0 (right) to 180.
+local function ring(
+	model: Instance,
+	centre: CFrame,
+	inner: number,
+	width: number,
+	depth: number,
+	stones: number,
 	color: Color3,
-	surface: string,
-	name: string?
-): Part
-	return Kit.block(
-		model,
-		face.frame * CFrame.new((a0 + a1) / 2, (y0 + y1) / 2, (inside - out) / 2),
-		v(a1 - a0, y1 - y0, inside + out),
-		color,
-		surface,
-		name
-	)
-end
-
----------------------------------------------------------------------------
--- The body.
-
-local function body(model: Model)
-	local function core(a: Vector3, b: Vector3)
-		box(model, a, b, vary(T.ashlar, 0.02), "ashlar", "KeepWall")
-	end
-	-- Solid, with the porch cut out of the middle of the north face.
-	core(v(K.minX, -4, DOOR_Z), v(K.maxX, ROOF, K.maxZ))
-	core(v(K.minX, -4, K.minZ), v(-PORCH_HALF, ROOF, DOOR_Z))
-	core(v(PORCH_HALF, -4, K.minZ), v(K.maxX, ROOF, DOOR_Z))
-	core(v(-PORCH_HALF, PORCH_TOP, K.minZ), v(PORCH_HALF, ROOF, DOOR_Z))
-	for _, face in FACES do
-		-- The battered plinth (wider at the ground) and a damp band above it.
-		for _, span in spans(face, 0, 1.5) do
-			Kit.wedge(
-				model,
-				face.frame * CFrame.new((span[1] + span[2]) / 2, 2.5, -0.75),
-				v(span[2] - span[1], 5, 1.5),
-				vary(T.rubble, 0.04),
-				"rubble",
-				"Batter"
-			)
-		end
-		for _, span in spans(face, 5, 0) do
-			band(model, face, span[1], span[2], 5, 7.5, 0.06, 0.1, vary(T.ashlarDamp, 0.03), "ashlar", "Damp")
-		end
-		-- String courses round the whole keep.
-		for _, y in { 20, 31 } do
-			band(
-				model,
-				face,
-				-face.half - 0.5,
-				face.half + 0.5,
-				y,
-				y + 0.9,
-				0.5,
-				0.2,
-				vary(T.ashlar, 0.04),
-				"ashlar",
-				"StringCourse"
-			)
-		end
-		-- Pilaster strips between the windows.
-		for _, a in (if face.half > 20 then { -11.5, 11.5 } else { -4, 4 }) do
-			band(model, face, a - 1, a + 1, 5, ROOF - 1.2, 0.6, 0.1, vary(T.ashlar, 0.03), "ashlar", "Pilaster")
+	solid: boolean?
+)
+	local step = math.pi / stones
+	local middle = inner + width / 2
+	local chord = 2 * (inner + width) * math.sin(step / 2) * 1.04
+	for i = 0, stones - 1 do
+		local angle = step * (i + 0.5)
+		local cf = centre
+			* CFrame.new(math.cos(angle) * middle, math.sin(angle) * middle, 0)
+			* CFrame.Angles(0, 0, angle - math.pi / 2)
+		if solid then
+			Kit.block(model, cf, v(chord, width, depth), color, "ashlar", "Voussoir")
+		else
+			trim(model, cf, v(chord, width, depth), color, "ashlar", "Voussoir")
 		end
 	end
 end
 
--- Clasping buttresses at the corners, stepped back once, carrying the turrets.
-local function buttresses(model: Model)
-	for _, cx in { K.minX, K.maxX } do
-		for _, cz in { K.minZ, K.maxZ } do
-			local sx = math.sign(cx)
-			local sz = if cz == K.maxZ then 1 else -1
-			local stone = vary(T.ashlar, 0.04)
-			box(
-				model,
-				v(cx - sx * 2.5, -1, cz - sz * 2.5),
-				v(cx + sx * 1.5, 13, cz + sz * 1.5),
-				stone,
-				"ashlar",
-				"Buttress"
-			)
-			box(model, v(cx - sx * 2, 13, cz - sz * 2), v(cx + sx * 1, 25, cz + sz * 1), stone, "ashlar", "Buttress")
-			-- Sloped weathering on the step.
-			local xStep = v(cx + sx * 1.25, 13.5, cz - sz * 0.5)
-			local zStep = v(cx - sx * 0.5, 13.5, cz + sz * 1.25)
-			Kit.wedge(model, CFrame.lookAt(xStep, xStep + v(sx, 0, 0)), v(4, 1, 0.5), stone, "ashlar", "SetOff")
-			Kit.wedge(model, CFrame.lookAt(zStep, zStep + v(0, 0, sz)), v(4, 1, 0.5), stone, "ashlar", "SetOff")
-		end
-	end
-end
-
--- Round turrets on the corners: corbelled out over the buttresses, with slits
--- and an octagonal slate spire.
-local function turrets(model: Model)
-	local radius = 4.5
-	for _, cx in { K.minX, K.maxX } do
-		for _, cz in { K.minZ, K.maxZ } do
-			local function ring(y0: number, y1: number, r: number, surface: string, color: Color3)
-				Kit.drum(model, CFrame.new(cx, (y0 + y1) / 2, cz), y1 - y0, r, vary(color, 0.03), surface, "TurretRing")
-			end
-			ring(25, 26, 2.8, "rubble", T.rubble)
-			ring(26, 27, 3.6, "rubble", T.rubble)
-			ring(27, 28, 4.3, "ashlar", T.ashlar)
-			ring(28, 47, radius, "ashlar", T.ashlar)
-			ring(37.5, 38.1, radius + 0.25, "ashlar", T.ashlar)
-			ring(45.6, 46.6, radius + 0.4, "ashlar", T.ashlar)
-			ring(46.6, 47.2, radius + 0.8, "flagstone", T.flagstone)
-			Kit.spire(model, v(cx, 47.2, cz), 5.5, 9.5, T.slate, "slateRoof")
-			Kit.rod(model, v(cx, 56.5, cz), v(cx, 58.6, cz), 0.18, T.iron, "iron")
-			Kit.ball(model, CFrame.new(cx, 58.7, cz), 0.5, T.gilt, "iron", "Finial", true)
-			-- Two slits looking out past the corner.
-			local out = math.atan2(if cz == K.maxZ then 1 else -1, math.sign(cx))
-			for i, turn in { -0.7, 0.7 } do
-				local a = out + turn
-				local direction = v(math.cos(a), 0, math.sin(a))
-				local y = if i == 1 then 33 else 41
-				local at = v(cx, y, cz) + direction * radius
-				local frame = CFrame.lookAt(at, at + direction)
-				Kit.block(
-					model,
-					frame * CFrame.new(0, 0, 0.05),
-					v(1, 3.6, 0.3),
-					vary(T.ashlar, 0.06),
-					"ashlar",
-					"SlitSurround",
-					true
-				)
-				local slit = Kit.block(
-					model,
-					frame * CFrame.new(0, 0, -0.12),
-					v(0.35, 3, 0.1),
-					T.soot,
-					"rock",
-					"ArrowSlit",
-					true
-				)
-				Kit.pane(slit, false)
-			end
-		end
-	end
-end
-
----------------------------------------------------------------------------
--- Windows.
-
--- A deep lancet window. `frame` is the centre of its sill on the face (X along
--- the face, -Z out); the opening is w wide and h tall to the springing, with a
--- pointed head above. Lit windows glow; `light` adds a lamp behind one.
-local function window(model: Model, frame: CFrame, w: number, h: number, lit: boolean, light: boolean)
-	local rise = w * 0.75
-	local pane = Kit.block(model, frame * CFrame.new(0, h / 2, 0), v(w, h, 0.2), T.soot, "rock", "Window", true)
-	Kit.pane(pane, lit)
-	for _, wedge in Kit.triangle(model, frame * CFrame.new(0, h, 0), w, rise, 0.2, T.soot, "rock", true) do
-		Kit.pane(wedge, lit)
-	end
-	local stone = vary(T.ashlar, 0.05)
-	local jamb = 0.8
+-- A drip mould (hood mould) over an arch of outer radius `r`, with label stops.
+local function dripMould(model: Instance, spring: CFrame, r: number, proud: number, stones: number)
+	local depth = proud + 0.3
+	ring(model, spring * CFrame.new(0, 0, -depth / 2), r, 0.3, depth, stones, DRESSED)
 	for _, s in { -1, 1 } do
-		Kit.block(
+		trim(
 			model,
-			frame * CFrame.new(s * (w / 2 + jamb / 2), h / 2, -0.4),
-			v(jamb, h, 1.2),
-			stone,
+			spring * CFrame.new(s * (r + 0.15), -0.3, -depth / 2),
+			v(0.5, 0.6, depth),
+			DRESSED,
+			"ashlar",
+			"LabelStop"
+		)
+	end
+end
+
+-- Dark glass in a round-headed opening `w` wide, `h` to the springing, on a
+-- face frame at the sill's centre.
+local function glazing(model: Instance, base: CFrame, w: number, h: number)
+	local pane = trim(model, base * CFrame.new(0, h / 2, -0.05), v(w, h, 0.2), HOLE, "ashlar", "Window")
+	Kit.pane(pane, false)
+	local head = Kit.cylinder(
+		model,
+		base * CFrame.new(0, h, -0.06) * CFrame.Angles(0, math.pi / 2, 0),
+		v(0.2, w, w),
+		HOLE,
+		"ashlar",
+		"WindowHead",
+		true
+	)
+	head.CanCollide = false
+	Kit.pane(head, false)
+end
+
+-- A round-arched window: glass, dressed jambs, a voussoir head, a sill and a
+-- drip mould. `face` is a wall-face frame; `a` is along it, `sill` the height.
+local function window(model: Instance, face: CFrame, a: number, sill: number, w: number, h: number)
+	local base = face * CFrame.new(a, sill, 0)
+	local jamb = if w >= 2.4 then 0.75 else 0.6
+	local proud = 0.5
+	glazing(model, base, w, h)
+	for _, s in { -1, 1 } do
+		trim(
+			model,
+			base * CFrame.new(s * (w + jamb) / 2, h / 2, -proud / 2),
+			v(jamb, h, proud),
+			DRESSED,
 			"ashlar",
 			"Jamb"
 		)
-		-- The pointed head: a stone from each springing up to the apex.
-		local dx, dy = -s * (w / 2 + jamb / 2), rise + 0.55
-		local mid = v(s * (w / 2 + jamb / 2) + dx / 2, h + dy / 2, -0.4)
-		Kit.block(
+	end
+	ring(model, base * CFrame.new(0, h, -proud / 2), w / 2, jamb, proud, if w >= 2.4 then 7 else 5, DRESSED)
+	trim(model, base * CFrame.new(0, -0.2, -0.45), v(w + 2 * jamb + 0.5, 0.4, 0.9), DRESSED, "flagstone", "Sill")
+	dripMould(model, base * CFrame.new(0, h, 0), w / 2 + jamb, proud, 7)
+end
+
+-- A Norman twin window: two small lights and a shaft under one arch.
+local function twinWindow(model: Instance, face: CFrame, a: number, sill: number)
+	local base = face * CFrame.new(a, sill, 0)
+	local light, gap, h = 1.2, 0.6, 2.4
+	local half = light + gap / 2 -- half the whole opening
+	local jamb, proud = 0.6, 0.5
+	for _, s in { -1, 1 } do
+		glazing(model, base * CFrame.new(s * (gap + light) / 2, 0, 0), light, h)
+		trim(
 			model,
-			frame * CFrame.new(mid) * CFrame.Angles(0, 0, math.atan2(dy, dx)),
-			v(math.sqrt(dx * dx + dy * dy) + 0.5, jamb, 1.2),
-			stone,
+			base * CFrame.new(s * (half + jamb / 2), h / 2, -proud / 2),
+			v(jamb, h, proud),
+			DRESSED,
 			"ashlar",
-			"HeadStone"
+			"Jamb"
 		)
 	end
-	Kit.block(model, frame * CFrame.new(0, -0.225, -0.55), v(w + 2.2, 0.45, 1.5), stone, "ashlar", "Sill")
-	if w >= 2.4 then
+	local shaft = Kit.drum(model, base * CFrame.new(0, h / 2, -0.3), h, 0.22, DRESSED, "ashlar", "Shaft", true)
+	shaft.CanCollide = false
+	trim(model, base * CFrame.new(0, h + 0.15, -0.3), v(0.7, 0.3, 0.7), DRESSED, "ashlar", "Capital")
+	ring(model, base * CFrame.new(0, h + half, -proud / 2) * CFrame.new(0, -half, 0), half, jamb, proud, 7, DRESSED)
+	trim(model, base * CFrame.new(0, -0.2, -0.45), v(2 * half + 2 * jamb + 0.5, 0.4, 0.9), DRESSED, "flagstone", "Sill")
+	dripMould(model, base * CFrame.new(0, h, 0), half + jamb, proud, 7)
+end
+
+-- A loop: a narrow slit in a dressed stone surround.
+local function loop(model: Instance, face: CFrame, a: number, sill: number, h: number)
+	local base = face * CFrame.new(a, sill, 0)
+	trim(model, base * CFrame.new(0, h / 2, -0.12), v(1.3, h + 0.9, 0.24), DRESSED, "ashlar", "LoopSurround")
+	local slit = trim(model, base * CFrame.new(0, h / 2, -0.26), v(0.36, h, 0.06), HOLE, "ashlar", "Loop")
+	Kit.pane(slit, false)
+end
+
+-- A putlog hole: the socket a scaffold pole stood in while the walls rose.
+local function putlog(model: Instance, face: CFrame, a: number, y: number)
+	trim(model, face * CFrame.new(a, y, -0.02), v(0.6, 0.6, 0.06), HOLE, "rubble", "PutlogHole")
+end
+
+-- Merlons with copings on the line along a face frame from a0 to a1, standing
+-- on `y0`, `depth` thick into the wall. They start and end with a merlon;
+-- crenels are about CRENEL wide.
+local CRENEL = 2.7
+local function merlons(model: Instance, face: CFrame, a0: number, a1: number, y0: number, top: number, depth: number)
+	local length = a1 - a0
+	local count = math.max(1, math.round((length + CRENEL) / (5.5 + CRENEL)))
+	if count == 1 and length > 5 then
+		count = 2
+	end
+	local width = if count == 1 then length else (length - (count - 1) * CRENEL) / count
+	for i = 0, count - 1 do
+		local along = a0 + width / 2 + i * (width + CRENEL)
 		Kit.block(
 			model,
-			frame * CFrame.new(0, (h + rise * 0.6) / 2, -0.2),
-			v(0.3, h + rise * 0.6, 0.5),
-			stone,
+			face * CFrame.new(along, (y0 + top) / 2, depth / 2),
+			v(width, top - y0, depth),
+			STONE,
 			"ashlar",
-			"Mullion",
-			true
+			"Merlon"
 		)
-	end
-	if light then
-		local lamp = Instance.new("PointLight")
-		lamp.Range = 10
-		lamp.Brightness = 0.9
-		lamp.Color = Build.colors.windowGlow
-		lamp.Shadows = false
-		lamp.Parent = pane
+		Kit.block(
+			model,
+			face * CFrame.new(along, top + 0.15, depth / 2 - 0.1),
+			v(width + 0.3, 0.3, depth + 0.3),
+			STONE,
+			"flagstone",
+			"MerlonCoping"
+		)
 	end
 end
 
-local function windows(model: Model)
-	for _, face in FACES do
-		local long = face.half > 20
-		local function at(a: number, sill: number): CFrame
-			return face.frame * CFrame.new(a, sill, 0)
-		end
-		if long then
-			for _, a in { -15, -8, 0, 8, 15 } do
-				local great = a == 0
-				local lit = face.north or great
-				local light = face.north and (great or math.abs(a) == 15)
-				window(model, at(a, 22), if great then 3.2 else 2.4, if great then 5.4 else 5.2, lit, light)
-			end
-			for _, a in (if face.north then { -15, -8, 0, 8, 15 } else { -15, 0, 15 }) do
-				window(model, at(a, 32.6), 1.8, 3.4, face.north and a == 0, false)
-			end
-			if not face.north then
-				for _, a in { -6, 0, 6 } do
-					window(model, at(a, 7), 0.7, 2.6, false, false)
-				end
-			end
-		else
-			for _, a in { -8, 0, 8 } do
-				window(model, at(a, 22), 2.4, 5.2, a == 0, a == 0)
-			end
-			for _, a in { -8, 8 } do
-				window(model, at(a, 32.6), 1.8, 3.4, false, false)
-				window(model, at(a, 7), 0.7, 2.6, false, false)
-			end
+-- A battered plinth along a face frame from a0 to a1: `out` proud at the
+-- ground, flush at PLINTH_TOP.
+local function batter(model: Instance, face: CFrame, a0: number, a1: number, out: number)
+	Kit.wedge(
+		model,
+		face * CFrame.new((a0 + a1) / 2, (PLINTH_TOP - 1) / 2, -out / 2),
+		v(a1 - a0, PLINTH_TOP + 1, out),
+		LOW,
+		"ashlar",
+		"Plinth"
+	)
+end
+
+-- Long-and-short quoins up a salient corner at (x, z); sx and sz point out
+-- of the two faces. Each stone stands a little proud of both.
+local function quoins(model: Instance, x: number, z: number, sx: number, sz: number, y0: number, y1: number)
+	local step = 1.9
+	local i = 0
+	local y = y0
+	while y + step <= y1 + 0.01 do
+		local long = i % 2 == 0
+		local ax, az = if long then 2.3 else 1.3, if long then 1.3 else 2.3
+		local proud = 0.08
+		trim(
+			model,
+			CFrame.new(x - sx * (ax / 2 - proud), y + step / 2, z - sz * (az / 2 - proud)),
+			v(ax, step - 0.08, az),
+			DRESSED,
+			"ashlar",
+			"Quoin"
+		)
+		y += step
+		i += 1
+	end
+end
+
+-- An opening with a round head through a wall, and the wall around it. In
+-- the face frame the wall runs from a0 to a1 along X and `thick` inward (+Z);
+-- the opening is centred on c, 2r wide, rising from y0 to its springing.
+local function archedWall(
+	model: Instance,
+	face: CFrame,
+	a0: number,
+	a1: number,
+	thick: number,
+	c: number,
+	r: number,
+	y0: number,
+	spring: number,
+	top: number
+)
+	local o = r * 1.3 -- the ring's outer radius
+	local function fill(x0: number, x1: number, y00: number, y11: number)
+		if x1 - x0 > 0.01 and y11 - y00 > 0.01 then
+			Kit.block(
+				model,
+				face * CFrame.new((x0 + x1) / 2, (y00 + y11) / 2, thick / 2),
+				v(x1 - x0, y11 - y00, thick),
+				STONE,
+				"ashlar",
+				"Wall"
+			)
 		end
 	end
+	for _, s in { -1, 1 } do
+		local function span(near: number, far: number): (number, number)
+			local p, q = c + s * near, c + s * far
+			return math.min(p, q), math.max(p, q)
+		end
+		local edge = if s < 0 then c - a0 else a1 - c
+		local p, q = span(r, edge)
+		fill(p, q, y0, spring)
+		p, q = span(o, edge)
+		fill(p, q, spring, spring + o)
+		-- The spandrel between the ring and the square around it.
+		p, q = span(0.74 * r, o)
+		fill(p, q, spring + 0.74 * r, spring + o)
+		p, q = span(0, o)
+		fill(p, q, spring + 1.02 * r, spring + o)
+		p, q = span(r, o)
+		fill(p, q, spring, spring + 0.74 * r)
+	end
+	fill(a0, a1, spring + o, top)
+	ring(model, face * CFrame.new(c, spring, thick / 2), r, o - r, thick, if r > 2.5 then 11 else 9, DRESSED, true)
 end
 
 ---------------------------------------------------------------------------
--- Battlements and roof.
+-- The great tower.
 
-local function battlements(model: Model)
-	for _, face in FACES do
-		local half = face.half
-		-- A corbel table carrying the parapet out over the face.
-		local a = -half + 5.4
-		while a <= half - 5.4 do
+-- The turrets' footprints: x0, x1, z0, z1, and the corner's outward signs.
+type Turret = { x0: number, x1: number, z0: number, z1: number, sx: number, sz: number }
+local TURRETS: { Turret } = {}
+for _, sx in { -1, 1 } do
+	for _, sz in { -1, 1 } do
+		local cx = if sx < 0 then X0 - PROJECT else X1 + PROJECT
+		local cz = if sz < 0 then Z0 - PROJECT else Z1 + PROJECT
+		table.insert(TURRETS, {
+			x0 = math.min(cx, cx - sx * TURRET),
+			x1 = math.max(cx, cx - sx * TURRET),
+			z0 = math.min(cz, cz - sz * TURRET),
+			z1 = math.max(cz, cz - sz * TURRET),
+			sx = sx,
+			sz = sz,
+		})
+	end
+end
+
+local function tower(model: Model)
+	-- The core up to the roof walk, the plinth core under it, and the parapet.
+	box(model, v(X0, -4, Z0), v(X1, WALK, Z1), STONE, "ashlar", "KeepWall")
+	box(
+		model,
+		v(X0 - PROJECT, -1, Z0 - PROJECT),
+		v(X1 + PROJECT, PLINTH_TOP, Z1 + PROJECT),
+		LOW,
+		"ashlar",
+		"PlinthCore"
+	)
+	local inner0, inner1 = X0 + PARAPET, X1 - PARAPET
+	box(model, v(X0, WALK, Z0), v(X1, SILL, Z0 + PARAPET), STONE, "ashlar", "Parapet")
+	box(model, v(X0, WALK, Z1 - PARAPET), v(X1, SILL, Z1), STONE, "ashlar", "Parapet")
+	box(model, v(X0, WALK, Z0 + PARAPET), v(inner0, SILL, Z1 - PARAPET), STONE, "ashlar", "Parapet")
+	box(model, v(inner1, WALK, Z0 + PARAPET), v(X1, SILL, Z1 - PARAPET), STONE, "ashlar", "Parapet")
+	-- Copings over the crenel sills, lapping the outer face.
+	local c = 0.25
+	box(model, v(X0 - c, SILL, Z0 - c), v(X1 + c, SILL + 0.3, Z0 + PARAPET), STONE, "flagstone", "Coping")
+	box(model, v(X0 - c, SILL, Z1 - PARAPET), v(X1 + c, SILL + 0.3, Z1 + c), STONE, "flagstone", "Coping")
+	box(model, v(X0 - c, SILL, Z0 + PARAPET), v(inner0, SILL + 0.3, Z1 - PARAPET), STONE, "flagstone", "Coping")
+	box(model, v(inner1, SILL, Z0 + PARAPET), v(X1 + c, SILL + 0.3, Z1 - PARAPET), STONE, "flagstone", "Coping")
+	-- Merlons between the turrets.
+	local tx = X1 + PROJECT - TURRET -- the turrets' inner edge along the long faces
+	local tz0, tz1 = Z0 - PROJECT + TURRET, Z1 + PROJECT - TURRET
+	local y0 = SILL + 0.3
+	merlons(model, FRONT, -tx, tx, y0, MERLON_TOP, PARAPET)
+	merlons(model, BACK, -tx, tx, y0, MERLON_TOP, PARAPET)
+	merlons(model, WEST, MID_Z - tz1, MID_Z - tz0, y0, MERLON_TOP, PARAPET)
+	merlons(model, EAST, tz0 - MID_Z, tz1 - MID_Z, y0, MERLON_TOP, PARAPET)
+	-- String courses: one band round the whole tower at each floor.
+	for _, y in COURSES do
+		course(model, v(X0 - 0.4, y, Z0 - 0.4), v(X1 + 0.4, y + 0.7, Z1 + 0.4))
+	end
+	-- Pilaster buttresses on the long faces, with a weathered top.
+	for _, face in { FRONT, BACK } do
+		local foot = if face == FRONT then FB_WALK else PLINTH_TOP
+		for _, a in { -7.5, 7.5 } do
 			Kit.block(
 				model,
-				face.frame * CFrame.new(a, ROOF - 0.6, -0.3),
-				v(0.9, 1.2, 1),
-				vary(T.ashlar, 0.05),
+				face * CFrame.new(a, (foot + SILL) / 2, -0.45),
+				v(2.4, SILL - foot, 0.9),
+				STONE,
 				"ashlar",
-				"Corbel"
+				"Pilaster"
 			)
-			a += 2.4
+			Kit.wedge(model, face * CFrame.new(a, SILL + 0.3, -0.45), v(2.4, 0.6, 0.9), STONE, "flagstone", "SetOff")
 		end
-		band(
+	end
+	-- The battered plinth, along the turrets' faces. The courtyard side has
+	-- it only east of the forebuilding; the stair and forebuilding cover the rest.
+	local ox, oz = X1 + PROJECT, Z1 + PROJECT - MID_Z
+	local out = 1.5
+	local frontAt = faceAt(0, Z0 - PROJECT, -Vector3.zAxis)
+	batter(model, frontAt, FB_X1, ox + out, out)
+	batter(model, faceAt(0, Z1 + PROJECT, Vector3.zAxis), -ox - out, ox + out, out)
+	batter(model, faceAt(X0 - PROJECT, MID_Z, -Vector3.xAxis), -oz - out, oz + out, out)
+	batter(model, faceAt(X1 + PROJECT, MID_Z, Vector3.xAxis), -oz - out, oz + out, out)
+end
+
+-- The corner turrets, a storey above the parapet, with their own crenellation.
+local function turrets(model: Model)
+	for _, t in TURRETS do
+		box(model, v(t.x0, -1, t.z0), v(t.x1, TURRET_TOP, t.z1), STONE, "ashlar", "Turret")
+		for _, y in COURSES do
+			course(model, v(t.x0 - 0.4, y, t.z0 - 0.4), v(t.x1 + 0.4, y + 0.7, t.z1 + 0.4))
+		end
+		course(model, v(t.x0 - 0.4, 51.4, t.z0 - 0.4), v(t.x1 + 0.4, 52.1, t.z1 + 0.4))
+		box(
 			model,
-			face,
-			-half - 0.8,
-			half + 0.8,
-			ROOF,
-			PARAPET_TOP,
-			0.8,
-			1.5,
-			vary(T.ashlar, 0.03),
-			"ashlar",
-			"Parapet"
-		)
-		band(
-			model,
-			face,
-			-half - 0.8,
-			half + 0.8,
-			PARAPET_TOP,
-			PARAPET_TOP + 0.3,
-			0.95,
-			1.6,
-			vary(T.flagstone, 0.04),
+			v(t.x0 - 0.25, TURRET_TOP, t.z0 - 0.25),
+			v(t.x1 + 0.25, TURRET_TOP + 0.3, t.z1 + 0.25),
+			STONE,
 			"flagstone",
 			"Coping"
 		)
-		-- Merlons of uneven height, a few broken down, mossy on the north.
-		local width, gap = 2.2, 1.5
-		local length = 2 * (half - 5.2)
-		local count = math.floor((length + gap) / (width + gap))
-		local spacing = (length - count * width) / (count - 1)
-		for i = 0, count - 1 do
-			local along = -half + 5.2 + width / 2 + i * (width + spacing)
-			local h = if rng:NextNumber() < 0.15 then 1.5 else between(2.3, 3.2)
-			local cf = face.frame
-				* CFrame.new(along, PARAPET_TOP + 0.3 + h / 2, 0.35)
-				* CFrame.Angles(0, between(-0.03, 0.03), between(-0.02, 0.02))
-			Kit.block(model, cf, v(width, h, 2.1), vary(T.ashlar, 0.06), "ashlar", "Merlon")
-			if face.north and rng:NextNumber() < 0.6 then
-				Build.part(model, {
-					name = "Moss",
-					size = v(width * 0.9, 0.12, 1.9),
-					cframe = cf * CFrame.new(0, h / 2 + 0.05, 0),
-					color = vary(T.moss, 0.12),
-					material = Enum.Material.LeafyGrass,
-					decor = true,
-				})
+		local m = 2.2
+		for _, x in { t.x0 + m / 2, t.x1 - m / 2 } do
+			for _, z in { t.z0 + m / 2, t.z1 - m / 2 } do
+				local y0 = TURRET_TOP + 0.3
+				Kit.block(model, CFrame.new(x, y0 + 1.35, z), v(m, 2.7, m), STONE, "ashlar", "Merlon")
+				Kit.block(
+					model,
+					CFrame.new(x, y0 + 2.85, z),
+					v(m + 0.3, 0.3, m + 0.3),
+					STONE,
+					"flagstone",
+					"MerlonCoping"
+				)
 			end
 		end
-	end
-end
-
--- A steep slate roof between stone gables, with two chimneys and the flag.
-local function roof(model: Model)
-	local eave = (K.maxZ - K.minZ) / 2 - 1.2
-	for _, s in { -1, 1 } do
-		Kit.slab(
-			model,
-			v(0, ROOF + 0.3, MID_Z + s * eave),
-			v(0, RIDGE, MID_Z),
-			Vector3.xAxis,
-			39.6,
-			0.7,
-			vary(T.slate, 0.03),
-			"slateRoof",
-			"Roof"
-		)
-	end
-	Kit.block(model, CFrame.new(0, RIDGE + 0.25, MID_Z), v(40, 0.5, 1.2), vary(T.slate, 0.06), "slateRoof", "Ridge")
-	for _, sx in { -1, 1 } do
-		local x = sx * (K.maxX - 2.4)
-		Kit.triangle(
-			model,
-			CFrame.fromMatrix(v(x, ROOF, MID_Z), Vector3.zAxis, Vector3.yAxis),
-			2 * eave,
-			RIDGE - ROOF,
-			1.2,
-			vary(T.ashlar, 0.03),
-			"ashlar"
-		)
-		local outer = v(x + sx * 0.6, 0, MID_Z)
-		window(model, CFrame.lookAt(outer, outer + v(sx, 0, 0)) * CFrame.new(0, ROOF + 3.6, 0), 1.6, 2.2, false, false)
-	end
-	for i, x in { -11, 11 } do
-		local stack = box(
-			model,
-			v(x - 1.2, ROOF + 4, MID_Z + 5),
-			v(x + 1.2, RIDGE + 4.2, MID_Z + 7.4),
-			vary(T.rubble, 0.05),
-			"rubble",
-			"Chimney"
-		)
-		local cap = Kit.block(
-			model,
-			CFrame.new(x, RIDGE + 4.4, MID_Z + 6.2),
-			v(3, 0.4, 3),
-			vary(T.flagstone, 0.05),
-			"flagstone",
-			"ChimneyCap"
-		)
-		if i == 2 then
-			Build.smoke(cap, 3, 0.1)
+		-- Quoins up the keep's corner, and loops in the two outer faces.
+		local cx = if t.sx < 0 then t.x0 else t.x1
+		local cz = if t.sz < 0 then t.z0 else t.z1
+		quoins(model, cx, cz, t.sx, t.sz, PLINTH_TOP, 51.4)
+		local midX, midZ = (t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2
+		local faceX = faceAt(midX, cz, v(0, 0, t.sz))
+		local faceZ = faceAt(cx, midZ, v(t.sx, 0, 0))
+		for _, y in { 15, 30, 46.5 } do
+			loop(model, faceX, 0, y, 2.6)
+			loop(model, faceZ, 0, y, 2.6)
 		end
-		stack.Name = "Chimney"
 	end
-	Props.flag(model, v(0, RIDGE + 0.5, MID_Z), 16, 10, "ravenhold")
-	for _, x in { K.minX, K.maxX } do
-		Props.flag(model, v(x, 58.9, K.maxZ), 4, 3, "ravenhold")
-	end
-end
-
----------------------------------------------------------------------------
--- The porch and great door.
-
-local function porch(model: Model)
-	local stone = T.ashlar
-	-- One step outside, three inside, up to a landing at the door.
-	local steps = {
-		{ K.minZ - 1.4, K.minZ, 0.3 },
-		{ K.minZ, K.minZ + 1.2, 0.6 },
-		{ K.minZ + 1.2, K.minZ + 2.4, 1.2 },
-		{ K.minZ + 2.4, DOOR_Z, 1.8 },
-	}
-	for _, step in steps do
-		box(
-			model,
-			v(-PORCH_HALF, -1, step[1]),
-			v(PORCH_HALF, step[3], step[2]),
-			vary(T.flagstone, 0.05),
-			"flagstone",
-			"Step"
-		)
-	end
-	-- The vault through the porch, the corners above it filled, a hood mould.
-	Kit.arch(model, CFrame.new(0, 12, K.minZ + PORCH_DEPTH / 2), 4.6, 1.6, PORCH_DEPTH, 0, 180, 11, stone, "ashlar")
-	for _, s in { -1, 1 } do
-		box(
-			model,
-			v(s * 3.5, 15.4, K.minZ),
-			v(s * PORCH_HALF, PORCH_TOP, DOOR_Z),
-			vary(stone, 0.03),
-			"ashlar",
-			"Spandrel"
-		)
-		-- Colonnettes under the springing.
-		local x, z = s * 4.6, K.minZ + 0.4
-		Kit.drum(model, CFrame.new(x, 0.8, z), 0.4, 0.5, vary(stone, 0.04), "ashlar", "Base")
-		Kit.drum(model, CFrame.new(x, 6.2, z), 10.4, 0.4, vary(stone, 0.04), "ashlar", "Colonnette")
-		Kit.block(model, CFrame.new(x, 11.7, z), v(1.1, 0.6, 1.1), vary(stone, 0.04), "ashlar", "Capital")
-	end
-	Kit.arch(model, CFrame.new(0, 12, K.minZ - 0.2), 6.2, 0.8, 0.6, -4, 184, 13, stone, "ashlar")
-	-- Oak doors with iron straps under their own arch.
-	local oak = Build.rgb(140, 112, 86)
-	for _, s in { -1, 1 } do
-		Kit.block(model, CFrame.new(s * 1.7, 6.2, DOOR_Z - 0.15), v(3.35, 8.8, 0.3), vary(oak, 0.04), "planks", "Door")
-		box(model, v(s * 3.4, 1.8, DOOR_Z - 0.5), v(s * 4.3, 10.6, DOOR_Z), vary(stone, 0.04), "ashlar", "DoorJamb")
-		Kit.ball(model, CFrame.new(s * 0.6, 5.8, DOOR_Z - 0.4), 0.45, T.iron, "iron", "DoorRing", true)
-	end
-	Kit.cylinder(
+	-- Ravenhold's flag over the turret nearest the gate road's view.
+	local flagTurret = TURRETS[3] -- east, courtyard side
+	Props.flag(
 		model,
-		CFrame.new(0, 10.6, DOOR_Z - 0.05) * CFrame.Angles(0, math.pi / 2, 0),
-		v(0.3, 6.8, 6.8),
-		vary(oak, 0.04),
-		"planks",
-		"DoorHead"
+		v((flagTurret.x0 + flagTurret.x1) / 2, TURRET_TOP + 0.3, (flagTurret.z0 + flagTurret.z1) / 2),
+		9,
+		7,
+		"ravenhold"
 	)
-	for _, y in { 3.6, 8.4 } do
-		Kit.block(model, CFrame.new(0, y, DOOR_Z - 0.34), v(6.6, 0.3, 0.08), T.iron, "iron", "Strap", true)
-	end
-	Kit.block(model, CFrame.new(0, 6.2, DOOR_Z - 0.33), v(0.15, 8.8, 0.06), T.soot, "iron", "Seam", true)
-	Kit.arch(model, CFrame.new(0, 10.6, DOOR_Z - 0.25), 3.4, 0.9, 0.5, 0, 180, 9, stone, "ashlar")
-	-- A lantern hanging in the vault: the keep's one shadow-casting light.
-	local lanternZ = K.minZ + PORCH_DEPTH / 2
-	Kit.rod(model, v(0, 16.5, lanternZ), v(0, 13.6, lanternZ), 0.1, T.iron, "iron")
-	Kit.block(model, CFrame.new(0, 13.55, lanternZ), v(0.9, 0.2, 0.9), T.iron, "iron", "LanternCap", true)
-	local glass = Kit.glow(model, CFrame.new(0, 13, lanternZ), v(0.65, 0.9, 0.65), Kit.glowColor, "LanternGlow")
-	Kit.block(model, CFrame.new(0, 12.48, lanternZ), v(0.8, 0.15, 0.8), T.iron, "iron", "LanternBase", true)
-	local lamp = Instance.new("PointLight")
-	lamp.Range = 16
-	lamp.Brightness = 1.3
-	lamp.Color = Build.colors.windowGlow
-	lamp.Shadows = true
-	lamp.Parent = glass
-	-- Torches either side, soot above them, and banners on the pilasters.
-	for _, s in { -1, 1 } do
-		Build.torch(model, v(s * 6.8, 8, K.minZ - 0.05), v(0, 0, -1))
-		Build.part(model, {
-			name = "Soot",
-			size = v(1.8, 3.4, 0.05),
-			cframe = CFrame.new(s * 6.8, 12, K.minZ - 0.06),
-			color = T.soot,
-			transparency = 0.6,
-			decor = true,
-		})
-		Props.banner(model, CFrame.new(s * 11.5, 30, K.minZ - 0.95), 2.6, 11, "ravenhold")
-	end
 end
 
--- Weathering: mismatched repair stones, moss on the north ledges, and ivy
--- climbing the east and west faces near their south corners.
-local function weathering(model: Model)
-	for _ = 1, 14 do
-		local face = FACES[rng:NextInteger(1, #FACES)]
-		local a = between(-face.half + 4, face.half - 4)
-		if not (face.north and math.abs(a) < 8) then
-			Kit.block(
+-- Windows: loops in the basement, modest windows on the first floor and the
+-- great hall's tall ones above. The courtyard face shows only what the stair
+-- and forebuilding leave clear. Putlog holes in a few rows.
+local function towerWindows(model: Model)
+	local bay = 11.85 -- the outer bays' centres on the long faces
+	window(model, FRONT, -bay, 15.5, 1.8, 3.6)
+	window(model, FRONT, -bay, 27.5, 2.6, 5)
+	twinWindow(model, FRONT, 0, 33.6)
+	window(model, FRONT, bay, 33.6, 1.4, 2.2)
+	for _, a in { -bay, 0, bay } do
+		if a ~= 0 then
+			loop(model, BACK, a, 5, 2.4)
+		end
+		window(model, BACK, a, 15.5, 1.8, 3.6)
+		window(model, BACK, a, 27.5, 2.6, 5)
+	end
+	for _, face in { WEST, EAST } do
+		loop(model, face, 0, 5, 2.4)
+		window(model, face, 0, 15.5, 1.8, 3.6)
+		window(model, face, 0, 27.5, 2.6, 5)
+		putlog(model, face, -3.4, 21.6)
+		putlog(model, face, 3.2, 21.6)
+		putlog(model, face, -3.6, 36.6)
+	end
+	for _, a in { -14.2, -5.4, 4.8, 14 } do
+		putlog(model, BACK, a, 21.6)
+	end
+	for _, a in { -9.6, 3.4, 10.2 } do
+		putlog(model, BACK, a, 36.6)
+	end
+	putlog(model, FRONT, -13.6, 21.8)
+	putlog(model, FRONT, -10, 36.6)
+end
+
+-- A twin-span slate roof behind the parapet: two ridges east to west, stone
+-- gables at the ends, a lead gutter in the valley.
+local function roof(model: Model)
+	local x0, x1 = X0 + PARAPET, X1 - PARAPET
+	local z0, z1 = Z0 + PARAPET, Z1 - PARAPET
+	local valley = (z0 + z1) / 2
+	local rise = 8
+	local width = x1 - x0
+	for _, span in { { z0, valley }, { valley, z1 } } do
+		local mid = (span[1] + span[2]) / 2
+		local ridge = WALK + rise
+		for _, eave in span do
+			Kit.slab(
 				model,
-				face.frame * CFrame.new(a, between(11, 18.5), -0.04), -- above the batter, below the string course
-				v(between(1.4, 2.2), between(0.7, 1), 0.1),
-				vary(T.ashlar, 0.12),
-				"ashlar",
-				"Repair",
-				true
+				v(0, WALK + 0.3, eave),
+				v(0, ridge, mid),
+				Vector3.xAxis,
+				width,
+				0.6,
+				ROOF_SLATE,
+				"slateRoof",
+				"Roof"
+			)
+		end
+		Kit.block(model, CFrame.new(0, ridge + 0.2, mid), v(width, 0.5, 0.9), ROOF_SLATE, "slateRoof", "Ridge")
+		for _, x in { x0 + 0.6, x1 - 0.6 } do
+			Kit.triangle(
+				model,
+				CFrame.fromMatrix(v(x, WALK, mid), Vector3.zAxis, Vector3.yAxis),
+				span[2] - span[1],
+				rise + 0.3,
+				1.2,
+				STONE,
+				"ashlar"
 			)
 		end
 	end
-	local north = FACES[1]
-	for _, y in { 20.9, 31.9 } do
-		for _ = 1, 4 do
-			local length = between(2, 6)
-			local a = between(-north.half + length / 2, north.half - length / 2)
-			Build.part(model, {
-				name = "Moss",
-				size = v(length, 0.1, 0.45),
-				cframe = north.frame * CFrame.new(a, y + 0.05, -0.25),
-				color = vary(T.moss, 0.12),
-				material = Enum.Material.LeafyGrass,
-				decor = true,
-			})
+	box(model, v(x0, WALK, valley - 0.6), v(x1, WALK + 0.45, valley + 0.6), LEAD, "flagstone", "Gutter")
+end
+
+---------------------------------------------------------------------------
+-- The forebuilding, the stair and the door.
+
+local function forebuilding(model: Model)
+	-- The chapel bay is solid; under the porch, the podium carries the landing.
+	box(model, v(PORCH_X1, -1, FB_Z0), v(FB_X1, FB_WALK, Z0), STONE, "ashlar", "Forebuilding")
+	box(model, v(FB_X0, -1, FB_Z0), v(PORCH_X1, FLOOR, Z0), STONE, "ashlar", "Landing")
+	-- The porch: an arch to the courtyard, an arch on the stair side, a vault.
+	local frontWall = 1.2
+	local r, spring = 3, FLOOR + 5
+	archedWall(model, FB_FRONT, FB_X0, PORCH_X1, frontWall, DOOR_X, r, FLOOR, spring, FB_WALK)
+	local west = faceAt(FB_X0, 0, -Vector3.xAxis) -- along it, a = -z
+	local wz0 = FB_Z0 + frontWall
+	local wc = -(wz0 + Z0 - 1) / 2
+	archedWall(model, west, -Z0, -wz0, 1, wc, (Z0 - 1 - wz0) / 2, FLOOR, FLOOR + 6, FB_WALK)
+	box(model, v(FB_X0, FLOOR + 9.5, wz0), v(PORCH_X1, FB_WALK, Z0), STONE, "ashlar", "Vault")
+	-- The courtyard arch's outer order: nook shafts, an order ring and a hood.
+	local springAt = FB_FRONT * CFrame.new(DOOR_X, spring, 0)
+	for _, s in { -1, 1 } do
+		local shaft = FB_FRONT * CFrame.new(DOOR_X + s * (r * 1.3 + 0.3), 0, -0.35)
+		local col =
+			Kit.drum(model, shaft * CFrame.new(0, FLOOR + 2.6, 0), 4.2, 0.3, DRESSED, "ashlar", "Colonnette", true)
+		col.CanCollide = false
+		trim(model, shaft * CFrame.new(0, FLOOR + 0.25, 0), v(0.9, 0.5, 0.9), DRESSED, "ashlar", "Base")
+		trim(model, shaft * CFrame.new(0, spring - 0.3, 0), v(1, 0.6, 1), DRESSED, "ashlar", "Capital")
+	end
+	ring(model, springAt * CFrame.new(0, 0, -0.35), r * 1.3, 0.6, 0.7, 11, DRESSED)
+	dripMould(model, springAt, r * 1.3 + 0.6, 0.7, 11)
+	-- String courses round the forebuilding, and its quoins and plinth.
+	course(model, v(FB_X0, 10.3, FB_Z0 - 0.4), v(FB_X1 + 0.4, FLOOR, Z0))
+	course(model, v(FB_X0 - 0.4, 22.5, FB_Z0 - 0.4), v(FB_X1 + 0.4, 23.2, Z0))
+	quoins(model, FB_X0, FB_Z0, -1, -1, FLOOR + 9.5, 29.5) -- above the porch's arches
+	quoins(model, FB_X1, FB_Z0, 1, -1, PLINTH_TOP, 29.5)
+	batter(model, FB_FRONT, FB_X0, FB_X1 + 1.5, 1.5)
+	batter(model, FB_EAST, -(Z0 - FB_Z0) / 2 - 1.5, (Z0 - FB_Z0) / 2, 1.5)
+	-- The parapet, crenellated, over a lead flat.
+	local t = 2
+	box(model, v(FB_X0, FB_WALK, FB_Z0), v(FB_X1, 29.5, FB_Z0 + t), STONE, "ashlar", "Parapet")
+	box(model, v(FB_X0, FB_WALK, FB_Z0 + t), v(FB_X0 + t, 29.5, Z0), STONE, "ashlar", "Parapet")
+	box(model, v(FB_X1 - t, FB_WALK, FB_Z0 + t), v(FB_X1, 29.5, Z0), STONE, "ashlar", "Parapet")
+	box(model, v(FB_X0 - 0.2, 29.5, FB_Z0 - 0.2), v(FB_X1 + 0.2, 29.8, FB_Z0 + t), STONE, "flagstone", "Coping")
+	box(model, v(FB_X0 - 0.2, 29.5, FB_Z0 + t), v(FB_X0 + t, 29.8, Z0), STONE, "flagstone", "Coping")
+	box(model, v(FB_X1 - t, 29.5, FB_Z0 + t), v(FB_X1 + 0.2, 29.8, Z0), STONE, "flagstone", "Coping")
+	box(model, v(FB_X0 + t, FB_WALK, FB_Z0 + t), v(FB_X1 - t, FB_WALK + 0.2, Z0), LEAD, "flagstone", "LeadFlat")
+	merlons(model, FB_FRONT, FB_X0, FB_X1, 29.8, 32.5, t)
+	merlons(model, west, -Z0, -FB_Z0, 29.8, 32.5, t)
+	merlons(model, FB_EAST, -(Z0 - FB_Z0) / 2, (Z0 - FB_Z0) / 2, 29.8, 32.5, t)
+	-- The chapel's window and loop, front and east.
+	local chapel = (PORCH_X1 + FB_X1) / 2
+	loop(model, FB_FRONT, chapel, 5, 2.2)
+	window(model, FB_FRONT, chapel, 14, 2.2, 4.2)
+	loop(model, FB_EAST, 0, 5, 2.2)
+	window(model, FB_EAST, 0, 14, 1.8, 3.6)
+	putlog(model, FB_FRONT, 2.4, 25)
+	putlog(model, FB_FRONT, 11.6, 25)
+	-- Banners in Ravenhold's woad and ochre either side of the chapel window.
+	for _, x in { chapel - 4.4, chapel + 4.4 } do
+		Props.banner(model, CFrame.new(x, 21.6, FB_Z0 - 0.55), 2.4, 8.5, "ravenhold")
+	end
+	-- A lantern hanging in the porch: the keep's one shadow-casting light.
+	local lz = (wz0 + Z0) / 2 - 0.6
+	Kit.rod(model, v(DOOR_X, FLOOR + 9.5, lz), v(DOOR_X, FLOOR + 7.6, lz), 0.1, T.iron, "iron")
+	trim(model, CFrame.new(DOOR_X, FLOOR + 7.55, lz), v(0.9, 0.2, 0.9), T.iron, "iron", "LanternCap")
+	local glass = Kit.glow(model, CFrame.new(DOOR_X, FLOOR + 7, lz), v(0.65, 0.9, 0.65), Kit.glowColor, "LanternGlow")
+	glass.CanCollide = false
+	trim(model, CFrame.new(DOOR_X, FLOOR + 6.48, lz), v(0.8, 0.15, 0.8), T.iron, "iron", "LanternBase")
+	local lamp = Instance.new("PointLight")
+	lamp.Range = 14
+	lamp.Brightness = 1
+	lamp.Color = Build.colors.windowGlow
+	lamp.Shadows = true
+	lamp.Parent = glass
+end
+
+-- The stair: solid steps along the courtyard face from the west, up to the
+-- landing, behind a parapet that follows the slope.
+local function stair(model: Model)
+	local run = (FB_X0 + 1 - STAIR_X0) / STEPS
+	for i = 1, STEPS do
+		local x0 = STAIR_X0 + (i - 1) * run
+		local tone = if i % 3 == 0 then LOW else STONE
+		box(model, v(x0, -1, STAIR_Z0), v(x0 + run, i * FLOOR / STEPS, Z0), tone, "flagstone", "Step")
+	end
+	-- The wall under the parapet, then the sloped parapet and its coping.
+	local foot, head = v(STAIR_X0, 0, 0), v(FB_X0 + 1, FLOOR, 0)
+	local z = FB_Z0 + 0.5
+	local slope = (head - foot).Unit
+	local below = foot - slope * (1 / slope.Y) -- where the line meets y = -1
+	local length = (head - below).Magnitude * slope.X
+	Kit.wedge(
+		model,
+		CFrame.fromMatrix(v((below.X + head.X) / 2, (FLOOR - 1) / 2, z), -Vector3.zAxis, Vector3.yAxis, Vector3.xAxis),
+		v(1, FLOOR + 1, length),
+		STONE,
+		"ashlar",
+		"StairWall"
+	)
+	local tall = 2.8
+	local cos = slope.X
+	-- The parapet stops where it meets the forebuilding's face.
+	local meet = foot + slope * ((FB_X0 - foot.X) / slope.X)
+	Kit.slab(
+		model,
+		v(foot.X, tall / 2, z),
+		v(meet.X, meet.Y + tall / 2, z),
+		Vector3.zAxis,
+		1,
+		tall * cos,
+		STONE,
+		"ashlar",
+		"StairParapet"
+	)
+	Kit.slab(
+		model,
+		v(foot.X, tall + 0.15, z),
+		v(meet.X, meet.Y + tall + 0.15, z),
+		Vector3.zAxis,
+		1.3,
+		0.3,
+		STONE,
+		"flagstone",
+		"StairCoping"
+	)
+	-- A newel at the foot.
+	box(model, v(STAIR_X0 - 1, -1, FB_Z0), v(STAIR_X0 + 0.2, 3.6, FB_Z0 + 1.1), DRESSED, "ashlar", "Newel")
+	box(
+		model,
+		v(STAIR_X0 - 1.2, 3.6, FB_Z0 - 0.15),
+		v(STAIR_X0 + 0.4, 3.9, FB_Z0 + 1.25),
+		STONE,
+		"flagstone",
+		"NewelCap"
+	)
+	putlog(model, FB_FRONT, -18.6, 1.6)
+	putlog(model, FB_FRONT, -13.8, 5.2)
+end
+
+-- The great door in the tower face behind the porch: an oak leaf with iron
+-- strap hinges and studs, in two receding orders of dressed stone with nook
+-- shafts, under a hood mould.
+local function door(model: Model)
+	local base = FRONT * CFrame.new(DOOR_X, FLOOR, 0)
+	local w, h = 4.4, 5.4 -- the opening, and its height to the springing
+	local r = w / 2
+	Kit.block(model, base * CFrame.new(0, h / 2, -0.15), v(w, h, 0.3), OAK, "planks", "DoorLeaf")
+	Kit.cylinder(
+		model,
+		base * CFrame.new(0, h, -0.16) * CFrame.Angles(0, math.pi / 2, 0),
+		v(0.3, w, w),
+		OAK,
+		"planks",
+		"DoorHead"
+	)
+	for _, x in { -1.65, -0.55, 0.55, 1.65 } do
+		local tall = h + math.sqrt(r * r - x * x)
+		trim(model, base * CFrame.new(x, tall / 2, -0.32), v(0.07, tall, 0.05), OAK_SEAM, "planks", "Seam")
+	end
+	-- Strap hinges from the hinge side (west), each ending in a split curl.
+	local iron = T.iron
+	for _, y in { 1, 3, 5 } do
+		local reach = 3.6
+		local endX = -r + reach
+		trim(model, base * CFrame.new(-r + reach / 2, y, -0.34), v(reach, 0.32, 0.06), iron, "iron", "Strap")
+		for _, turn in { -0.6, 0.6 } do
+			trim(
+				model,
+				base * CFrame.new(endX, y, -0.34) * CFrame.Angles(0, 0, turn) * CFrame.new(0.3, 0, 0),
+				v(0.7, 0.18, 0.06),
+				iron,
+				"iron",
+				"StrapCurl"
+			)
+		end
+		for _, x in { -1.6, -0.6, 0.4 } do
+			local stud = Kit.ball(model, base * CFrame.new(x, y, -0.37), 0.2, iron, "iron", "Stud", true)
+			stud.CanCollide = false
 		end
 	end
-	for _, face in { FACES[3], FACES[4] } do
-		-- Along -11.5 on the west face and +11.5 on the east is near z = 57.5.
-		local centre = if face == FACES[3] then -11.8 else 11.8
-		for i = 1, 9 do
-			local y = 4 + i * 1.7 -- rooted above the battered plinth
-			local spread = 1.2 * (1 - y / 24)
-			Build.part(model, {
-				name = "Ivy",
-				size = v(between(1.2, 2.4), between(1.5, 2.8), 0.2),
-				cframe = face.frame
-					* CFrame.new(centre + between(-spread, spread), y, -0.12)
-					* CFrame.Angles(0, 0, between(-0.4, 0.4)),
-				color = vary(Build.rgb(58, 74, 42), 0.12),
-				material = Enum.Material.LeafyGrass,
-				decor = true,
-			})
-		end
+	-- A ring pull on a boss, and the lock plate under it.
+	local pull = base * CFrame.new(1.35, 4, -0.38)
+	local boss = Kit.ball(model, pull, 0.4, iron, "iron", "Boss", true)
+	boss.CanCollide = false
+	local ringPoints = { v(0, 0, -0.05), v(0.38, -0.45, -0.05), v(0, -0.9, -0.05), v(-0.38, -0.45, -0.05) }
+	for i, p in ringPoints do
+		local q = ringPoints[i % #ringPoints + 1]
+		local rod = Kit.stick(model, pull, p, q, 0.09, iron, "iron", true)
+		rod.CanCollide = false
 	end
+	trim(model, base * CFrame.new(1.35, 2.5, -0.33), v(0.4, 0.7, 0.06), iron, "iron", "LockPlate")
+	-- A worn threshold stone.
+	box(
+		model,
+		v(DOOR_X - r - 0.6, FLOOR - 0.2, Z0 - 1.2),
+		v(DOOR_X + r + 0.6, FLOOR + 0.08, Z0),
+		DRESSED,
+		"flagstone",
+		"Threshold"
+	)
+	-- The inner order: plain jambs and a ring.
+	for _, s in { -1, 1 } do
+		trim(model, base * CFrame.new(s * (r + 0.35), h / 2, -0.4), v(0.7, h, 0.8), DRESSED, "ashlar", "Jamb")
+	end
+	ring(model, base * CFrame.new(0, h, -0.4), r, 0.7, 0.8, 7, DRESSED)
+	-- The outer order: jambs with nook shafts, capitals, bases and a ring.
+	local outer = r + 0.7
+	for _, s in { -1, 1 } do
+		trim(model, base * CFrame.new(s * (outer + 0.35), h / 2, -0.5), v(0.7, h, 1), DRESSED, "ashlar", "Jamb")
+		local shaftX = s * (outer + 0.35)
+		local col = Kit.drum(
+			model,
+			base * CFrame.new(shaftX, 0.5 + 2.2, -1.25),
+			4.4,
+			0.3,
+			DRESSED,
+			"ashlar",
+			"Colonnette",
+			true
+		)
+		col.CanCollide = false
+		trim(model, base * CFrame.new(shaftX, 0.25, -1.1), v(0.9, 0.5, 0.9), DRESSED, "ashlar", "Base")
+		trim(model, base * CFrame.new(shaftX, h - 0.275, -1.1), v(0.95, 0.55, 0.95), DRESSED, "ashlar", "Capital")
+	end
+	ring(model, base * CFrame.new(0, h, -0.8), outer, 0.7, 1.6, 9, DRESSED)
+	dripMould(model, base * CFrame.new(0, h, 0), outer + 0.7, 1.6, 9)
 end
 
 ---------------------------------------------------------------------------
@@ -771,16 +959,15 @@ end
 
 function Keep.build(map: Folder)
 	local keep = Build.model("Keep", map)
-	body(keep)
-	buttresses(keep)
-	task.wait()
+	tower(keep)
 	turrets(keep)
-	windows(keep)
 	task.wait()
-	battlements(keep)
+	towerWindows(keep)
 	roof(keep)
-	porch(keep)
-	weathering(keep)
+	task.wait()
+	forebuilding(keep)
+	stair(keep)
+	door(keep)
 	task.wait()
 	local daisModel = Build.model("Dais", map)
 	local centre, top = dais(daisModel)
