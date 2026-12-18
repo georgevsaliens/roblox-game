@@ -32,7 +32,8 @@ Shared by every game, at the top:
 - `template/`: the blank game that new games start from.
 - `.lune/`: the task scripts behind the commands below.
 - `.claude/`: Claude Code's subagents, permissions, and a hook that lints and
-  type-checks every file an agent edits. `.mcp.json` connects it to Studio.
+  type-checks every Luau file an agent edits in a game's `src/`. `.mcp.json`
+  connects it to Studio.
 - `rokit.toml` pins the tool versions; `selene.toml`, `luau_extra.yml`,
   `stylua.toml` and `.luaurc` configure the linter, formatter and type checker.
 

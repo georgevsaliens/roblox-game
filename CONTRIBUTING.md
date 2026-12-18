@@ -10,7 +10,8 @@ You name a game and describe what you want in player terms, e.g. "in bullseye-ba
 add a shop where points buy a speed boost". The agent reads that game's `docs/`,
 makes a branch, builds the change, runs the checks, playtests it through Studio,
 and writes an entry in the game's `docs/progress.md` saying what changed and how to
-see it. You check it in Studio and merge it on GitHub.
+see it. You check it in Studio, ask the agent to open a pull request, and merge it
+on GitHub.
 
 The repo is the only shared memory. Each game's `docs/` folder holds its state:
 what it is (`game.md`), what was done (`progress.md`), what is next (`backlog.md`)
@@ -22,11 +23,11 @@ into those files, and agents are told to put it there.
 
 Studio runs on macOS and Windows only.
 
-1. **The repo.** Accept the GitHub invitation (it arrives by email and at
-   github.com/notifications), then clone it:
-   `git clone https://github.com/georgevsaliens/roblox-game.git`. Installing the
-   GitHub CLI (`gh`) and running `gh auth login` lets your agent open pull requests
-   for you.
+1. **The repo.** Install Git, the GitHub CLI and Claude Code (Mac:
+   `brew install git gh`, and Claude Code from claude.com/claude-code). Accept the
+   GitHub invitation (it arrives by email and at github.com/notifications), run
+   `gh auth login`, then `gh repo clone georgevsaliens/roblox-game`. Signing in
+   with `gh` also lets your agent push and open pull requests.
 2. **Roblox Studio.** Mac: `brew install --cask robloxstudio`, or download from
    create.roblox.com. Windows: download from create.roblox.com. Open it and sign in.
 3. **Rokit** (installs the pinned tools).
@@ -40,9 +41,11 @@ Studio runs on macOS and Windows only.
    already yours). Two people must not sync code into the same place. In Studio:
    New > Baseplate. In the Explorer select Workspace, and in Properties set
    `UseNewLuauTypeSolver` to Enabled. Then File > Publish to Roblox as a private game
-   named `DEV - <game> - <your name>`. Ask your agent to add its place ID to
-   `servePlaceIds` in that game's `default.project.json`; that is your first pull
-   request.
+   named `DEV - <game> - <your name>`. (A Baseplate is enough for games that build
+   their map in code, like Bullseye Bay. For a game whose map lives in its place,
+   open that place and use File > Publish to Roblox As instead.) Once step 7 is
+   done, ask your agent to add the place ID to `servePlaceIds` in that game's
+   `default.project.json`; that is your first pull request.
 6. **Let agents see Studio.** In Studio: Assistant > ... > Manage MCP Servers >
    turn on "Enable Studio as MCP server". This repo's `.mcp.json` already points
    Claude Code at it on a Mac. On Windows, run once in this repo:
@@ -56,9 +59,10 @@ Studio runs on macOS and Windows only.
 8. **Check it all works:** `lune run check` should end with "All checks passed".
 
 Using an agent other than Claude Code (Codex, Cursor): it reads `AGENTS.md`, which
-holds every rule. The subagents, the post-edit hook and `.mcp.json` are Claude
-Code's, so connect Studio's MCP server in that tool's own settings, and have it run
-`lune run check` before it finishes.
+holds the rules; ask it to follow the step-by-step workflow in `CLAUDE.md` too. The
+subagents, the post-edit hook and `.mcp.json` are Claude Code's, so connect Studio's
+MCP server in that tool's own settings, and have it run `lune run check` before it
+finishes.
 
 ## Every session
 
@@ -84,16 +88,16 @@ games. To play what a worktree holds, run `rojo serve` from inside that worktree
 
 ## Working together
 
-- **Say what you are taking.** Tell each other which game and task you are on, and
-  put your name in brackets on its backlog item. Two people can work on one game,
-  but changing the same files at once means merge conflicts.
+- **Say what you are taking.** Tell each other which game and task you are on.
+  Two people can work on one game, but changing the same files at once means merge
+  conflicts.
 - **One branch per task, started from an up-to-date `main`.** Your agent makes the
   branch; nobody commits to `main` directly.
 - **Changes reach `main` through a pull request.** When you are happy with the work,
   ask your agent to push the branch and open a pull request. GitHub runs
   `lune run check` on it (the "CI" check). Whoever asked for the change checks it
-  in Studio and merges it on GitHub; then delete the branch, and everyone runs
-  `git switch main && git pull`.
+  in Studio and, once the check is green, merges it on GitHub; then delete the
+  branch, and everyone runs `git switch main && git pull`.
 - **To try the other person's pull request**, run `gh pr checkout <number>`, then
   `rojo serve games/<name>`, and follow "How to see it" in its progress entry.
 - **If GitHub says a branch has conflicts**, ask your agent to update the branch
@@ -157,8 +161,10 @@ answering that and pressing Publish releases the game to the public.
 
 Each time there is something new to show:
 
-1. Check out `main` and let Rojo sync the game. Studio shows whatever branch this
-   folder is on, so publishing from an agent's branch ships unfinished work.
+1. Check out `main`, open the game's published place (not your DEV place), and
+   let Rojo sync the game. Studio shows whatever branch this folder is on, so
+   publishing from an agent's branch ships unfinished work. Only someone with edit
+   access to that place can publish it (Bullseye Bay's is on George's account).
 2. File > Publish to Roblox. Testers rejoin to get the new version.
 3. Join their server to play together. This is also the two-player check for
    anything multiplayer.

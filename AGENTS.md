@@ -104,6 +104,8 @@ There is no `src/` or `tests/` at the repo root. All of these are inside `<game>
 
 - MCP is for looking and testing: read the instance tree, run playtests, read
   the console, take screenshots, run Luau in Server or Client context during play.
+- Studio's skills and `get_best_practices` are the current word on Roblox APIs. On
+  how this repo works (Rojo, layout, workflow), this file and the decisions win.
 - Call `list_roblox_studios` first. Use the Studio whose `placeId` is in the game's
   `servePlaceIds`, and pass its `studio_id`; another window is another game. If none
   matches, that game is not open or Studio's MCP server is off: say so and skip
@@ -131,7 +133,8 @@ There is no `src/` or `tests/` at the repo root. All of these are inside `<game>
 
 - One branch per task, for one game (`feat/<game name>-<short-name>`, `fix/...`;
   workshop changes: `chore/<short-name>`), started from an up-to-date `main`
-  (`git switch main && git pull`). Never commit to `main` directly.
+  (`git switch main && git pull`). To continue a task or fix its open pull
+  request, work on its existing branch instead. Never commit to `main` directly.
 - Work reaches `main` only through a pull request on GitHub
   (`georgevsaliens/roblox-game`, private). Push the branch and open the pull
   request when the human asks; CI runs `lune run check` on it. The human reviews in

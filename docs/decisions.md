@@ -67,7 +67,8 @@ any agent can read them offline.
 
 ## 2026-12-16: Testers play a published build; they do not get the repo
 
-People who only playtest and give ideas are added as early testers of a game's private published place; they do not get the GitHub repo.
+People who only playtest and give ideas are added as early testers of a game's
+private published place; they do not get the GitHub repo.
 They need only an age-checked Roblox account and the Roblox app; the code stays
 private and nothing on their machine needs setting up. Plain Play access does not
 work until the game has a content rating (Roblox's early-testers announcement, read
@@ -105,8 +106,9 @@ worktree each, and anyone given the repo sees every game.
 ## 2026-12-17: Work reaches `main` through pull requests on GitHub
 
 Two people now work in one repo on separate machines. Merging on GitHub keeps a
-single `main` that both pull, and CI runs `lune run check` on every change before
-it lands. (Until now branches were merged locally and nothing was pushed.) Tasks
+single `main` that both pull, and CI runs `lune run check` on every pull request,
+so a failing check shows before anything lands. (GitHub Free cannot make a private
+repo's checks block a merge; merge only when the check is green.) (Until now branches were merged locally and nothing was pushed.) Tasks
 still live in `backlog.md` files, not GitHub Issues (2026-12-14). Steps:
 `CONTRIBUTING.md`, "Working together".
 

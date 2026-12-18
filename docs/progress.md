@@ -35,7 +35,7 @@ not only playtest.
   cousin builds and has the repo.
 - **Less to dig through.** The raw research notes behind the two reports in
   `docs/research/` are gone. They stay in Git history:
-  `git show ffebc2d:docs/research/notes/` lists them.
+  `git show 1c9aba4:docs/research/notes/` lists them.
 - **Studio tool permissions.** `.claude/settings.json` allowed a Studio MCP tool
   called `skill` that no longer exists; it now allows `list_roblox_skills`,
   `get_roblox_skill` and `get_best_practices`, which Studio tells every agent to
