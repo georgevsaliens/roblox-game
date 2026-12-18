@@ -1,22 +1,27 @@
 --!strict
 -- The gatehouse and the sally port, both in the north wall.
--- Gatehouse: two square towers in front of the main gate, joined by a screen
--- wall with a deep round arch (two orders of voussoirs, a keystone and a hood
--- mould), the raised portcullis in its slot behind the arch, and a chamber
--- over the passage with murder holes in its floor. One corbelled,
--- machicolated parapet runs across the whole front, with the castle's arms
--- carved in it over the arch. The towers have battered plinths, quoins, a
--- string course level with the curtain wall's, crossbow loops, a lit window,
--- banners, torches, slate pyramid roofs with flags, and a door onto the walk.
+--
+-- Gatehouse, after Harlech and Caernarfon: two D-shaped towers in front of
+-- the gate, rising 20 studs above the curtain's walk on battered feet, with
+-- string courses, arrow loops, a window, banners and a door onto the walk.
+-- Each carries a corbelled, machicolated parapet (a real slot between the
+-- tower face and the parapet) and a stair turret under a steep slate cone.
+-- Between them a gate hall spans the passage on a deep, two-centred
+-- (pointed) arch of two orders under a hood mould, with a recessed tympanum
+-- behind; the passage ceiling behind the arch has murder holes, and the
+-- portcullis hangs raised in its grooves just behind the hall. The hall has
+-- its own machicolated parapet and Ravenhold's arms carved below it.
+--
 -- The doorway itself (GATE_WIDTH x GATE_HEIGHT through the wall) stays empty:
 -- GateService builds and breaks the doors. Between the towers nothing comes
 -- below Y = GATE_HEIGHT except flat stains at most 0.05 thick, and the slot
--- between the chamber and the wall (Z = -56..-53.5) stays open for the oil,
--- which pours from the outer face of the wall's parapet above it.
+-- between the hall and the wall (Z = -56.5..-53.5) stays open for the oil,
+-- which pours from the outer face of the wall's parapet above it (Walls).
+--
 -- Sally port: an invisible "SallyBarrier" fills the doorway (defenders pass,
 -- invaders do not), with the heavy door swung open against the passage side,
--- a dressed stone surround with a relieving arch, torches, and a "SALLY PORT"
--- sign above it on both faces.
+-- quoined jambs, a lintel under a segmental relieving arch and drip mould on
+-- both faces, torches, and a "SALLY PORT" sign above it on both faces.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,400 +37,303 @@ local K = Kit.colors
 
 local W = MapLayout.WALL
 local T = MapLayout.WALL_THICKNESS
-local TOP = MapLayout.WALKWAY_Y
 local GATE_HALF = MapLayout.GATE_WIDTH / 2
 local GATE_TOP = MapLayout.GATE_HEIGHT
+local WALL_FACE = W.minZ
 
--- The gatehouse towers: X = +-(9..21), standing out 10 studs from the wall.
+-- The towers: a straight part X = +-(9..19.5) out to DRUM_Z, ending in a
+-- half drum, so the front is at DRUM_Z - DRUM_R.
 local TOWER_INNER = GATE_HALF
-local TOWER_OUTER = 21
-local TOWER_FRONT = W.minZ - 10
-local TOWER_BACK = W.minZ
-local TOWER_TOP = 28.5 -- top of the masonry; the parapet stands on corbels here
-local REACH = 1.2 -- how far the corbelled parapet stands out from a face
-local PARAPET_DEPTH = 1.5
-local PARAPET_TOP = TOWER_TOP + 3
-local CORBEL_BOTTOM = TOWER_TOP - 1.65
-local FRONT_EDGE = TOWER_OUTER + REACH -- the front parapet runs X = -22.2..22.2
-local PARAPET_INNER = REACH - PARAPET_DEPTH -- inner side of a corbelled parapet
-local STRING_Y = 16.6 -- level with the curtain wall's string course
+local TOWER_OUTER = 19.5
+local DRUM_R = (TOWER_OUTER - TOWER_INNER) / 2
+local DRUM_X = (TOWER_OUTER + TOWER_INNER) / 2
+local DRUM_Z = WALL_FACE - 6.5
+local DRUM_SIDES = 16
+local BASE_Y = -4
+local HEAD = 42 -- the roof; the parapet stands on corbels below it
+local PARAPET_BASE = HEAD - 1.2
+local PARAPET_IN = 0.6 -- the machicolation slot, out from the face
+local PARAPET_OUT = 2.1
+local SILL = HEAD + 3
+local STRING_Y = 18.2 -- level with the curtain's
+local STRING_HIGH = 32
 local PLINTH_TOP = 5
+local BATTER = 1.8
+local TURRET_R = 2.4
+local TURRET_TOP = 54
+local TURRET_CONE = 10
 
--- Between the towers: the screen wall with the arch, the portcullis slot,
--- then the chamber over the passage. Z = -56..-53.5 stays open to the sky.
-local SCREEN_BACK = TOWER_FRONT + 2
-local PORTCULLIS_Z = SCREEN_BACK + 0.4
-local CHAMBER_FRONT = SCREEN_BACK + 0.8
-local CHAMBER_BACK = W.minZ - 4
-local CHAMBER_FLOOR = TOP + 0.5
-local ARCH_RING = 1.8 -- radial depth of the outer order's voussoirs
+-- The gate hall over the passage, with its pointed arch.
+local HALL_HALF = 9.8
+local HALL_FRONT = WALL_FACE - 9
+local HALL_BACK = WALL_FACE - 5 -- the oil slot runs from here (-57) to the parapet (-53.5)
+local ARCH_HALF = 8.5 -- half the opening at the springing
+local ARCH_RADIUS = 11.9 -- each side's arc; centred ARCH_RADIUS - ARCH_HALF beyond the middle
+local ARCH_OFFSET = ARCH_RADIUS - ARCH_HALF
+local INNER_ORDER = 1.2
+local OUTER_ORDER = 1.2
+local ARCH_DEPTH = 1.6 -- how deep the arch ring runs before the tympanum
+local EXTRADOS = ARCH_RADIUS + INNER_ORDER + OUTER_ORDER
+local CEILING = 24 -- the passage ceiling behind the arch
+local PORTCULLIS_Z = HALL_BACK + 0.25
+-- The arch springs just above the gateway, so its lowest voussoirs (set at
+-- an angle) stay above GATE_HEIGHT.
+local SPRING = GATE_TOP + 0.2
 
 local SALLY = MapLayout.SALLY_PORT_CENTER
 local SALLY_HALF = MapLayout.SALLY_PORT_WIDTH / 2
 local SALLY_HEIGHT = MapLayout.SALLY_PORT_HEIGHT
-local SIGN_Y = 15.55 -- between the relieving arch and the string course
+local SIGN_Y = 14.8
 
-local FRONT: Kit.Face = { alongX = true, face = TOWER_FRONT, out = -1 }
-local BACK: Kit.Face = { alongX = true, face = TOWER_BACK, out = 1 }
-local NORTH_OUT: Kit.Face = { alongX = true, face = W.minZ, out = -1 }
+local NORTH_OUT: Kit.Face = { alongX = true, face = WALL_FACE, out = -1 }
 local NORTH_IN: Kit.Face = { alongX = true, face = W.minZ + T, out = 1 }
+local HALL: Kit.Face = { alongX = true, face = HALL_FRONT, out = -1 }
+local HALL_REAR: Kit.Face = { alongX = true, face = HALL_BACK, out = 1 }
+local REAR: Kit.Face = { alongX = true, face = WALL_FACE, out = 1 }
 
 local function v(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, z)
-end
-
--- A gatehouse tower's outer side face (facing west or east).
-local function outerFace(side: number): Kit.Face
-	return { alongX = false, face = side * TOWER_OUTER, out = side }
-end
-
--- A gatehouse tower's face on the passage between the towers.
-local function passageFace(side: number): Kit.Face
-	return { alongX = false, face = side * TOWER_INNER, out = -side }
 end
 
 local function sorted(a: number, b: number): (number, number)
 	return math.min(a, b), math.max(a, b)
 end
 
-type RingOptions = {
-	-- Extra radial length of every other stone, and of the middle (key) stone.
-	long: number?,
-	key: number?,
-	-- Lowest Y (frame space) any stone may reach: the springing line.
-	floor: number?,
-	look: Kit.Look?,
-	color: Color3?,
-}
-
--- A ring of voussoirs in the plane of a face. `frame` is on the face at the
--- arch's centre (-Z out of the face). `count` stones run from angle a0 to a1
--- (radians from the frame's +X) between radius r0 and r0 + depth, out0..out1
--- from the face; alternate stones stand a little less proud so neighbours
--- never share a front face. A stone that would dip below the springing line
--- is lifted onto it.
-local function ring(
-	parent: Instance,
-	frame: CFrame,
-	r0: number,
-	depth: number,
-	a0: number,
-	a1: number,
-	count: number,
-	out0: number,
-	out1: number,
-	options: RingOptions?
-)
-	local opts: RingOptions = options or {}
-	local floor = opts.floor or 0
-	local step = (a1 - a0) / count
-	for i = 0, count - 1 do
-		local key = opts.key ~= nil and i * 2 == count - 1
-		local extra = if key then opts.key or 0 elseif i % 2 == 0 then opts.long or 0 else 0
-		local outer = r0 + depth + extra
-		local width = 2 * outer * math.sin(step / 2) + 0.06 + (if key then 0.2 else 0)
-		local proud = out1 + (if key then 0.12 elseif i % 2 == 1 then -0.06 else 0)
-		local length = outer - r0
-		local angle = a0 + (i + 0.5) * step
-		local mid = (r0 + outer) / 2
-		local lowest = mid * math.sin(angle)
-			- width / 2 * math.abs(math.cos(angle))
-			- length / 2 * math.abs(math.sin(angle))
-		local lift = math.max(0, floor - lowest)
-		local cf = CFrame.new(0, lift, 0)
-			* CFrame.Angles(0, 0, angle - math.pi / 2)
-			* CFrame.new(0, mid, -(out0 + proud) / 2)
-		Kit.block(
-			parent,
-			"Voussoir",
-			v(width, length, proud - out0),
-			frame * cf,
-			opts.look or "ashlar",
-			Build.vary(opts.color or K.paleAshlar, 0.05),
-			"trim"
-		)
-	end
-end
-
--- Quoins: dressed corner stones, alternately long and short, a little proud
--- of face f from `corner` along `dir` (+1 or -1), between y0 and y1. `first`
--- (0 or 1) sets which course starts long, so two faces of a corner interlock;
--- `lead` carries the stones past the corner to cover the other face's ends.
-local function quoins(
-	model: Model,
-	f: Kit.Face,
-	corner: number,
-	dir: number,
-	y0: number,
-	y1: number,
-	first: number,
-	lead: number
-)
-	local n = math.max(1, math.floor((y1 - y0) / 1.15))
-	local h = (y1 - y0) / n
-	for i = 0, n - 1 do
-		local length = if (i + first) % 2 == 0 then 1.8 else 1.1
-		local a0, a1 = sorted(corner - dir * lead, corner + dir * length)
-		Kit.slab(
-			model,
-			f,
-			"Quoin",
-			a0,
-			a1,
-			y0 + i * h + 0.04,
-			y0 + (i + 1) * h - 0.04,
-			-0.05,
-			0.12,
-			"ashlar",
-			Build.vary(K.paleAshlar, 0.05),
-			"trim"
-		)
-	end
-end
-
--- Corbels under a projecting parapet at the given points along f, with a
--- murder slot (a dark gap in the parapet's underside) between neighbours.
-local function corbelTable(model: Model, f: Kit.Face, positions: { number })
-	local at = table.clone(positions)
-	table.sort(at)
-	for i, a in at do
-		Kit.corbel(model, Kit.frame(f, a, TOWER_TOP), REACH, 1.3)
-		local nextAt = at[i + 1]
-		if nextAt and nextAt - a > 1.9 then
-			Kit.slab(
-				model,
-				f,
-				"MurderSlot",
-				a + 0.7,
-				nextAt - 0.7,
-				TOWER_TOP - 0.08,
-				TOWER_TOP,
-				0.15,
-				REACH - 0.15,
-				nil,
-				K.hole,
-				"decor"
-			)
-		end
-	end
-end
-
--- A parapet on the tower tops along f from a0 to a1, out0..out1 from the face.
-local function parapetRun(model: Model, f: Kit.Face, a0: number, a1: number, out0: number, out1: number)
-	Kit.pieces(a0, a1, 5, 9, function(p0, p1)
-		Kit.slab(model, f, "Parapet", p0, p1, TOWER_TOP, PARAPET_TOP, out0, out1, "ashlar", Build.vary(K.ashlar, 0.035))
-	end)
-end
-
 ---------------------------------------------------------------------------
--- Gatehouse towers.
+-- The D towers. `side` is -1 (west) or 1 (east). Angles on the drum are
+-- measured as phi: 0 straight out along the flank, 90 degrees straight
+-- ahead (north), 180 toward the passage.
 
--- A small oak door from the wall walk into a tower, in a stone surround.
--- `frame` is on the face at the threshold's centre.
-local function towerDoor(model: Model, frame: CFrame)
-	local stone = Build.vary(K.paleAshlar, 0.04)
-	Kit.onFace(model, frame, "Door", -1.4, 1.4, 0, 5.2, -0.05, 0.1, "planks", Build.vary(K.oak, 0.05), "trim")
-	Kit.onFace(model, frame, "DoorJamb", -2.05, -1.4, 0, 5.2, -0.1, 0.32, "ashlar", stone, "trim")
-	Kit.onFace(model, frame, "DoorJamb", 1.4, 2.05, 0, 5.2, -0.1, 0.32, "ashlar", stone, "trim")
-	Kit.onFace(model, frame, "DoorLintel", -2.25, 2.25, 5.2, 5.95, -0.1, 0.36, "ashlar", stone, "trim")
-	for _, y in { 1.1, 4.1 } do
-		Kit.onFace(model, frame, "DoorStrap", -1.35, 1.0, y - 0.11, y + 0.11, 0.1, 0.16, "iron", K.iron, "decor")
+local function drumOf(side: number): Kit.Drum
+	return { x = side * DRUM_X, z = DRUM_Z, radius = DRUM_R, sides = DRUM_SIDES }
+end
+
+local function angleAt(side: number, phi: number): number
+	return if side > 0 then -phi else math.pi + phi
+end
+
+local function phiOf(side: number, angle: number): number
+	local phi = if side > 0 then -angle else angle - math.pi
+	return (phi + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function flankOf(side: number): Kit.Face
+	return { alongX = false, face = side * TOWER_OUTER, out = side }
+end
+
+-- The drum faces' angles, phi from 11.25 degrees in steps of 22.5 up to maxPhi.
+local function drumFaces(side: number, maxPhi: number): { number }
+	local angles: { number } = {}
+	local step = 2 * math.pi / DRUM_SIDES
+	local phi = step / 2
+	while phi <= maxPhi + 1e-6 do
+		table.insert(angles, angleAt(side, phi))
+		phi += step
 	end
-	Kit.cylinder(
+	return angles
+end
+
+local function towerBody(model: Model, side: number)
+	local d = drumOf(side)
+	local x0, x1 = sorted(side * TOWER_INNER, side * TOWER_OUTER)
+	Kit.box(model, "Tower", v(x0, BASE_Y, DRUM_Z), v(x1, HEAD, WALL_FACE), "ashlar", K.stone)
+	Kit.column(model, "Tower", d.x, d.z, BASE_Y, HEAD, DRUM_R, "ashlar", K.stone)
+	-- A battered foot round the front and the outer flank, none on the
+	-- passage side (nothing may stand in the gateway below its top).
+	for _, angle in drumFaces(side, math.rad(124)) do
+		Kit.drumBatter(model, d, angle, -1, PLINTH_TOP, BATTER)
+		Kit.drumFace(
+			model,
+			d,
+			angle,
+			DRUM_R - 0.25,
+			DRUM_R + 0.3,
+			PLINTH_TOP - 0.15,
+			PLINTH_TOP + 0.35,
+			"ashlar",
+			K.light,
+			"trim",
+			"PlinthCourse"
+		)
+	end
+	local flank = flankOf(side)
+	Kit.plinth(model, flank, DRUM_Z, WALL_FACE, PLINTH_TOP, BATTER)
+	-- String courses: one level with the curtain's, one at the upper floor.
+	for _, y in { STRING_Y, STRING_HIGH } do
+		Kit.column(model, "StringCourse", d.x, d.z, y, y + 0.5, DRUM_R + 0.36, "ashlar", K.light, "trim")
+		Kit.stringCourse(model, flank, DRUM_Z, WALL_FACE, y)
+	end
+	Kit.stringCourse(model, REAR, x0, x1, STRING_HIGH)
+	Kit.quoins(model, flank, WALL_FACE, -1, PLINTH_TOP + 0.4, HEAD - 2.5, if side > 0 then 0 else 1)
+end
+
+-- Loops, a window and a banner on the front; a door and window at the back;
+-- the hero torch by the gate.
+local function towerDress(model: Model, side: number)
+	local d = drumOf(side)
+	for _, phi in { 40, 90, 140 } do
+		Kit.loop(model, Kit.drumFrame(d, angleAt(side, math.rad(phi)), 10), 2.8, phi == 90)
+	end
+	for _, phi in { 50, 130 } do
+		Kit.loop(model, Kit.drumFrame(d, angleAt(side, math.rad(phi)), 26), 2.6)
+	end
+	Kit.loop(model, Kit.frame(flankOf(side), (DRUM_Z + WALL_FACE) / 2, 10), 2.8)
+	Kit.window(model, Kit.drumFrame(d, angleAt(side, math.pi / 2), 35), 1.3, 2.6)
+	for _, phi in { 70, 110 } do
+		Kit.putlog(model, Kit.drumFrame(d, angleAt(side, math.rad(phi)), 14.5))
+		Kit.putlog(model, Kit.drumFrame(d, angleAt(side, math.rad(phi + 5)), 29.5))
+	end
+	local front = d.z - DRUM_R - 0.55
+	Props.banner(model, CFrame.lookAt(v(d.x, 31, front), v(d.x, 31, front - 1)), 3.6, 9, "ravenhold")
+	-- The door from the walk, and a window over it.
+	Kit.door(model, Kit.frame(REAR, d.x, MapLayout.WALKWAY_Y), 3, 6.5)
+	Kit.window(model, Kit.frame(REAR, d.x, 35), 1.3, 2.4)
+	-- A torch on each tower by the gate: the gatehouse's two shadow casters.
+	Kit.sconce(
 		model,
-		"DoorRing",
-		v(0.08, 0.5, 0.5),
-		frame * CFrame.new(0.95, 2.6, -0.16) * CFrame.Angles(0, math.pi / 2, 0),
-		"iron",
-		K.iron,
-		"decor"
+		Kit.drumFrame(d, angleAt(side, math.rad(120)), 9),
+		{ range = 18, brightness = 1.4, shadows = true }
 	)
 end
 
-local function gatehouseTower(model: Model, side: number)
-	local lo, hi = sorted(side * TOWER_INNER, side * TOWER_OUTER)
-	local midX = side * (TOWER_INNER + TOWER_OUTER) / 2
-	local outer = outerFace(side)
-	local passage = passageFace(side)
-
-	-- The body, in lifts a shade apart.
-	local cuts = { -4, 6, 13, 21, TOWER_TOP }
-	for i = 1, #cuts - 1 do
-		Kit.box(
+-- The corbelled, machicolated parapet round the drum and the outer flank, a
+-- plain one at the back, then the stair turret.
+local function towerTop(model: Model, side: number)
+	local d = drumOf(side)
+	local faces = drumFaces(side, math.rad(150))
+	for _, angle in faces do
+		Kit.corbel(model, Kit.drumFrame(d, angle, PARAPET_BASE), PARAPET_OUT, 1.3)
+		Kit.drumFace(
 			model,
-			"Wall",
-			v(lo, cuts[i], TOWER_FRONT),
-			v(hi, cuts[i + 1], TOWER_BACK),
+			d,
+			angle,
+			DRUM_R + PARAPET_IN,
+			DRUM_R + PARAPET_OUT,
+			PARAPET_BASE,
+			SILL - 0.3,
 			"ashlar",
-			Build.vary(K.ashlar, 0.035)
+			K.stone,
+			"solid",
+			"Parapet"
 		)
 	end
-
-	-- A battered plinth: shallow on the front (the road runs close by), full
-	-- on the outer side; none in the passage. The front one runs past the
-	-- corner to cover the end of the side one.
-	local plinthLo, plinthHi = sorted(side * TOWER_INNER, side * (TOWER_OUTER + 2.4))
-	Kit.plinth(model, FRONT, plinthLo, plinthHi, PLINTH_TOP, 1.2)
-	Kit.plinth(model, outer, TOWER_FRONT, TOWER_BACK, PLINTH_TOP, 2.4)
-	Kit.damp(model, FRONT, lo, hi, PLINTH_TOP + 0.45)
-	Kit.damp(model, outer, TOWER_FRONT, TOWER_BACK, PLINTH_TOP + 0.45)
-	Kit.damp(model, passage, TOWER_FRONT, W.minZ + T, 0)
-	Kit.stones(model, FRONT, lo, hi, 6.5, 15.5)
-	Kit.stones(model, outer, TOWER_FRONT, TOWER_BACK, 6.5, 15.5)
-	Kit.putlogs(model, outer, TOWER_FRONT, TOWER_BACK)
-
-	-- The string course, clear of the arch's hood mould, meeting the curtain
-	-- wall's at the back corner.
-	local courseLo, courseHi = sorted(side * 12, side * (TOWER_OUTER + 0.38))
-	Kit.stringCourse(model, FRONT, courseLo, courseHi, STRING_Y)
-	Kit.stringCourse(model, outer, TOWER_FRONT + 0.1, TOWER_BACK - 0.38, STRING_Y)
-
-	-- Quoins at the outer corner (both faces) and the passage edge.
-	for _, span in { { PLINTH_TOP + 0.45, STRING_Y }, { STRING_Y + 0.8, CORBEL_BOTTOM } } do
-		quoins(model, FRONT, side * TOWER_OUTER, -side, span[1], span[2], 0, 0.12)
-		quoins(model, outer, TOWER_FRONT, 1, span[1], span[2], 1, 0)
+	local parapetDrum: Kit.Drum = { x = d.x, z = d.z, radius = DRUM_R + PARAPET_OUT, sides = DRUM_SIDES }
+	Kit.drumBattlement(
+		model,
+		parapetDrum,
+		DRUM_R + PARAPET_IN,
+		DRUM_R + PARAPET_OUT,
+		SILL,
+		6,
+		4.5,
+		Kit.MERLON_HEIGHT,
+		angleAt(side, math.pi / 2),
+		function(_i: number, angle: number): boolean
+			return phiOf(side, angle) < math.rad(100)
+		end,
+		function(angle: number): boolean
+			local phi = phiOf(side, angle)
+			return phi < -0.02 or phi > math.rad(152)
+		end,
+		faces[1]
+	)
+	local flank = flankOf(side)
+	for _, z in { DRUM_Z + 1, DRUM_Z + 3.2, DRUM_Z + 5.4 } do
+		Kit.corbel(model, Kit.frame(flank, z, PARAPET_BASE), PARAPET_OUT, 1.3)
 	end
-	quoins(model, FRONT, side * TOWER_INNER, side, PLINTH_TOP + 0.45, GATE_TOP - 0.6, 0, 0)
-	-- The impost the arch springs from.
-	local impostLo, impostHi = sorted(side * TOWER_INNER, side * (TOWER_INNER + 1.9))
 	Kit.slab(
 		model,
-		FRONT,
-		"Impost",
-		impostLo,
-		impostHi,
-		GATE_TOP - 0.6,
-		GATE_TOP,
-		-0.1,
-		0.34,
+		flank,
+		"Parapet",
+		DRUM_Z,
+		WALL_FACE,
+		PARAPET_BASE,
+		SILL - 0.3,
+		PARAPET_IN,
+		PARAPET_OUT,
 		"ashlar",
-		Build.vary(K.paleAshlar, 0.04),
-		"trim"
+		K.stone
 	)
+	Kit.battlement(model, flank, DRUM_Z, WALL_FACE - 0.6, PARAPET_IN, PARAPET_OUT, { sill = SILL, width = 5.9 })
+	-- At the back a plain parapet over the walk; the turret takes its outer half.
+	local x0, x1 = sorted(side * TOWER_INNER, side * TOWER_OUTER)
+	Kit.slab(model, REAR, "Parapet", x0, x1, HEAD, SILL - 0.3, -1.5, 0, "ashlar", K.stone)
+	local m0, m1 = sorted(side * (TOWER_INNER + 0.2), side * (TOWER_INNER + 4.8))
+	Kit.battlement(model, REAR, m0, m1, -1.5, 0, { sill = SILL, width = 4.6 })
 
-	-- Loops and a window; the front's upper slits flank the banner.
-	Kit.crossSlit(model, Kit.frame(FRONT, midX, 9), 4)
-	Kit.slit(model, Kit.frame(FRONT, side * 12.4, 20.5), 2.4)
-	Kit.slit(model, Kit.frame(FRONT, side * 18.4, 20.5), 2.4)
-	local sideZ = (TOWER_FRONT + TOWER_BACK) / 2
-	Kit.crossSlit(model, Kit.frame(outer, sideZ, 10), 4)
-	Kit.window(model, Kit.frame(outer, sideZ, 19.8), 1.4, 2.4, true)
-	Kit.soot(model, Kit.frame(outer, sideZ, 21.75), 1.6, 2.5)
-
-	-- The hero torch by the gate (one of the two lights with shadows).
-	Kit.sconce(model, Kit.frame(FRONT, side * 11.6, 9), { range = 20, brightness = 2, shadows = true })
-	Kit.soot(model, Kit.frame(FRONT, side * 11.6, 10.9), 1.4, 3.2)
-	Props.banner(model, CFrame.new(midX, 26.4, TOWER_FRONT - 0.55), 3.6, 9, "ravenhold")
-
-	-- Moss down the north and side faces from under the corbels.
-	Kit.streak(model, Kit.frame(FRONT, side * 10.6, CORBEL_BOTTOM), 3, 0.9)
-	Kit.streak(model, Kit.frame(outer, TOWER_BACK - 2.5, CORBEL_BOTTOM), 3.5, 1)
-
-	-- The corbelled parapet on the outer side. Its last stretch, above the
-	-- curtain wall's battlements, stands flush instead (the back parapet).
-	corbelTable(model, outer, { TOWER_FRONT + 1, TOWER_FRONT + 3.4, TOWER_FRONT + 5.6, TOWER_FRONT + 7.8 })
-	local flushZ = TOWER_BACK - PARAPET_DEPTH
-	parapetRun(model, outer, TOWER_FRONT - PARAPET_INNER, flushZ, PARAPET_INNER, REACH)
-	Kit.merlons(
-		model,
-		outer,
-		TOWER_FRONT - PARAPET_INNER + 0.15,
-		flushZ - 0.15,
-		PARAPET_TOP,
-		PARAPET_INNER,
-		REACH,
-		{ slits = true, moss = 0.15 }
-	)
-	-- Flush parapets on the back (over the walk) and on the passage side.
-	local backLo, backHi = sorted(side * TOWER_INNER, side * TOWER_OUTER)
-	parapetRun(model, BACK, backLo, backHi, -PARAPET_DEPTH, 0)
-	Kit.merlons(model, BACK, backLo, backHi, PARAPET_TOP, -PARAPET_DEPTH, 0, { moss = 0.1 })
-	parapetRun(model, passage, TOWER_FRONT - PARAPET_INNER, flushZ, -PARAPET_DEPTH, 0)
-	Kit.merlons(model, passage, TOWER_FRONT - PARAPET_INNER + 0.15, flushZ - 0.15, PARAPET_TOP, -PARAPET_DEPTH, 0)
-
-	-- A slate pyramid roof inside the parapets, with the flag on its apex.
-	local innerLo, innerHi = sorted(side * (TOWER_INNER + PARAPET_DEPTH), side * (TOWER_OUTER + PARAPET_INNER))
-	local cx = (innerLo + innerHi) / 2
-	local cz = (TOWER_FRONT - PARAPET_INNER + flushZ) / 2
-	local sizeX = innerHi - innerLo - 0.8
-	local sizeZ = flushZ - (TOWER_FRONT - PARAPET_INNER) - 0.8
-	local eave = TOWER_TOP + 1.1
-	Kit.box(
-		model,
-		"RoofPlate",
-		v(cx - sizeX / 2, TOWER_TOP, cz - sizeZ / 2),
-		v(cx + sizeX / 2, eave, cz + sizeZ / 2),
-		"ashlar",
-		K.ashlar,
-		"trim"
-	)
-	Kit.pyramid(model, v(cx, eave, cz), sizeX, sizeZ, 9, "slateRoof", K.slate)
-	Props.flag(model, v(cx, eave + 8.8, cz), 7, 4.5, "ravenhold")
-
-	towerDoor(model, Kit.frame(BACK, midX, TOP))
+	-- The stair turret, coped, under a slate cone.
+	local tx, tz = side * (TOWER_OUTER - 2.9), WALL_FACE - 2.6
+	local turret: Kit.Drum = { x = tx, z = tz, radius = TURRET_R, sides = 12 }
+	Kit.column(model, "Turret", tx, tz, HEAD - 0.5, TURRET_TOP, TURRET_R, "ashlar", K.stone)
+	Kit.column(model, "Coping", tx, tz, TURRET_TOP, TURRET_TOP + 0.35, TURRET_R + 0.25, "ashlar", K.light, "trim")
+	for _, phi in { 0, 90 } do
+		Kit.loop(model, Kit.drumFrame(turret, angleAt(side, math.rad(phi)), TURRET_TOP - 3.5), 2)
+	end
+	local eave = TURRET_TOP + 0.35
+	Kit.cone(model, v(tx, eave, tz), TURRET_R + 0.5, TURRET_CONE, 12, "slateRoof", K.slate)
+	local apex = eave + TURRET_CONE
+	Kit.column(model, "RoofCap", tx, tz, apex - 1, apex + 0.3, 0.35, "iron", K.lead, "trim")
+	if side < 0 then
+		Props.flag(model, v(tx, apex + 0.3, tz), 6, 4.5, "ravenhold")
+	end
 end
 
 ---------------------------------------------------------------------------
--- Between the towers.
+-- The gate hall.
 
--- The screen wall: a deep round arch springing from the gate's top, solid
--- coursed fill around it, and a hood mould over it.
-local function screenWall(model: Model)
-	local z0, z1 = TOWER_FRONT, SCREEN_BACK
-	local outerRadius = GATE_HALF + ARCH_RING
-	-- Fill course by course, each cut where the ring's outer circle crosses
-	-- its top so the ring stones cover the joint.
+-- The hall's front, laid in courses round the arch so no stone enters the
+-- opening and none leaves a gap outside the ring; then the hall behind the
+-- arch from the passage ceiling up, with murder holes in the ceiling.
+local function hallMasonry(model: Model)
+	local front, ringBack = HALL_FRONT, HALL_FRONT + ARCH_DEPTH
 	local y = GATE_TOP
-	while y < TOWER_TOP - 0.01 do
-		local top = math.min(y + Build.random:NextNumber(1.3, 1.7), TOWER_TOP)
-		if TOWER_TOP - top < 0.6 then
-			top = TOWER_TOP
+	while true do
+		local inner = Kit.pointedHalf(ARCH_HALF, ARCH_RADIUS, ARCH_RADIUS, math.max(0, y - SPRING))
+		if inner <= 0 then
+			break
 		end
-		local rise = top - GATE_TOP
-		local half = if rise < outerRadius then math.sqrt(outerRadius * outerRadius - rise * rise) else 0
-		local color = Build.vary(K.ashlar, 0.035)
-		if half <= 0.05 then
-			Kit.box(model, "Wall", v(-GATE_HALF, y, z0), v(GATE_HALF, top, z1), "ashlar", color)
-		elseif half < GATE_HALF - 0.1 then
-			Kit.box(model, "Wall", v(-GATE_HALF, y, z0), v(-half, top, z1), "ashlar", color)
-			Kit.box(model, "Wall", v(half, y, z0), v(GATE_HALF, top, z1), "ashlar", color)
+		local rise = math.sqrt(EXTRADOS * EXTRADOS - (inner + ARCH_OFFSET) ^ 2)
+		local top = math.min(SPRING + rise, HEAD)
+		for _, side in { -1, 1 } do
+			local a, b = sorted(side * inner, side * HALL_HALF)
+			Kit.box(model, "Wall", v(a, y, front), v(b, top, ringBack), "ashlar", K.stone)
 		end
 		y = top
 	end
-
-	local centre = Kit.frame(FRONT, 0, GATE_TOP)
-	local depth = SCREEN_BACK - TOWER_FRONT
-	-- Outer order: long and short voussoirs and a keystone, standing proud.
-	ring(model, centre, GATE_HALF, ARCH_RING, 0, math.pi, 15, -depth - 0.05, 0.3, { long = 0.4, key = 0.6 })
-	-- Inner order, recessed, so the arch reads deep.
-	ring(model, centre, GATE_HALF - 0.7, 0.7, 0, math.pi, 13, -depth - 0.05, -0.45)
-	-- Hood mould with label stops.
-	ring(model, centre, outerRadius + 0.7, 0.4, 0, math.pi, 18, -0.1, 0.32)
-	for _, side in { -1, 1 } do
-		local a0, a1 = sorted(side * (outerRadius + 0.7), side * (outerRadius + 1.1))
-		Kit.slab(
+	Kit.box(model, "Wall", v(-HALL_HALF, y, front), v(HALL_HALF, HEAD, ringBack), "ashlar", K.stone)
+	Kit.box(model, "Wall", v(-HALL_HALF, CEILING, ringBack), v(HALL_HALF, HEAD, HALL_BACK), "ashlar", K.stone)
+	local z = (ringBack + HALL_BACK) / 2
+	for _, x in { -4.5, 0, 4.5 } do
+		Kit.box(
 			model,
-			FRONT,
-			"LabelStop",
-			a0,
-			a1,
-			GATE_TOP - 0.6,
-			GATE_TOP,
-			-0.1,
-			0.36,
-			"ashlar",
-			Build.vary(K.paleAshlar, 0.04),
-			"trim"
+			"MurderHole",
+			v(x - 0.55, CEILING - 0.05, z - 0.55),
+			v(x + 0.55, CEILING, z + 0.55),
+			nil,
+			K.recess,
+			"decor"
 		)
-		Kit.streak(model, Kit.frame(FRONT, side * 8, CORBEL_BOTTOM), 2.4, 0.8)
 	end
 end
 
--- The portcullis, raised into its slot: an oak lattice shod with iron, its
--- spiked bottom hanging in the top of the opening, above GATE_TOP. Iron-dark
--- grooves run down the towers' passage faces where it would drop.
+-- The pointed arch: an inner order running the ring's depth (its soffit is
+-- what you see overhead), a proud outer order, and a hood mould.
+local function hallArch(model: Model)
+	local frame = Kit.frame(HALL, 0, SPRING)
+	Kit.pointedArch(model, frame, ARCH_HALF, ARCH_RADIUS, ARCH_RADIUS, INNER_ORDER, 9, -ARCH_DEPTH, 0.15)
+	Kit.pointedArch(model, frame, ARCH_HALF, ARCH_RADIUS, ARCH_RADIUS + INNER_ORDER, OUTER_ORDER, 9, -0.05, 0.35)
+	Kit.pointedArch(model, frame, ARCH_HALF, ARCH_RADIUS, EXTRADOS, 0.4, 9, -0.05, 0.6, {
+		-- The hood starts where it clears the towers.
+		keep = function(index: number): boolean
+			return index >= 2
+		end,
+	})
+end
+
+-- The raised portcullis in the slot behind the hall: oak bars and rails, iron
+-- spikes and shoe, in grooves cut in both towers' passage faces.
 local function portcullis(model: Model)
-	local bottom, top = GATE_TOP + 1.4, TOWER_TOP - 1
+	local bottom, top = GATE_TOP + 1.1, 30
 	local x = -GATE_HALF + 0.75
 	while x < GATE_HALF - 0.5 do
 		Kit.block(
@@ -434,23 +342,14 @@ local function portcullis(model: Model)
 			v(0.42, top - bottom, 0.42),
 			CFrame.new(x, (bottom + top) / 2, PORTCULLIS_Z),
 			"beam",
-			Build.vary(K.darkOak, 0.05),
-			"trim"
-		)
-		Kit.block(
-			model,
-			"PortcullisShoe",
-			v(0.3, 0.6, 0.3),
-			CFrame.new(x, bottom - 0.3, PORTCULLIS_Z),
-			"iron",
-			K.iron,
+			K.beam,
 			"trim"
 		)
 		Kit.block(
 			model,
 			"PortcullisSpike",
-			v(0.16, 0.4, 0.16),
-			CFrame.new(x, bottom - 0.8, PORTCULLIS_Z),
+			v(0.2, 0.7, 0.2),
+			CFrame.new(x, bottom - 0.35, PORTCULLIS_Z),
 			"iron",
 			K.iron,
 			"trim"
@@ -460,11 +359,11 @@ local function portcullis(model: Model)
 	for y = bottom + 0.5, top - 0.3, 1.7 do
 		Kit.block(
 			model,
-			"PortcullisBar",
+			"PortcullisRail",
 			v(GATE_HALF * 2, 0.36, 0.34),
 			CFrame.new(0, y, PORTCULLIS_Z),
 			"beam",
-			Build.vary(K.darkOak, 0.05),
+			K.beam,
 			"trim"
 		)
 	end
@@ -478,101 +377,95 @@ local function portcullis(model: Model)
 		"trim"
 	)
 	for _, side in { -1, 1 } do
+		local passage: Kit.Face = { alongX = false, face = side * TOWER_INNER, out = -side }
 		Kit.slab(
 			model,
-			passageFace(side),
+			passage,
 			"PortcullisGroove",
 			PORTCULLIS_Z - 0.35,
 			PORTCULLIS_Z + 0.35,
 			0,
-			TOWER_TOP,
+			HEAD,
 			0,
 			0.04,
 			nil,
-			K.hole,
+			K.recess,
 			"decor"
 		)
 	end
 end
 
--- The chamber over the passage, behind the portcullis slot, with murder
--- holes in its floor.
-local function chamber(model: Model)
-	Kit.box(
-		model,
-		"Wall",
-		v(-GATE_HALF, CHAMBER_FLOOR, CHAMBER_FRONT),
-		v(GATE_HALF, TOWER_TOP, CHAMBER_BACK),
-		"ashlar",
-		Build.vary(K.ashlar, 0.035)
-	)
-	local z = (CHAMBER_FRONT + CHAMBER_BACK) / 2
-	for _, x in { -6, -2, 2, 6 } do
-		Kit.box(
-			model,
-			"MurderHole",
-			v(x - 0.55, CHAMBER_FLOOR - 0.05, z - 0.55),
-			v(x + 0.55, CHAMBER_FLOOR, z + 0.55),
-			nil,
-			K.hole,
-			"decor"
-		)
-	end
-end
-
--- Ravenhold's arms carved in the parapet over the arch: a dressed panel and
--- a shield of weathered paint (a blue field, a gold chief and roundel).
+-- Ravenhold's arms carved over the arch: a dressed panel and a shield of
+-- weathered paint (a woad field, an ochre chief and roundel).
 local function arms(model: Model)
-	local frame = Kit.frame(FRONT, 0, (TOWER_TOP + PARAPET_TOP) / 2, REACH)
-	local field = Build.rgb(118, 128, 150)
-	local gold = Build.rgb(214, 186, 112)
-	Kit.onFace(
-		model,
-		frame,
-		"ArmsPanel",
-		-1.5,
-		1.5,
-		-1.35,
-		1.35,
-		-0.05,
-		0.12,
-		"ashlar",
-		Build.vary(K.paleAshlar, 0.03),
-		"trim"
-	)
-	Kit.onFace(model, frame, "Arms", -0.95, 0.95, -0.3, 1.05, 0.12, 0.3, "ashlar", field, "trim")
+	local frame = Kit.frame(HALL, 0, 34.5)
+	local field = Build.rgb(92, 102, 124)
+	local ochre = Build.rgb(176, 148, 92)
+	Kit.onFace(model, frame, "ArmsPanel", -1.6, 1.6, -1.5, 1.5, -0.05, 0.14, "ashlar", K.light, "trim")
+	Kit.onFace(model, frame, "Arms", -0.95, 0.95, -0.3, 1.05, 0.14, 0.3, "ashlar", field, "trim")
 	Kit.block(
 		model,
 		"Arms",
 		v(1.34, 1.34, 0.15),
-		frame * CFrame.new(0, -0.3, -0.195) * CFrame.Angles(0, 0, math.pi / 4),
+		frame * CFrame.new(0, -0.3, -0.21) * CFrame.Angles(0, 0, math.pi / 4),
 		"ashlar",
 		field,
 		"trim"
 	)
-	Kit.onFace(model, frame, "ArmsChief", -0.95, 0.95, 0.6, 1.05, 0.3, 0.34, "ashlar", gold, "trim")
+	Kit.onFace(model, frame, "ArmsChief", -0.95, 0.95, 0.6, 1.05, 0.3, 0.34, "ashlar", ochre, "trim")
 	Kit.cylinder(
 		model,
 		"ArmsRoundel",
 		v(0.06, 0.7, 0.7),
 		frame * CFrame.new(0, 0.05, -0.35) * CFrame.Angles(0, math.pi / 2, 0),
 		"ashlar",
-		gold,
+		ochre,
 		"trim"
 	)
 end
 
--- One corbelled, machicolated parapet across the whole front.
-local function frontParapet(model: Model)
-	local corbels: { number } = {}
-	for _, x in { 3.2, 6.4, 9.6, 12.4, 15.2, 18, 20.6 } do
-		table.insert(corbels, x)
-		table.insert(corbels, -x)
+-- The hall's machicolated parapet in front, a low coped wall behind.
+local function hallParapet(model: Model)
+	for _, x in { -7, -4.2, -1.4, 1.4, 4.2, 7 } do
+		Kit.corbel(model, Kit.frame(HALL, x, PARAPET_BASE), PARAPET_OUT, 1.3)
 	end
-	corbelTable(model, FRONT, corbels)
-	parapetRun(model, FRONT, -FRONT_EDGE, FRONT_EDGE, PARAPET_INNER, REACH)
-	Kit.merlons(model, FRONT, -FRONT_EDGE, FRONT_EDGE, PARAPET_TOP, PARAPET_INNER, REACH, { slits = true, moss = 0.15 })
-	arms(model)
+	Kit.slab(
+		model,
+		HALL,
+		"Parapet",
+		-HALL_HALF,
+		HALL_HALF,
+		PARAPET_BASE,
+		SILL - 0.3,
+		PARAPET_IN,
+		PARAPET_OUT,
+		"ashlar",
+		K.stone
+	)
+	Kit.battlement(
+		model,
+		HALL,
+		-HALL_HALF,
+		HALL_HALF,
+		PARAPET_IN,
+		PARAPET_OUT,
+		{ sill = SILL, width = 5, loops = true }
+	)
+	Kit.slab(model, HALL_REAR, "Parapet", -TOWER_INNER, TOWER_INNER, HEAD, HEAD + 2.2, -1, 0, "ashlar", K.stone)
+	Kit.slab(
+		model,
+		HALL_REAR,
+		"Coping",
+		-TOWER_INNER,
+		TOWER_INNER,
+		HEAD + 2.2,
+		HEAD + 2.5,
+		-1.15,
+		0.15,
+		"ashlar",
+		K.light,
+		"trim"
+	)
 end
 
 -- The courtyard side of the gate: a segmental rear arch over the doorway and
@@ -582,46 +475,25 @@ local function rearArch(model: Model)
 	local radius = (GATE_HALF * GATE_HALF + rise * rise) / (2 * rise)
 	local centreY = GATE_TOP + rise - radius
 	local half = math.asin(GATE_HALF / radius)
-	Kit.slab(
-		model,
-		NORTH_IN,
-		"Tympanum",
-		-GATE_HALF,
-		GATE_HALF,
-		GATE_TOP,
-		GATE_TOP + rise,
-		0,
-		0.05,
-		"ashlar",
-		Build.vary(K.dampLight, 0.04),
-		"decor"
-	)
-	ring(
-		model,
-		Kit.frame(NORTH_IN, 0, centreY),
-		radius,
-		2,
-		math.pi / 2 - half,
-		math.pi / 2 + half,
-		11,
-		-0.1,
-		0.22,
-		{ key = 0.4, floor = GATE_TOP - centreY }
-	)
+	local frame = Kit.frame(NORTH_IN, 0, centreY)
+	Kit.roundArch(model, frame, radius, 1.8, math.pi / 2 - half, math.pi / 2 + half, 11, -0.1, 0.22)
 	for _, side in { -1, 1 } do
 		Kit.sconce(model, Kit.frame(NORTH_IN, side * (GATE_HALF + 2.5), 9))
-		Kit.soot(model, Kit.frame(NORTH_IN, side * (GATE_HALF + 2.5), 10.9), 1.4, 3)
 	end
 end
 
 local function gatehouse(map: Folder)
 	local model = Build.model("Gatehouse", map)
-	gatehouseTower(model, -1)
-	gatehouseTower(model, 1)
-	screenWall(model)
+	for _, side in { -1, 1 } do
+		towerBody(model, side)
+		towerDress(model, side)
+		towerTop(model, side)
+	end
+	hallMasonry(model)
+	hallArch(model)
 	portcullis(model)
-	chamber(model)
-	frontParapet(model)
+	arms(model)
+	hallParapet(model)
 	rearArch(model)
 end
 
@@ -630,15 +502,8 @@ end
 
 -- A wooden sign reading "SALLY PORT" on one face of the wall.
 local function sign(model: Model, z: number, facing: Enum.NormalId)
-	local board = Kit.block(
-		model,
-		"SallyPortSign",
-		v(5.6, 1.4, 0.3),
-		CFrame.new(SALLY.x, SIGN_Y, z),
-		"planks",
-		K.darkOak,
-		"decor"
-	)
+	local board =
+		Kit.block(model, "SallyPortSign", v(5.6, 1.4, 0.3), CFrame.new(SALLY.x, SIGN_Y, z), "planks", K.beam, "decor")
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = facing
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -657,61 +522,48 @@ local function sign(model: Model, z: number, facing: Enum.NormalId)
 	label.Parent = gui
 end
 
--- The doorway's dressed surround on one face: quoined jambs, a lintel, and a
--- round relieving arch over a rubble tympanum.
+-- The doorway's dressed surround on one face: quoined jambs, a lintel, a
+-- segmental relieving arch over a tympanum, and a drip mould.
 local function surround(model: Model, f: Kit.Face)
-	local courses = 8
-	local h = SALLY_HEIGHT / courses
 	for _, side in { -1, 1 } do
-		for i = 0, courses - 1 do
-			local length = if i % 2 == 0 then 1.4 else 0.9
-			local a0, a1 = sorted(SALLY.x + side * SALLY_HALF, SALLY.x + side * (SALLY_HALF + length))
-			Kit.slab(
-				model,
-				f,
-				"SallyJamb",
-				a0,
-				a1,
-				i * h + 0.04,
-				(i + 1) * h - 0.04,
-				-0.05,
-				0.18,
-				"ashlar",
-				Build.vary(K.paleAshlar, 0.05),
-				"trim"
-			)
-		end
+		Kit.quoins(model, f, SALLY.x + side * SALLY_HALF, side, 0, SALLY_HEIGHT, 0)
 	end
-	local springY = SALLY_HEIGHT + 0.7
+	local lintelTop = SALLY_HEIGHT + 0.8
+	local span, rise = SALLY_HALF + 0.8, 1.6
 	Kit.slab(
 		model,
 		f,
 		"SallyLintel",
-		SALLY.x - SALLY_HALF - 0.8,
-		SALLY.x + SALLY_HALF + 0.8,
+		SALLY.x - span,
+		SALLY.x + span,
 		SALLY_HEIGHT,
-		springY,
+		lintelTop,
 		-0.05,
 		0.24,
 		"ashlar",
-		Build.vary(K.paleAshlar, 0.04),
+		K.light,
 		"trim"
 	)
+	local radius = (span * span + rise * rise) / (2 * rise)
+	local centreY = lintelTop + rise - radius
+	local half = math.asin(span / radius)
+	local frame = Kit.frame(f, SALLY.x, centreY)
 	Kit.slab(
 		model,
 		f,
 		"Tympanum",
-		SALLY.x - 2.4,
-		SALLY.x + 2.4,
-		springY,
-		springY + 2.5,
-		0,
-		0.06,
-		"rubble",
-		Build.vary(K.rubble, 0.05),
+		SALLY.x - span + 0.6,
+		SALLY.x + span - 0.6,
+		lintelTop,
+		lintelTop + rise - 0.1,
+		-0.05,
+		0.03,
+		"ashlar",
+		K.dark,
 		"decor"
 	)
-	ring(model, Kit.frame(f, SALLY.x, springY), 2.5, 1, 0, math.pi, 9, -0.05, 0.2, { long = 0.25, key = 0.4 })
+	Kit.roundArch(model, frame, radius, 0.8, math.pi / 2 - half, math.pi / 2 + half, 9, -0.05, 0.2)
+	Kit.roundArch(model, frame, radius + 0.8, 0.25, math.pi / 2 - half, math.pi / 2 + half, 9, -0.05, 0.42)
 end
 
 local function sallyPort(map: Folder)
@@ -744,7 +596,7 @@ local function sallyPort(map: Folder)
 		v(0.5, height - 0.4, doorLength),
 		CFrame.new(doorX, (height - 0.4) / 2, doorZ),
 		"planks",
-		Build.vary(K.oak, 0.05),
+		K.planks,
 		"solid"
 	)
 	for _, y in { 1.6, height / 2, height - 2 } do
