@@ -6,6 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
+- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done: soldiers follow their knight (straight lines), Archer Post and Crossbowman removed, hit chance and line-of-sight helpers, cartoon textures replaced, `docs/notes/art-direction.md`. Builders working: soldier pathfinding; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the walls and gatehouse, keep, courtyard, outside and bridge, sky and terrain, characters and weapons. Then review and Studio QA from the fixed views in art-direction.md.
 
 ## Next
 
