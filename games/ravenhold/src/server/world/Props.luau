@@ -1,6 +1,7 @@
 --!strict
 -- Props shared by the courtyard, the walls, the field and the war camps:
--- barrels, crates, sacks, hay, carts, woodpiles, training dummies, archery
+-- barrels, crates, sacks, hay, carts (empty, hay-laden or loaded for the
+-- smithy), woodpiles, training dummies, archery
 -- butts, braziers, banners, flags, benches, weapon racks, wells, market stalls,
 -- lantern posts, tents, campfires, lumber, ladders, stakes and rocks.
 -- Each is built around `cf`, a frame on the ground at the prop's centre whose
@@ -199,11 +200,9 @@ local function wheel(parent: Instance, centre: CFrame, r: number)
 	Kit.cylinder(parent, centre, v(0.6, 0.6, 0.6), T.iron, "iron", "Hub", true)
 end
 
--- A two-wheeled hand cart, long side along Z, shafts toward the front.
-local function cart(parent: Instance, cf: CFrame)
-	if Kit.asset("HandCart", parent, cf, 3.6, 0.2) then
-		return
-	end
+-- A part-built two-wheeled hand cart, long side along Z, shafts toward the
+-- front. Returns the height of the top of its bed.
+local function cartParts(parent: Instance, cf: CFrame): number
 	local wood = vary(T.planks, 0.08)
 	local r = 1.6
 	local axleY = r * math.cos(math.pi / 6) + 0.16
@@ -219,8 +218,48 @@ local function cart(parent: Instance, cf: CFrame)
 	for _, x in { -1.2, 1.2 } do
 		stick(parent, cf, v(x, axleY + 0.35, -2.8), v(x * 0.85, 0.45, -6.6), 0.26, T.beam, "beam")
 	end
-	sack(parent, at(cf, 0.5, axleY + 0.55, 0.9), true)
-	sack(parent, spin(at(cf, -0.6, axleY + 0.55, -1), 0.5), false)
+	return axleY + 0.55
+end
+
+-- A hand cart, from the saved model if the place has it, with two sacks.
+local function cart(parent: Instance, cf: CFrame)
+	if Kit.asset("HandCart", parent, cf, 3.6, 0.2) then
+		return
+	end
+	local bed = cartParts(parent, cf)
+	sack(parent, at(cf, 0.5, bed, 0.9), true)
+	sack(parent, spin(at(cf, -0.6, bed, -1), 0.5), false)
+end
+
+-- A part-built cart heaped with loose hay under a bale, so the load sits on
+-- the bed whatever the saved cart model looks like.
+local function hayCart(parent: Instance, cf: CFrame)
+	local bed = cartParts(parent, cf)
+	local hay = vary(T.thatch, 0.08)
+	block(parent, at(cf, 0, bed + 0.7, 0), v(3.1, 1.4, 5.6), hay, "thatch", "HayLoad")
+	-- Two wedges rising to a ridge across the middle (a wedge is tall at its +Z).
+	Kit.wedge(parent, spin(at(cf, 0, bed + 1.9, 1.4), math.pi), v(3, 1, 2.6), hay, "thatch", "HayMound", true)
+	Kit.wedge(parent, at(cf, 0, bed + 1.9, -1.4), v(3, 1, 2.6), hay, "thatch", "HayMound", true)
+	bale(parent, spin(at(cf, 0, bed + 1.6, 0), math.pi / 2 + between(-0.15, 0.15)))
+	-- Wisps hanging over the sides.
+	for _, x in { -1.75, 1.75 } do
+		block(parent, at(cf, x, bed + 0.9, between(-1.5, 1.5)), v(0.1, 1.2, 2.2), hay, "thatch", "Wisp", true)
+	end
+end
+
+-- A part-built cart loaded for the smithy: charcoal sacks, a crate and a
+-- bundle of iron bar stock.
+local function supplyCart(parent: Instance, cf: CFrame)
+	local bed = cartParts(parent, cf)
+	sack(parent, spin(at(cf, 0.6, bed, 1.8), 0.2), false)
+	sack(parent, spin(at(cf, -0.7, bed, 1.6), -0.3), false)
+	sack(parent, spin(at(cf, 0.3, bed, 0.4), 1.5), true)
+	crateParts(parent, spin(at(cf, -0.6, bed, -1.6), 0.15), 1.5)
+	for i = 0, 3 do
+		local x = 0.55 + (i % 2) * 0.32
+		local y = bed + 0.12 + math.floor(i / 2) * 0.24
+		block(parent, spin(at(cf, x + 0.3, y, -1.2), 0.05), v(0.22, 0.22, 2.8), T.iron, "iron", "BarStock", true)
+	end
 end
 
 local function woodpile(parent: Instance, cf: CFrame)
@@ -853,6 +892,12 @@ local BUILDERS: { [string]: (Instance, CFrame, Side) -> () } = {
 	end,
 	cart = function(p, cf, _)
 		cart(p, cf)
+	end,
+	hayCart = function(p, cf, _)
+		hayCart(p, cf)
+	end,
+	supplyCart = function(p, cf, _)
+		supplyCart(p, cf)
 	end,
 	woodpile = function(p, cf, _)
 		woodpile(p, cf)

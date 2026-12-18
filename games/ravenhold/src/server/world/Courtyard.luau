@@ -7,13 +7,20 @@
 -- of a castle on the eve of a siege. Clutter spots come from
 -- WorldPlan.COURTYARD_PROPS (proved clear of the gameplay zones by its spec);
 -- the few extra spots here were checked against WorldPlan.courtyardClear and
--- the ladder corridors in the same way.
+-- the ladder corridors in the same way. The clusters of daily life at the
+-- wall feet and round the parade ground (CourtyardLife), the extra market
+-- booths (CourtyardMarket) and the flat ground detail (CourtyardGround) stand
+-- in the boxes listed in CourtyardPlan.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Build = require(script.Parent.Build)
+local CK = require(script.Parent.CourtyardKit)
+local CourtyardGround = require(script.Parent.CourtyardGround)
+local Life = require(script.Parent.CourtyardLife)
+local Market = require(script.Parent.CourtyardMarket)
 local Kit = require(script.Parent.PropsKit)
 local Props = require(script.Parent.Props)
 local Sheds = require(script.Parent.CourtyardSheds)
@@ -212,6 +219,41 @@ local function sideWindow(model: Model, x: number, y: number, z: number, lit: bo
 	end
 end
 
+-- A window box of flowers and herbs on brackets, under a window in a wall
+-- whose outer face is at x (facing +X); its top is at y + 0.5.
+local FLOWERS = { Build.rgb(150, 52, 48), Build.rgb(196, 170, 84), Build.rgb(206, 196, 176) }
+
+local function windowBox(model: Model, x: number, y: number, z: number)
+	Kit.block(model, CFrame.new(x + 0.45, y + 0.25, z), v(0.9, 0.5, 1.9), vary(T.planks, 0.06), "planks", "WindowBox")
+	Kit.block(model, CFrame.new(x + 0.45, y + 0.48, z), v(0.75, 0.06, 1.75), vary(CK.mud, 0.06), "dirt", "Soil")
+	for i, dz in { -0.65, -0.2, 0.25, 0.65 } do
+		local at = v(x + 0.45, y + 0.6, z + dz)
+		local size = CK.between(0.45, 0.6)
+		CK.plant(model, at, size)
+		if i % 2 == 1 then
+			Kit.ball(
+				model,
+				CFrame.new(at + v(0, size * 0.4, 0)),
+				0.22,
+				vary(Build.pick(FLOWERS), 0.06),
+				"wool",
+				"Flowers"
+			)
+		end
+	end
+	for _, side in { -1, 1 } do
+		-- A wedge is tall at its +Z; turned to put that against the wall.
+		Kit.wedge(
+			model,
+			CFrame.new(x + 0.3, y - 0.25, z + side * 0.7) * CFrame.Angles(0, -math.pi / 2, 0),
+			v(0.12, 0.5, 0.6),
+			vary(T.darkBeam, 0.06),
+			"beam",
+			"Bracket"
+		)
+	end
+end
+
 local function barracks(map: Folder)
 	local model = Build.model("Barracks", map)
 	local B = MapLayout.BARRACKS
@@ -342,6 +384,16 @@ local function barracks(map: Folder)
 	for _, i in windowPanels do
 		sideWindow(model, x1 + 0.6, 12.8, z0 - 0.4 + (i + 0.5) * panel, i == 3 or i == 6)
 	end
+	-- Window boxes under every window: on the posts' face below, on the
+	-- framing's face above.
+	local boxes = Build.model("WindowBoxes", model)
+	for _, k in { 1, 2, 4, 5 } do
+		windowBox(boxes, x1, 3.05, (posts[k] + posts[k + 1]) / 2)
+	end
+	for _, i in windowPanels do
+		windowBox(boxes, x1 + 1.1, 11, z0 - 0.4 + (i + 0.5) * panel)
+	end
+	Kit.settle(boxes)
 end
 
 ---------------------------------------------------------------------------
@@ -586,7 +638,7 @@ local function wallDressing(map: Folder)
 	local thick = MapLayout.WALL_THICKNESS
 	local north, south = W.minZ + thick, W.maxZ - thick
 	local west, east = W.minX + thick, W.maxX - thick
-	for _, x in { -24, 34 } do
+	for _, x in { -18, 34 } do -- -18: clear of the woodshed's roof
 		Build.torch(model, v(x, 8, north + 0.3), v(0, 0, 1))
 	end
 	for _, x in { -32, 32 } do
@@ -629,6 +681,11 @@ function Courtyard.build(map: Folder)
 	Sheds.build(map)
 	wallDressing(map)
 	clutter(map)
+	task.wait()
+	Life.build(map)
+	task.wait()
+	Market.build(map)
+	CourtyardGround.build(map)
 end
 
 return Courtyard
