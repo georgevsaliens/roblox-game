@@ -82,7 +82,7 @@ tower and the Lookout plateau. Landing back on a pad
 bounces you again; run onto it to carry your speed across.
 
 **Maps** (`MapService`, `src/server/maps/`): generated in code, one at a time, a
-new one every round, in a fixed order (see `docs/decisions.md`). Each map is a
+new one every round, in a fixed order (see `docs/notes/map-rotation.md`). Each map is a
 folder whose `Map.luau` returns a `Build.MapDef` with its own lighting (kept soft:
 an earlier version was too bright in places). All fit inside ±200 studs.
 

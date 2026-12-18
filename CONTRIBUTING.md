@@ -1,31 +1,32 @@
 # Contributing
 
-This file is for the people. Agents follow [AGENTS.md](AGENTS.md) (Claude Code
-also reads [CLAUDE.md](CLAUDE.md)); you do not need to read those to work here, but
-they are the rules your agent works by.
+This file is for the people. Agents follow [AGENTS.md](AGENTS.md); you do not need
+to read it to work here, but it is what your agent works by.
 
 ## How work happens
 
 You name a game and describe what you want in player terms, e.g. "in bullseye-bay,
 add a shop where points buy a speed boost". The agent reads that game's `docs/`,
 makes a branch, builds the change, runs the checks, playtests it through Studio,
-and writes an entry in the game's `docs/progress.md` saying what changed and how to
-see it. You check it in Studio, ask the agent to open a pull request, and merge it
-on GitHub.
+and tells you what changed and how to see it. You check it in Studio, ask the agent
+to open a pull request (its description is that same report), and merge it on
+GitHub.
 
-The repo is the only shared memory. Each game's `docs/` folder holds its state:
-what it is (`game.md`), what was done (`progress.md`), what is next (`backlog.md`)
-and what was settled (`decisions.md`). Your agent's chat history and private memory
-stay on your machine, so anything the other person or a later session needs goes
-into those files, and agents are told to put it there.
+The repo is the only shared memory. Each game's `docs/` folder holds what the game
+is now (`game.md`), what is next (`backlog.md`), and `notes/`: one short file per
+decision or gotcha from past sessions, which agents search instead of reading
+everything. The root `docs/` holds the same for the tools and the repo. Your
+agent's chat history and private memory stay on your machine, so anything the
+other person or a later session needs goes into those files.
 
 ## Setup on a new machine (once)
 
 Studio runs on macOS and Windows only.
 
 1. **The repo.** Install Git, the GitHub CLI and Claude Code (Mac:
-   `brew install git gh`, and Claude Code from claude.com/claude-code). Accept the
-   GitHub invitation (it arrives by email and at github.com/notifications), run
+   `brew install git gh`, and Claude Code from claude.com/claude-code; it reads
+   `AGENTS.md` from version 2.1.277, so keep it updated). Accept the GitHub
+   invitation (it arrives by email and at github.com/notifications), run
    `gh auth login`, then `gh repo clone georgevsaliens/roblox-game`. Signing in
    with `gh` also lets your agent push and open pull requests.
 2. **Roblox Studio.** Mac: `brew install --cask robloxstudio`, or download from
@@ -58,11 +59,9 @@ Studio runs on macOS and Windows only.
    is open.
 8. **Check it all works:** `lune run check` should end with "All checks passed".
 
-Using an agent other than Claude Code (Codex, Cursor): it reads `AGENTS.md`, which
-holds the rules; ask it to follow the step-by-step workflow in `CLAUDE.md` too. The
-subagents, the post-edit hook and `.mcp.json` are Claude Code's, so connect Studio's
-MCP server in that tool's own settings, and have it run `lune run check` before it
-finishes.
+Using an agent other than Claude Code (Codex, Cursor): it reads `AGENTS.md` too.
+The subagents, the post-edit hook and `.mcp.json` are Claude Code's, so connect
+Studio's MCP server in that tool's own settings.
 
 ## Every session
 
@@ -95,18 +94,19 @@ games. To play what a worktree holds, run `rojo serve` from inside that worktree
   branch; nobody commits to `main` directly.
 - **Changes reach `main` through a pull request.** When you are happy with the work,
   ask your agent to push the branch and open a pull request. GitHub runs
-  `lune run check` on it (the "CI" check). Whoever asked for the change checks it
-  in Studio and, once the check is green, merges it on GitHub; then delete the
+  `lune run check` on it (the "CI" check), and `main` is protected: GitHub refuses
+  direct pushes, and the merge button stays off until the check passes. Whoever
+  asked for the change checks it in Studio and merges it; GitHub deletes the
   branch, and everyone runs `git switch main && git pull`.
 - **To try the other person's pull request**, run `gh pr checkout <number>`, then
-  `rojo serve games/<name>`, and follow "How to see it" in its progress entry.
+  `rojo serve games/<name>`, and follow "How to see it" in its description.
 - **If GitHub says a branch has conflicts**, ask your agent to update the branch
   from `main` and resolve them.
 
 ## Reviewing progress yourself
 
-1. Read the agent's final message, or the newest entry in the game's
-   `docs/progress.md`: what changed, how to see it, and what was not verified.
+1. Read the agent's final message or the pull request description: what changed,
+   how to see it, and what was not verified.
 2. Press F5 in Studio and follow "How to see it". Shift+F5 stops.
 3. For anything multiplayer: Test > Clients and Servers with 2 players.
 4. If it is right, merge the pull request, or ask the agent to open one. If not,
@@ -128,8 +128,8 @@ games. To play what a worktree holds, run `rojo serve` from inside that worktree
 ## Sharing a game with testers
 
 Testers play the published game in the Roblox app. They get no repo access and
-need no Studio or setup, only a Roblox account and the Roblox app (see
-`docs/decisions.md`). Publishing is always done by a human.
+need no Studio or setup, only a Roblox account and the Roblox app. Publishing is
+always done by a human.
 
 Once:
 

@@ -9,26 +9,24 @@ result.
 
 - **People:** read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, a normal session,
   and how two people work here without getting in each other's way.
-- **Agents:** [AGENTS.md](AGENTS.md) has the rules; Claude Code also reads
-  [CLAUDE.md](CLAUDE.md).
+- **Agents:** [AGENTS.md](AGENTS.md) has the rules.
 
 ## What is where
 
 Each folder in `games/` is one game, published on Roblox as its own experience,
 with everything about it inside:
 
-- `docs/game.md`: what the game is and how to see the current build.
-- `docs/progress.md`: what was done, newest first, each with "How to see it".
+- `docs/game.md`: what the game is now and how to see it.
 - `docs/backlog.md`: what is in progress and what is next.
-- `docs/decisions.md`: settled choices about that game, and why.
+- `docs/notes/`: decisions and gotchas from past sessions, one per file.
 - `src/`: the game code. `tests/`: tests for its pure logic.
 - `default.project.json`: tells Rojo what to sync, and which Roblox places it may
   sync into.
 
 Shared by every game, at the top:
 
-- `docs/`: the same progress, backlog and decisions files, for the tools and the
-  repo itself. `docs/research/` holds dated background reading.
+- `docs/`: the same backlog and notes, for the tools and the repo itself.
+  `docs/research/` holds dated background reading.
 - `template/`: the blank game that new games start from.
 - `.lune/`: the task scripts behind the commands below.
 - `.claude/`: Claude Code's subagents, permissions, and a hook that lints and
