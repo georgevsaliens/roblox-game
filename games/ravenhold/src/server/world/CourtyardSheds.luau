@@ -1,6 +1,7 @@
 --!strict
 -- Timber-framed lean-to buildings against the inner faces of the curtain wall:
--- the stables, the hay shed, the store, the bakehouse and the guard shelter.
+-- the stables, the hay shed, the store, the bakehouse, the guard shelter and
+-- the woodshed.
 -- Each has stone-padded oak posts, a wall plate on the curtain wall, visible
 -- rafters under an overhanging slate or thatch roof, plastered gable ends with
 -- framing, and either an open front or a framed front wall with a door and
@@ -8,7 +9,9 @@
 -- and ladder corridor (see the courtyard notes in the report).
 
 local Build = require(script.Parent.Build)
+local CK = require(script.Parent.CourtyardKit)
 local Kit = require(script.Parent.PropsKit)
+local Plan = require(script.Parent.CourtyardPlan)
 local Props = require(script.Parent.Props)
 
 local Sheds = {}
@@ -377,6 +380,43 @@ local function guardShelter(map: Folder)
 	end
 end
 
+-- A small thatched woodshed on the north wall, stacked with split logs, and
+-- a chopping block with an axe in it under the eave. It stands in
+-- CourtyardPlan.WOODSHED, between the sally port's east torch and the barrels.
+local function woodshed(map: Folder)
+	local B = Plan.WOODSHED
+	local x = (B.minX + B.maxX) / 2
+	local f = CFrame.lookAt(v(x, 0, B.minZ), v(x, 0, B.minZ + 1)) -- local X is world -X
+	local model = shed(map, {
+		name = "Woodshed",
+		frame = f,
+		width = B.maxX - B.minX,
+		depth = 4.6,
+		backHeight = 9,
+		frontHeight = 6.2,
+		roof = "thatch",
+		bays = 1,
+		front = "open",
+	})
+	local wood = Build.model("Firewood", model)
+	CK.logStack(wood, f * CFrame.new(0, 0, -0.3), 3.8, 4, 5)
+	local block = f * CFrame.new(1.4, 0, -5)
+	Kit.drum(wood, block * CFrame.new(0, 0.5, 0), 1, 0.55, vary(T.bark, 0.08), "bark", "ChoppingBlock")
+	Kit.block(wood, block * CFrame.new(0, 1.1, 0.1), v(0.1, 0.35, 0.55), T.iron, "iron", "AxeHead")
+	Kit.stick(wood, block, v(0, 1.2, 0.3), v(0.3, 1.9, 1.5), 0.13, vary(T.beam, 0.08), "beam", true)
+	for i, z in { -0.2, 0.6 } do
+		Kit.cylinder(
+			wood,
+			block * CFrame.new(-1.2, 0.3, z) * CFrame.Angles(0, 0.4 * i, 0),
+			v(1.1, 0.6, 0.6),
+			vary(T.bark, 0.12),
+			"bark",
+			"SplitLog"
+		)
+	end
+	Kit.settle(wood)
+end
+
 function Sheds.build(map: Folder)
 	stables(map)
 	hayShed(map)
@@ -384,6 +424,7 @@ function Sheds.build(map: Folder)
 	task.wait()
 	bakehouse(map)
 	guardShelter(map)
+	woodshed(map)
 end
 
 return Sheds
