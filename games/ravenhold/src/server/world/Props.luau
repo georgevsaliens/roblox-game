@@ -186,7 +186,15 @@ local function wheel(parent: Instance, centre: CFrame, r: number)
 		)
 	end
 	for k = 0, 2 do
-		block(parent, centre * CFrame.Angles(k * math.pi / 3, 0, 0), v(0.16, apothem * 2, 0.16), wood, "beam", "Spoke", true)
+		block(
+			parent,
+			centre * CFrame.Angles(k * math.pi / 3, 0, 0),
+			v(0.16, apothem * 2, 0.16),
+			wood,
+			"beam",
+			"Spoke",
+			true
+		)
 	end
 	Kit.cylinder(parent, centre, v(0.6, 0.6, 0.6), T.iron, "iron", "Hub", true)
 end
@@ -234,7 +242,15 @@ local function woodpile(parent: Instance, cf: CFrame)
 	-- The chopping block, an axe in it, and split pieces on the ground.
 	drum(parent, at(cf, 3, 0.7, 1), 1.4, 0.8, vary(T.bark, 0.1), "bark", "ChoppingBlock")
 	stick(parent, cf, v(3, 1.45, 1), v(3.9, 2.9, 1.5), 0.14, T.beam, "beam", true)
-	block(parent, at(cf, 3.1, 1.55, 1.05) * CFrame.Angles(0.4, 0, 0), v(0.12, 0.6, 0.8), T.steel, "steel", "AxeHead", true)
+	block(
+		parent,
+		at(cf, 3.1, 1.55, 1.05) * CFrame.Angles(0.4, 0, 0),
+		v(0.12, 0.6, 0.8),
+		T.steel,
+		"steel",
+		"AxeHead",
+		true
+	)
 	for i = 0, 1 do
 		block(
 			parent,
@@ -284,7 +300,15 @@ local function target(parent: Instance, cf: CFrame)
 	local rings = { { 3, T.linen }, { 2, Build.rgb(46, 42, 40) }, { 1, Build.rgb(120, 40, 34) } }
 	for i, ring in rings do
 		local d = ring[1] :: number
-		Kit.cylinder(parent, face * CFrame.new(0.46 + i * 0.01, 0, 0), v(0.04, d, d), ring[2] :: Color3, "wool", "Ring", true)
+		Kit.cylinder(
+			parent,
+			face * CFrame.new(0.46 + i * 0.01, 0, 0),
+			v(0.04, d, d),
+			ring[2] :: Color3,
+			"wool",
+			"Ring",
+			true
+		)
 	end
 	-- Two arrows stuck in it.
 	for _, p in { v(0.4, 3.3, -0.6), v(-0.7, 2.6, -0.6) } do
@@ -310,7 +334,16 @@ local function brazier(parent: Instance, cf: CFrame)
 	local coals = drum(parent, at(cf, 0, 3.42, 0), 0.1, 0.95, Kit.emberColor, "rock", "Coals", true)
 	coals.Material = Enum.Material.Neon
 	for _, a in { 0.4, 2.2 } do
-		stick(parent, cf, v(math.cos(a) * 0.8, 3.4, math.sin(a) * 0.8), v(-math.cos(a) * 0.5, 4, -math.sin(a) * 0.5), 0.3, T.bark, "bark", true)
+		stick(
+			parent,
+			cf,
+			v(math.cos(a) * 0.8, 3.4, math.sin(a) * 0.8),
+			v(-math.cos(a) * 0.5, 4, -math.sin(a) * 0.5),
+			0.3,
+			T.bark,
+			"bark",
+			true
+		)
 	end
 	Build.flame(coals, 2.6, 18, 1.4)
 end
@@ -336,7 +369,16 @@ function Props.banner(parent: Instance, top: CFrame, width: number, length: numb
 	local body = length - point
 	local cloth = top * CFrame.Angles(math.rad(3), 0, 0)
 	block(model, cloth * CFrame.new(0, -0.15 - body / 2, 0), v(width, body, 0.14), main, "wool", "Banner")
-	Kit.triangle(model, cloth * CFrame.new(0, -0.15 - body, 0) * CFrame.Angles(0, 0, math.pi), width, point, 0.14, main, "wool", true)
+	Kit.triangle(
+		model,
+		cloth * CFrame.new(0, -0.15 - body, 0) * CFrame.Angles(0, 0, math.pi),
+		width,
+		point,
+		0.14,
+		main,
+		"wool",
+		true
+	)
 	block(model, cloth * CFrame.new(0, -0.5, -0.02), v(width, 0.35, 0.16), accent, "wool", "Trim")
 	for _, x in { -width / 2 + 0.14, width / 2 - 0.14 } do
 		block(model, cloth * CFrame.new(x, -0.15 - body / 2, -0.02), v(0.28, body, 0.16), accent, "wool", "Trim")
@@ -365,7 +407,14 @@ function Props.flag(parent: Instance, base: Vector3, height: number, flagLength:
 		local droop = (i - 1) * flagHeight * 0.05
 		local centre = at(pole, x + panel / 2, height - flagHeight / 2 - 0.3 - droop, 0) * CFrame.Angles(0, yaw, 0)
 		block(model, centre, v(panel + 0.1, flagHeight, 0.12), main, "wool", "Flag")
-		block(model, centre * CFrame.new(0, -flagHeight * 0.05, 0), v(panel + 0.1, flagHeight * 0.22, 0.14), accent, "wool", "FlagStripe")
+		block(
+			model,
+			centre * CFrame.new(0, -flagHeight * 0.05, 0),
+			v(panel + 0.1, flagHeight * 0.22, 0.14),
+			accent,
+			"wool",
+			"FlagStripe"
+		)
 		x += panel * 0.99
 	end
 	Kit.settle(model)
@@ -396,7 +445,15 @@ local function weaponRack(parent: Instance, cf: CFrame, side: Side)
 		local x = -1.6 + i * 0.9
 		local tip = v(x, 5, -0.15)
 		stick(parent, cf, v(x, 0.3, 0.45), tip, 0.14, vary(T.planks, 0.08), "beam", true)
-		block(parent, at(cf, x, 5.45, -0.18) * CFrame.Angles(math.rad(-7), 0, 0), v(0.12, 0.9, 0.28), T.steel, "steel", "SpearTip", true)
+		block(
+			parent,
+			at(cf, x, 5.45, -0.18) * CFrame.Angles(math.rad(-7), 0, 0),
+			v(0.12, 0.9, 0.28),
+			T.steel,
+			"steel",
+			"SpearTip",
+			true
+		)
 	end
 	local sword = at(cf, 1.3, 0, 0.15) * CFrame.Angles(math.rad(-6), 0, 0)
 	block(parent, sword * CFrame.new(0, 1.9, 0), v(0.3, 2.8, 0.06), T.steel, "steel", "Blade", true)
@@ -538,7 +595,14 @@ local function tent(parent: Instance, cf: CFrame, side: Side)
 	local angle = math.atan2(h, hw)
 	local canvas = vary(T.canvas, 0.1)
 	for _, s in { -1, 1 } do
-		block(parent, at(cf, s * hw / 2, h / 2, 0) * CFrame.Angles(0, 0, -s * angle), v(slant, 0.18, len), canvas, "wool", "TentPanel")
+		block(
+			parent,
+			at(cf, s * hw / 2, h / 2, 0) * CFrame.Angles(0, 0, -s * angle),
+			v(slant, 0.18, len),
+			canvas,
+			"wool",
+			"TentPanel"
+		)
 	end
 	Kit.triangle(parent, at(cf, 0, 0, len / 2), hw * 2, h, 0.18, canvas, "wool")
 	local pole = T.darkBeam
@@ -554,7 +618,15 @@ local function tent(parent: Instance, cf: CFrame, side: Side)
 		"wool",
 		"TentFlap"
 	)
-	block(parent, at(cf, hw * 0.5, h * 0.6, -len / 2 + 0.05), v(0.9, 1.6, 0.1), Kit.heraldry[side].accent, "wool", "TentMark", true)
+	block(
+		parent,
+		at(cf, hw * 0.5, h * 0.6, -len / 2 + 0.05),
+		v(0.9, 1.6, 0.1),
+		Kit.heraldry[side].accent,
+		"wool",
+		"TentMark",
+		true
+	)
 	Kit.cylinder(
 		parent,
 		at(cf, -1, 0.4, 0.5) * CFrame.Angles(0, math.pi / 2, 0),
@@ -590,7 +662,8 @@ local function campfire(parent: Instance, cf: CFrame)
 			local s = between(0.7, 1.05)
 			block(
 				parent,
-				at(cf, math.cos(a) * 1.9, s * 0.3, math.sin(a) * 1.9) * CFrame.Angles(between(-0.3, 0.3), a, between(-0.3, 0.3)),
+				at(cf, math.cos(a) * 1.9, s * 0.3, math.sin(a) * 1.9)
+					* CFrame.Angles(between(-0.3, 0.3), a, between(-0.3, 0.3)),
 				v(s * 1.1, s * 0.75, s),
 				vary(T.rock, 0.1),
 				"rock",
@@ -600,7 +673,16 @@ local function campfire(parent: Instance, cf: CFrame)
 		drum(parent, at(cf, 0, 0.05, 0), 0.1, 1.7, T.soot, "dirt", "Ash", true)
 		for i = 0, 3 do
 			local a = i * math.pi / 2 + 0.4
-			stick(parent, cf, v(math.cos(a) * 1.3, 0.15, math.sin(a) * 1.3), v(0, 1.3, 0), 0.38, vary(T.bark, 0.1), "bark", true)
+			stick(
+				parent,
+				cf,
+				v(math.cos(a) * 1.3, 0.15, math.sin(a) * 1.3),
+				v(0, 1.3, 0),
+				0.38,
+				vary(T.bark, 0.1),
+				"bark",
+				true
+			)
 		end
 		fire = glow(parent, at(cf, 0, 0.18, 0), v(1.6, 0.16, 1.6), Kit.emberColor, "Embers")
 		-- A spit on forked posts with a pot hanging from it.
@@ -612,7 +694,14 @@ local function campfire(parent: Instance, cf: CFrame)
 	end
 	Build.flame(fire, 3.5, 24, 1.8)
 	Build.smoke(fire, 5, 0.12)
-	Kit.cylinder(parent, at(cf, 0, 0.55, 3.5) * CFrame.Angles(0, 0.2, 0), v(4, 1.1, 1.1), vary(T.bark, 0.1), "bark", "SeatLog")
+	Kit.cylinder(
+		parent,
+		at(cf, 0, 0.55, 3.5) * CFrame.Angles(0, 0.2, 0),
+		v(4, 1.1, 1.1),
+		vary(T.bark, 0.1),
+		"bark",
+		"SeatLog"
+	)
 end
 
 local function lumber(parent: Instance, cf: CFrame)
@@ -673,7 +762,14 @@ end
 
 -- Anti-cavalry stakes for the field: a log with crossed, sharpened stakes.
 local function cheval(parent: Instance, cf: CFrame)
-	Kit.cylinder(parent, at(cf, 0, 1.4, 0) * CFrame.Angles(0, math.pi / 2, 0), v(8, 0.9, 0.9), vary(T.bark, 0.08), "bark", "ChevalLog")
+	Kit.cylinder(
+		parent,
+		at(cf, 0, 1.4, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		v(8, 0.9, 0.9),
+		vary(T.bark, 0.08),
+		"bark",
+		"ChevalLog"
+	)
 	for i = 0, 3 do
 		local z = -3 + i * 2
 		stick(parent, cf, v(-1.9, 0, z), v(1.9, 3.1, z), 0.3, vary(T.beam, 0.1), "beam", true)
@@ -688,11 +784,39 @@ function Props.rock(parent: Instance, cf: CFrame, size: number)
 	local name = if size >= 3 then "Boulder" else "RockSmall"
 	if not Kit.asset(name, model, cf, size * 0.75, math.pi) then
 		local grey = vary(T.rock, 0.12)
-		block(model, cf * CFrame.new(0, size * 0.28, 0) * CFrame.Angles(0.25, 0.5, 0.18), v(size * 1.3, size * 0.8, size * 1.05), grey, "rock", "Rock")
-		Kit.wedge(model, cf * CFrame.new(size * 0.55, size * 0.15, size * 0.25) * CFrame.Angles(-0.15, 1.1, 0.3), v(size * 0.8, size * 0.6, size * 0.7), vary(grey, 0.06), "rock", "Rock")
-		block(model, cf * CFrame.new(-size * 0.6, size * 0.1, -size * 0.35) * CFrame.Angles(0.4, 2.2, -0.2), v(size * 0.5, size * 0.35, size * 0.45), vary(grey, 0.08), "rock", "Rock")
+		block(
+			model,
+			cf * CFrame.new(0, size * 0.28, 0) * CFrame.Angles(0.25, 0.5, 0.18),
+			v(size * 1.3, size * 0.8, size * 1.05),
+			grey,
+			"rock",
+			"Rock"
+		)
+		Kit.wedge(
+			model,
+			cf * CFrame.new(size * 0.55, size * 0.15, size * 0.25) * CFrame.Angles(-0.15, 1.1, 0.3),
+			v(size * 0.8, size * 0.6, size * 0.7),
+			vary(grey, 0.06),
+			"rock",
+			"Rock"
+		)
+		block(
+			model,
+			cf * CFrame.new(-size * 0.6, size * 0.1, -size * 0.35) * CFrame.Angles(0.4, 2.2, -0.2),
+			v(size * 0.5, size * 0.35, size * 0.45),
+			vary(grey, 0.08),
+			"rock",
+			"Rock"
+		)
 		if size >= 3 then
-			Kit.wedge(model, cf * CFrame.new(-size * 0.2, size * 0.55, size * 0.3) * CFrame.Angles(0.1, -0.6, 0.15), v(size * 0.7, size * 0.45, size * 0.6), vary(grey, 0.06), "rock", "Rock")
+			Kit.wedge(
+				model,
+				cf * CFrame.new(-size * 0.2, size * 0.55, size * 0.3) * CFrame.Angles(0.1, -0.6, 0.15),
+				v(size * 0.7, size * 0.45, size * 0.6),
+				vary(grey, 0.06),
+				"rock",
+				"Rock"
+			)
 		end
 	end
 	Kit.settle(model)

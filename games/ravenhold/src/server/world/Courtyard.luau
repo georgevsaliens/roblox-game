@@ -101,7 +101,16 @@ local function path(model: Model, from: Vector2, to: Vector2, width: number, ind
 		local p0, p1 = a + along * s0 + shift, a + along * s1 + shift
 		local wiggle = Build.random:NextNumber(-0.5, 0.5)
 		local lift = (i % 2) * 0.003
-		groundStrip(model, p0, p1, width + 2.4 + wiggle, 0.06 + index * 0.004 + lift, vary(T.dirt, 0.05), "dirt", "PathEdge")
+		groundStrip(
+			model,
+			p0,
+			p1,
+			width + 2.4 + wiggle,
+			0.06 + index * 0.004 + lift,
+			vary(T.dirt, 0.05),
+			"dirt",
+			"PathEdge"
+		)
 		groundStrip(model, p0, p1, width + wiggle, 0.12 + index * 0.01 + lift, vary(T.cobbles, 0.04), "cobbles", "Path")
 	end
 end
@@ -125,7 +134,15 @@ end
 
 ---------------------------------------------------------------------------
 
-local function box(model: Instance, a: Vector3, b: Vector3, color: Color3, surface: string, name: string?, decor: boolean?): Part
+local function box(
+	model: Instance,
+	a: Vector3,
+	b: Vector3,
+	color: Color3,
+	surface: string,
+	name: string?,
+	decor: boolean?
+): Part
 	return Kit.block(model, CFrame.new((a + b) / 2), b - a, color, surface, name, decor)
 end
 
@@ -134,7 +151,15 @@ local function timber(model: Model, a: Vector3, b: Vector3)
 end
 
 -- A pitched slate roof: two slabs meeting at a ridge along Z, and a ridge cap.
-local function roof(model: Model, ridgeX: number, ridgeY: number, eaveY: number, halfSpan: number, z0: number, z1: number)
+local function roof(
+	model: Model,
+	ridgeX: number,
+	ridgeY: number,
+	eaveY: number,
+	halfSpan: number,
+	z0: number,
+	z1: number
+)
 	local zMid = (z0 + z1) / 2
 	local ridge = v(ridgeX, ridgeY, zMid)
 	for _, side in { -1, 1 } do
@@ -160,7 +185,15 @@ local function sideWindow(model: Model, x: number, y: number, z: number, lit: bo
 		timber(model, v(x + 0.2, y + dy, z - 1), v(x + 0.2, y + dy, z + 1))
 	end
 	for _, side in { -1, 1 } do
-		Kit.block(model, CFrame.new(x + 0.2, y, z + side * 1.35), v(0.12, 2.2, 0.9), vary(Kit.dyes[3], 0.06), "planks", "Shutter", true)
+		Kit.block(
+			model,
+			CFrame.new(x + 0.2, y, z + side * 1.35),
+			v(0.12, 2.2, 0.9),
+			vary(Kit.dyes[3], 0.06),
+			"planks",
+			"Shutter",
+			true
+		)
 	end
 end
 
@@ -216,8 +249,17 @@ local function barracks(map: Folder)
 	roof(model, ridgeX, 24.2, 15.4, width / 2 + 1.2, z0 - 1.2, z1 + 1.2)
 	-- Chimneys, one smoking.
 	for i, z in { z0 + 6, z1 - 6 } do
-		local stack = box(model, v(x0 + 3, 14, z - 1.3), v(x0 + 5.6, 28, z + 1.3), vary(T.rubble, 0.04), "rubble", "Chimney")
-		box(model, v(x0 + 2.7, 28, z - 1.6), v(x0 + 5.9, 28.4, z + 1.6), vary(T.flagstone, 0.04), "flagstone", "ChimneyCap", true)
+		local stack =
+			box(model, v(x0 + 3, 14, z - 1.3), v(x0 + 5.6, 28, z + 1.3), vary(T.rubble, 0.04), "rubble", "Chimney")
+		box(
+			model,
+			v(x0 + 2.7, 28, z - 1.6),
+			v(x0 + 5.9, 28.4, z + 1.6),
+			vary(T.flagstone, 0.04),
+			"flagstone",
+			"ChimneyCap",
+			true
+		)
 		if i == 1 then
 			Build.smoke(stack, 3, 0.1)
 		end
@@ -225,12 +267,37 @@ local function barracks(map: Folder)
 	-- The plank door with iron straps, a little slate hood and torches.
 	box(model, v(x1 - 0.5, 1.2, doorZ - 1.8), v(x1 - 0.2, 7.6, doorZ + 1.8), vary(T.planks, 0.05), "planks", "Door")
 	for _, y in { 2.4, 6.2 } do
-		box(model, v(x1 - 0.2, y - 0.12, doorZ - 1.7), v(x1 - 0.1, y + 0.12, doorZ + 1.4), T.iron, "iron", "Strap", true)
+		box(
+			model,
+			v(x1 - 0.2, y - 0.12, doorZ - 1.7),
+			v(x1 - 0.1, y + 0.12, doorZ + 1.4),
+			T.iron,
+			"iron",
+			"Strap",
+			true
+		)
 	end
-	Kit.drum(model, CFrame.new(x1 - 0.05, 4.4, doorZ + 1.2) * CFrame.Angles(0, 0, math.pi / 2), 0.08, 0.3, T.iron, "iron", "Ring", true)
+	Kit.drum(
+		model,
+		CFrame.new(x1 - 0.05, 4.4, doorZ + 1.2) * CFrame.Angles(0, 0, math.pi / 2),
+		0.08,
+		0.3,
+		T.iron,
+		"iron",
+		"Ring",
+		true
+	)
 	for _, side in { -1, 1 } do
 		timber(model, v(x1 - 0.1, 1.2, doorZ + side * 2.1), v(x1 - 0.1, 8, doorZ + side * 2.1))
-		Kit.stick(model, CFrame.identity, v(x1, 6.6, doorZ + side * 2.1), v(x1 + 1.8, 8.4, doorZ + side * 2.1), 0.3, vary(T.darkBeam, 0.06), "beam")
+		Kit.stick(
+			model,
+			CFrame.identity,
+			v(x1, 6.6, doorZ + side * 2.1),
+			v(x1 + 1.8, 8.4, doorZ + side * 2.1),
+			0.3,
+			vary(T.darkBeam, 0.06),
+			"beam"
+		)
 	end
 	timber(model, v(x1 - 0.1, 8, doorZ - 2.4), v(x1 - 0.1, 8, doorZ + 2.4))
 	Kit.block(
@@ -269,7 +336,14 @@ local function anvil(model: Model, at: Vector3)
 	Kit.drum(group, frame * CFrame.new(0, 1, 0), 2, 0.9, vary(T.bark, 0.05), "bark", "Stump")
 	Kit.block(group, frame * CFrame.new(0, 2.25, 0), v(0.8, 0.5, 1), T.iron, "iron", "Waist")
 	Kit.block(group, frame * CFrame.new(0, 2.85, -0.15), v(1, 0.7, 2.1), T.iron, "steel", "Face")
-	Kit.wedge(group, frame * CFrame.new(0, 2.85, -1.7) * CFrame.Angles(0, math.pi, 0), v(1, 0.7, 1), T.iron, "steel", "Horn")
+	Kit.wedge(
+		group,
+		frame * CFrame.new(0, 2.85, -1.7) * CFrame.Angles(0, math.pi, 0),
+		v(1, 0.7, 1),
+		T.iron,
+		"steel",
+		"Horn"
+	)
 	Kit.rod(group, at + v(0.3, 3.25, -0.4), at + v(0.3, 3.3, 0.6), 0.22, T.iron, "iron", true) -- a hammer handle
 	Kit.block(group, CFrame.new(at + v(0.3, 3.3, 0.7)), v(0.4, 0.4, 0.7), T.iron, "iron", "HammerHead")
 	Kit.settle(group)
@@ -293,7 +367,14 @@ local function armory(map: Folder)
 	local back = A.minX + 10 -- the stone smithy at the back, open workshop in front
 	local zMid = (A.minZ + A.maxZ) / 2
 	box(model, v(back, -1, A.minZ), v(A.maxX, 12, A.maxZ), vary(T.rubble, 0.04), "rubble", "Smithy")
-	box(model, v(back - 0.3, -1, A.minZ - 0.3), v(A.maxX + 0.3, 1, A.maxZ + 0.3), vary(T.rubble, 0.05), "rubble", "Plinth")
+	box(
+		model,
+		v(back - 0.3, -1, A.minZ - 0.3),
+		v(A.maxX + 0.3, 1, A.maxZ + 0.3),
+		vary(T.rubble, 0.05),
+		"rubble",
+		"Plinth"
+	)
 	for _, corner in { v(back, 0, A.minZ), v(back, 0, A.maxZ), v(A.maxX, 0, A.minZ), v(A.maxX, 0, A.maxZ) } do
 		local sx = if corner.X == back then 1 else -1
 		local sz = if corner.Z == A.minZ then 1 else -1
@@ -307,14 +388,29 @@ local function armory(map: Folder)
 	-- The open workshop: oak posts on stone pads, a plate and a lean-to roof.
 	for _, z in { A.minZ + 0.6, zMid, A.maxZ - 0.6 } do
 		Kit.block(model, CFrame.new(A.minX + 0.6, 4.7, z), v(0.7, 9.4, 0.7), vary(T.beam, 0.06), "beam", "Post")
-		Kit.block(model, CFrame.new(A.minX + 0.6, 0.25, z), v(1.1, 0.5, 1.1), vary(T.rubble, 0.06), "rubble", "PostPad", true)
+		Kit.block(
+			model,
+			CFrame.new(A.minX + 0.6, 0.25, z),
+			v(1.1, 0.5, 1.1),
+			vary(T.rubble, 0.06),
+			"rubble",
+			"PostPad",
+			true
+		)
 		for _, s in { -1, 1 } do
 			if z + s * 1.4 > A.minZ and z + s * 1.4 < A.maxZ then
 				timber(model, v(A.minX + 0.6, 7.8, z), v(A.minX + 0.6, 9.2, z + s * 1.4))
 			end
 		end
 	end
-	Kit.block(model, CFrame.new(A.minX + 0.6, 9.4, zMid), v(0.8, 0.6, A.maxZ - A.minZ), vary(T.darkBeam, 0.05), "beam", "Plate")
+	Kit.block(
+		model,
+		CFrame.new(A.minX + 0.6, 9.4, zMid),
+		v(0.8, 0.6, A.maxZ - A.minZ),
+		vary(T.darkBeam, 0.05),
+		"beam",
+		"Plate"
+	)
 	for z = A.minZ + 0.3, A.maxZ - 0.2, 2.5 do
 		timber(model, v(A.minX - 0.4, 9.9, z), v(back, 12.6, z))
 	end
@@ -332,7 +428,15 @@ local function armory(map: Folder)
 	box(model, v(A.minX, -0.4, A.minZ), v(back, 0.1, A.maxZ), vary(T.dirt, 0.05), "dirt", "Floor", true)
 	-- The forge: a stone hearth of dim coals under a hood that becomes the chimney.
 	box(model, v(back - 3.5, 0, zMid - 4), v(back, 3, zMid + 4), vary(T.rubble, 0.04), "rubble", "Hearth")
-	box(model, v(back - 3.7, 3, zMid - 4.2), v(back, 3.25, zMid + 4.2), vary(T.ashlar, 0.04), "ashlar", "HearthTop", true)
+	box(
+		model,
+		v(back - 3.7, 3, zMid - 4.2),
+		v(back, 3.25, zMid + 4.2),
+		vary(T.ashlar, 0.04),
+		"ashlar",
+		"HearthTop",
+		true
+	)
 	local coals = Kit.glow(model, CFrame.new(back - 1.7, 3.35, zMid), v(2.4, 0.25, 5.4), Kit.emberColor, "Coals")
 	Kit.block(model, CFrame.new(back - 1.7, 3.3, zMid), v(2.8, 0.15, 6), T.soot, "rock", "Ash", true)
 	Build.flame(coals, 2, 22, 1.6)
@@ -340,9 +444,26 @@ local function armory(map: Folder)
 	if fireLight then
 		fireLight.Shadows = true -- one of the few hero lights
 	end
-	local chimney = box(model, v(back - 2, 6.5, zMid - 2), v(back + 0.6, 22, zMid + 2), vary(T.rubble, 0.04), "rubble", "Chimney")
-	box(model, v(back - 2.6, 6.1, zMid - 2.6), v(back + 0.6, 6.6, zMid + 2.6), vary(T.ashlar, 0.04), "ashlar", "HoodLip", true)
-	local cap = box(model, v(back - 2.3, 22, zMid - 2.3), v(back + 0.9, 22.4, zMid + 2.3), vary(T.flagstone, 0.04), "flagstone", "ChimneyCap", true)
+	local chimney =
+		box(model, v(back - 2, 6.5, zMid - 2), v(back + 0.6, 22, zMid + 2), vary(T.rubble, 0.04), "rubble", "Chimney")
+	box(
+		model,
+		v(back - 2.6, 6.1, zMid - 2.6),
+		v(back + 0.6, 6.6, zMid + 2.6),
+		vary(T.ashlar, 0.04),
+		"ashlar",
+		"HoodLip",
+		true
+	)
+	local cap = box(
+		model,
+		v(back - 2.3, 22, zMid - 2.3),
+		v(back + 0.9, 22.4, zMid + 2.3),
+		vary(T.flagstone, 0.04),
+		"flagstone",
+		"ChimneyCap",
+		true
+	)
 	Build.smoke(cap, 4, 0.18)
 	chimney.Name = "Chimney"
 	local sparks = Instance.new("ParticleEmitter")
@@ -361,15 +482,38 @@ local function armory(map: Folder)
 	Kit.wedge(tools, bellows * CFrame.new(0, 0.25, 0), v(1.6, 0.3, 2.4), vary(T.planks, 0.05), "planks", "BellowsBoard")
 	Kit.block(tools, bellows, v(1.5, 0.5, 2.2), vary(T.leather, 0.05), "leather", "Bellows")
 	Kit.rod(tools, bellows.Position + v(0, 0, 1.1), v(back - 1.8, 3.2, zMid - 3.6), 0.2, T.iron, "iron", true)
-	Kit.rod(tools, bellows.Position + v(0, 0.2, -1.2), bellows.Position + v(0, 0.4, -2.2), 0.15, vary(T.beam, 0.05), "beam", true)
-	Kit.block(tools, CFrame.new(back - 1.8, 1, zMid - 5.6), v(1.4, 2, 1.4), vary(T.rubble, 0.05), "rubble", "BellowsStand")
+	Kit.rod(
+		tools,
+		bellows.Position + v(0, 0.2, -1.2),
+		bellows.Position + v(0, 0.4, -2.2),
+		0.15,
+		vary(T.beam, 0.05),
+		"beam",
+		true
+	)
+	Kit.block(
+		tools,
+		CFrame.new(back - 1.8, 1, zMid - 5.6),
+		v(1.4, 2, 1.4),
+		vary(T.rubble, 0.05),
+		"rubble",
+		"BellowsStand"
+	)
 	-- A quench trough of water.
 	box(tools, v(back - 2.8, 0, A.maxZ - 5.5), v(back - 0.8, 1.6, A.maxZ - 3), vary(T.planks, 0.05), "planks", "Quench")
-	local water = box(tools, v(back - 2.6, 1.45, A.maxZ - 5.3), v(back - 1, 1.52, A.maxZ - 3.2), T.water, "rock", "Water")
+	local water =
+		box(tools, v(back - 2.6, 1.45, A.maxZ - 5.3), v(back - 1, 1.52, A.maxZ - 3.2), T.water, "rock", "Water")
 	water.Material = Enum.Material.Glass
 	water.MaterialVariant = ""
 	-- Tongs and hammers on a board on the smithy wall.
-	box(tools, v(back - 0.2, 3.4, A.minZ + 0.8), v(back, 5.8, A.minZ + 4.2), vary(T.planks, 0.05), "planks", "ToolBoard")
+	box(
+		tools,
+		v(back - 0.2, 3.4, A.minZ + 0.8),
+		v(back, 5.8, A.minZ + 4.2),
+		vary(T.planks, 0.05),
+		"planks",
+		"ToolBoard"
+	)
 	for i = 0, 3 do
 		local z = A.minZ + 1.4 + i * 0.75
 		Kit.rod(tools, v(back - 0.35, 5.5, z), v(back - 0.35, 3.9, z + (i % 2) * 0.2), 0.12, T.iron, "iron", true)
@@ -387,8 +531,18 @@ local function armory(map: Folder)
 	anvil(model, v(A.minX + 4, 0, zMid))
 	Kit.settle(tools)
 	-- Weapon racks along the front, shields on the smithy wall, a barrel.
-	Props.build("weaponRack", model, CFrame.new(A.minX + 2, 0, A.maxZ - 3.5) * CFrame.Angles(0, math.pi / 2, 0), "ravenhold")
-	Props.build("weaponRack", model, CFrame.new(A.minX + 2, 0, A.minZ + 3.5) * CFrame.Angles(0, math.pi / 2, 0), "ravenhold")
+	Props.build(
+		"weaponRack",
+		model,
+		CFrame.new(A.minX + 2, 0, A.maxZ - 3.5) * CFrame.Angles(0, math.pi / 2, 0),
+		"ravenhold"
+	)
+	Props.build(
+		"weaponRack",
+		model,
+		CFrame.new(A.minX + 2, 0, A.minZ + 3.5) * CFrame.Angles(0, math.pi / 2, 0),
+		"ravenhold"
+	)
 	Props.build("barrel", model, CFrame.new(back - 1.2, 0, A.minZ + 1.5), "ravenhold")
 	local colors = Kit.heraldry.ravenhold
 	for _, z in { A.minZ + 6.2, A.maxZ - 6.5, A.maxZ - 2 } do

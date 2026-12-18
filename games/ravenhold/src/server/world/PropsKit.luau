@@ -307,14 +307,7 @@ end
 
 -- An octagonal spire (a conical roof): eight triangular faces from a ring of
 -- `radius` at `base` (a world point on the axis) up to an apex `height` above.
-function Kit.spire(
-	parent: Instance,
-	base: Vector3,
-	radius: number,
-	height: number,
-	color: Color3,
-	surface: string
-)
+function Kit.spire(parent: Instance, base: Vector3, radius: number, height: number, color: Color3, surface: string)
 	local sides = 8
 	local half = math.pi / sides
 	local apothem = radius * math.cos(half)

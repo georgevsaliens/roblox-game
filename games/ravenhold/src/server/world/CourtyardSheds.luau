@@ -39,11 +39,27 @@ local function shutteredWindow(model: Model, f: CFrame, x: number, y: number, fa
 	local pane = Kit.block(model, f * CFrame.new(x, y, face - 0.02), v(1.8, 1.4, 0.15), T.soot, "rock", "Window", true)
 	Kit.pane(pane, lit)
 	for _, dy in { -0.8, 0.8 } do
-		Kit.stick(model, f, v(x - 1.1, y + dy, face - 0.1), v(x + 1.1, y + dy, face - 0.1), 0.25, vary(T.darkBeam, 0.05), "beam")
+		Kit.stick(
+			model,
+			f,
+			v(x - 1.1, y + dy, face - 0.1),
+			v(x + 1.1, y + dy, face - 0.1),
+			0.25,
+			vary(T.darkBeam, 0.05),
+			"beam"
+		)
 	end
 	local dye = Kit.dyes[3]
 	for _, s in { -1, 1 } do
-		Kit.block(model, f * CFrame.new(x + s * 1.45, y, face - 0.12), v(0.9, 1.5, 0.1), vary(dye, 0.06), "planks", "Shutter", true)
+		Kit.block(
+			model,
+			f * CFrame.new(x + s * 1.45, y, face - 0.12),
+			v(0.9, 1.5, 0.1),
+			vary(dye, 0.06),
+			"planks",
+			"Shutter",
+			true
+		)
 	end
 end
 
@@ -67,7 +83,15 @@ local function shed(map: Folder, spec: Spec): Model
 		if spec.front == "open" then
 			for _, s in { -1, 1 } do
 				if (i > 0 or s > 0) and (i < spec.bays or s < 0) then
-					Kit.stick(model, f, v(x, fh - 1.6, frontZ), v(x + s * 1.4, fh, frontZ), 0.3, vary(T.beam, 0.06), "beam")
+					Kit.stick(
+						model,
+						f,
+						v(x, fh - 1.6, frontZ),
+						v(x + s * 1.4, fh, frontZ),
+						0.3,
+						vary(T.beam, 0.06),
+						"beam"
+					)
 				end
 			end
 		end
@@ -85,7 +109,15 @@ local function shed(map: Folder, spec: Spec): Model
 	local count = math.max(2, math.floor(w / 2.2))
 	for i = 0, count do
 		local x = -w / 2 + 0.3 + i * (w - 0.6) / count
-		Kit.stick(model, f, v(x, roofY(0) + 0.175, 0), v(x, roofY(tail) + 0.175, tail), 0.35, vary(T.darkBeam, 0.06), "beam")
+		Kit.stick(
+			model,
+			f,
+			v(x, roofY(0) + 0.175, 0),
+			v(x, roofY(tail) + 0.175, tail),
+			0.35,
+			vary(T.darkBeam, 0.06),
+			"beam"
+		)
 	end
 	local thickness = if spec.roof == "thatch" then 1 else 0.5
 	local lift = 0.35 + thickness / 2
@@ -105,7 +137,14 @@ local function shed(map: Folder, spec: Spec): Model
 	-- Plastered gable ends on a rubble plinth, with a post, brace and sill.
 	for _, sx in { -1, 1 } do
 		local x = sx * (w / 2 - 0.25)
-		Kit.block(model, at(x, yFront / 2, -inner / 2), v(0.5, yFront, inner), vary(T.plaster, 0.03), "plaster", "SideWall")
+		Kit.block(
+			model,
+			at(x, yFront / 2, -inner / 2),
+			v(0.5, yFront, inner),
+			vary(T.plaster, 0.03),
+			"plaster",
+			"SideWall"
+		)
 		Kit.wedge(
 			model,
 			at(x, yFront + (bh + 0.6 - yFront) / 2, -inner / 2),
@@ -125,7 +164,14 @@ local function shed(map: Folder, spec: Spec): Model
 	if spec.front == "wall" then
 		local face = frontZ - 0.22
 		Kit.block(model, at(0, 0.45, frontZ), v(w - 0.2, 0.9, 0.8), vary(T.rubble, 0.05), "rubble", "Plinth")
-		Kit.block(model, at(0, (0.9 + fh) / 2, frontZ), v(w - 0.6, fh - 0.9, 0.4), vary(T.plaster, 0.03), "plaster", "FrontWall")
+		Kit.block(
+			model,
+			at(0, (0.9 + fh) / 2, frontZ),
+			v(w - 0.6, fh - 0.9, 0.4),
+			vary(T.plaster, 0.03),
+			"plaster",
+			"FrontWall"
+		)
 		local beam = vary(T.darkBeam, 0.05)
 		Kit.stick(model, f, v(-w / 2, 0.95, face), v(w / 2, 0.95, face), 0.35, beam, "beam")
 		local railY = fh * 0.55
@@ -133,15 +179,37 @@ local function shed(map: Folder, spec: Spec): Model
 		if door then
 			Kit.stick(model, f, v(-w / 2, railY, face), v(door - 1.6, railY, face), 0.3, beam, "beam")
 			Kit.stick(model, f, v(door + 1.6, railY, face), v(w / 2, railY, face), 0.3, beam, "beam")
-			Kit.block(model, at(door, 0.9 + 2.6, face - 0.02), v(2.4, 5.2, 0.25), vary(T.planks, 0.06), "planks", "Door")
+			Kit.block(
+				model,
+				at(door, 0.9 + 2.6, face - 0.02),
+				v(2.4, 5.2, 0.25),
+				vary(T.planks, 0.06),
+				"planks",
+				"Door"
+			)
 			for _, y in { 2, 4.8 } do
 				Kit.block(model, at(door, y, face - 0.16), v(2.2, 0.2, 0.06), T.iron, "iron", "Strap", true)
 			end
 			for _, s in { -1, 1 } do
-				Kit.stick(model, f, v(door + s * 1.4, 0.9, face - 0.05), v(door + s * 1.4, 6.4, face - 0.05), 0.35, beam, "beam")
+				Kit.stick(
+					model,
+					f,
+					v(door + s * 1.4, 0.9, face - 0.05),
+					v(door + s * 1.4, 6.4, face - 0.05),
+					0.35,
+					beam,
+					"beam"
+				)
 			end
 			Kit.stick(model, f, v(door - 1.8, 6.4, face - 0.05), v(door + 1.8, 6.4, face - 0.05), 0.35, beam, "beam")
-			Kit.block(model, at(door, 0.225, frontZ - 0.9), v(3.2, 0.45, 1), vary(T.flagstone, 0.05), "flagstone", "Step")
+			Kit.block(
+				model,
+				at(door, 0.225, frontZ - 0.9),
+				v(3.2, 0.45, 1),
+				vary(T.flagstone, 0.05),
+				"flagstone",
+				"Step"
+			)
 		else
 			Kit.stick(model, f, v(-w / 2, railY, face), v(w / 2, railY, face), 0.3, beam, "beam")
 		end
@@ -255,7 +323,8 @@ local function bakehouse(map: Folder)
 		windows = { -7, 10 },
 		litWindow = -7,
 	})
-	local stack = Kit.block(model, f * CFrame.new(-9, 13, -2), v(2.6, 10, 2.6), vary(T.rubble, 0.05), "rubble", "Chimney")
+	local stack =
+		Kit.block(model, f * CFrame.new(-9, 13, -2), v(2.6, 10, 2.6), vary(T.rubble, 0.05), "rubble", "Chimney")
 	Kit.block(model, f * CFrame.new(-9, 18.2, -2), v(3.2, 0.4, 3.2), vary(T.flagstone, 0.05), "flagstone", "ChimneyCap")
 	Build.smoke(stack, 3, 0.12)
 	-- A domed bread oven in the yard, glowing at the mouth, and its firewood.
@@ -264,8 +333,17 @@ local function bakehouse(map: Folder)
 	Kit.drum(yard, CFrame.new(oven + v(0, 0.7, 0)), 1.4, 2.6, vary(T.rubble, 0.05), "rubble", "OvenBase", true)
 	Kit.ball(yard, CFrame.new(oven + v(0, 1.2, 0)), 4.8, vary(T.rubble, 0.05), "rubble", "OvenDome", true)
 	Kit.drum(yard, CFrame.new(oven + v(0.6, 3.9, 0.6)), 1.4, 0.35, vary(T.rubble, 0.05), "rubble", "OvenFlue", true)
-	Kit.block(yard, CFrame.new(oven + v(0, 1.4, -2.35)), v(1.6, 1.4, 0.5), vary(T.ashlar, 0.05), "ashlar", "OvenMouth", true)
-	local mouth = Kit.block(yard, CFrame.new(oven + v(0, 1.25, -2.62)), v(1, 0.9, 0.1), T.soot, "rock", "OvenDark", true)
+	Kit.block(
+		yard,
+		CFrame.new(oven + v(0, 1.4, -2.35)),
+		v(1.6, 1.4, 0.5),
+		vary(T.ashlar, 0.05),
+		"ashlar",
+		"OvenMouth",
+		true
+	)
+	local mouth =
+		Kit.block(yard, CFrame.new(oven + v(0, 1.25, -2.62)), v(1, 0.9, 0.1), T.soot, "rock", "OvenDark", true)
 	mouth.Material = Enum.Material.Slate
 	local embers = Kit.glow(yard, CFrame.new(oven + v(0, 0.95, -2.6)), v(0.8, 0.25, 0.1), Kit.emberColor, "OvenEmbers")
 	Build.light(embers, 10, 1.2)
