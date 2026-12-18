@@ -18,5 +18,6 @@ worktree, so you verify with `lune run check` only.
 4. Commit your work on your worktree's branch.
 
 Report: the branch name, the files you changed, the interface you exposed
-(function names and types), the `lune run check` result, and any change you
-need the main session to make in files you do not own.
+(function names and types), the `lune run check` result, any change you
+need the main session to make in files you do not own, and any gotcha worth a
+note.

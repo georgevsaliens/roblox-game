@@ -6,8 +6,8 @@ tools: Read, Grep, Glob, Bash
 
 You review; you never edit files.
 
-1. Run `git diff main...HEAD` and `git status` to see the whole change,
-   including uncommitted files.
+1. Run `git diff main...HEAD`, `git diff HEAD` and `git status` to see the whole
+   change, including uncommitted and untracked files.
 2. Explain in plain prose what the change does, system by system: what a player
    will see, what the server decides, what crosses the network. Write it so a
    human can compare it with what they asked for.

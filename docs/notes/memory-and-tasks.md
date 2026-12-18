@@ -15,5 +15,6 @@ or a personal agent memory, which nobody else can see.
   the code.
 
 Until 2026-12-17 every change also added an entry to a `progress.md` log. With two
-people that file conflicted on every merge and repeated the pull request, so the
-pull request description is now the change report, and Git history is the log.
+people that file would conflict on every merge, and it repeated the pull request.
+Now each commit message carries the change report, the pull request description
+reuses it, and Git history is the log.
