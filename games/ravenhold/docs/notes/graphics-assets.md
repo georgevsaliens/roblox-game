@@ -33,6 +33,10 @@ used only where the pack search found nothing realistic:
 | Campfire | PBX High Quality Camp Fire, asset 128640448276543 (GameHounds Interactive), with its fire, light and sound removed so world code adds its own |
 | SackPile, WeaponRack, HayBale, HandCart, Well, Anvil | Generated with `generate_mesh` |
 
+The saved Barrel reads as a stack of black tyres at camp distances, so the
+camps build their barrels from parts (`OutsideCampKit`); the courtyard still
+uses the model, where it looks right up close.
+
 There is no Tent: the generated one was a spotless white round pavilion that
 looked cartoonish in screenshots, so the camps use their part-built weathered
 ridge tents. There is no Catapult: neither the generator nor the store had a realistic one,

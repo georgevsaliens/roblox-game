@@ -622,9 +622,7 @@ local function armory(map: Folder)
 	Props.build("barrel", model, CFrame.new(back - 1.2, 0, A.minZ + 1.5), "ravenhold")
 	local colors = Kit.heraldry.ravenhold
 	for _, z in { A.minZ + 5.6, A.maxZ - 5.4, A.maxZ - 2 } do
-		local shield = CFrame.new(back - 0.12, 7.6, z)
-		Kit.cylinder(model, shield, v(0.2, 2.5, 2.5), vary(colors.main, 0.05), "planks", "Shield", true)
-		Kit.ball(model, shield * CFrame.new(-0.15, 0, 0), 0.65, colors.accent, "iron", "Boss", true)
+		Kit.shield(model, CFrame.new(back - 0.12, 7.6, z), 2.5, colors, -1)
 	end
 	Build.torch(model, v(A.minX + 0.2, 5, zMid), v(-1, 0, 0))
 end

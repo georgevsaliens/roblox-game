@@ -502,8 +502,7 @@ local function weaponRack(parent: Instance, cf: CFrame, side: Side)
 	Kit.ball(parent, sword * CFrame.new(0, 4.15, 0), 0.26, T.iron, "iron", "Pommel", true)
 	local colors = Kit.heraldry[side]
 	local shield = at(cf, 3, 1.2, -0.4) * CFrame.Angles(math.rad(12), math.pi / 2, 0) -- leaning back on the upright
-	Kit.cylinder(parent, shield, v(0.18, 2.3, 2.3), colors.main, "planks", "Shield", true)
-	Kit.ball(parent, shield * CFrame.new(0.12, 0, 0), 0.6, colors.accent, "iron", "Boss", true)
+	Kit.shield(parent, shield, 2.3, colors, 1)
 end
 
 local function bench(parent: Instance, cf: CFrame)

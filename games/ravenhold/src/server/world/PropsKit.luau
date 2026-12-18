@@ -149,6 +149,48 @@ function Kit.drum(
 	)
 end
 
+-- A round shield of painted boards: a dark leather rim, the side's colour
+-- painted on, a diagonal band in its accent colour and an iron boss. The disc
+-- lies across cf's X axis; `face` (+1 or -1) is the side the boss is on.
+function Kit.shield(
+	parent: Instance,
+	cf: CFrame,
+	diameter: number,
+	colors: { main: Color3, accent: Color3 },
+	face: number
+)
+	local thick = 0.18
+	Kit.cylinder(parent, cf, Vector3.new(thick, diameter, diameter), rgb(70, 50, 36), "leather", "ShieldRim", true)
+	local front = cf * CFrame.new(face * 0.02, 0, 0)
+	Kit.cylinder(
+		parent,
+		front,
+		Vector3.new(thick, diameter - 0.22, diameter - 0.22),
+		colors.main:Lerp(Color3.new(1, 1, 1), 0.12),
+		"plaster",
+		"Shield",
+		true
+	)
+	Kit.block(
+		parent,
+		front * CFrame.new(face * (thick / 2 + 0.01), 0, 0) * CFrame.Angles(math.rad(45), 0, 0),
+		Vector3.new(0.03, diameter - 0.3, diameter * 0.16),
+		colors.accent,
+		"plaster",
+		"ShieldBand",
+		true
+	)
+	Kit.ball(
+		parent,
+		front * CFrame.new(face * (thick / 2), 0, 0),
+		diameter * 0.24,
+		rgb(150, 146, 140),
+		"iron",
+		"Boss",
+		true
+	)
+end
+
 function Kit.ball(
 	parent: Instance,
 	cf: CFrame,

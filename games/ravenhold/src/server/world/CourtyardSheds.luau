@@ -375,9 +375,7 @@ local function guardShelter(map: Folder)
 	Props.build("barrel", model, f * CFrame.new(5.6, 0, -4), "ravenhold")
 	local colors = Kit.heraldry.ravenhold
 	for _, x in { -4.5, -2.2, 5.6 } do
-		local shield = f * CFrame.new(x, 4.6, -0.12) * CFrame.Angles(0, math.pi / 2, 0)
-		Kit.cylinder(model, shield, v(0.2, 2.3, 2.3), colors.main, "planks", "Shield", true)
-		Kit.ball(model, shield * CFrame.new(0.15, 0, 0), 0.6, colors.accent, "iron", "Boss", true)
+		Kit.shield(model, f * CFrame.new(x, 4.6, -0.12) * CFrame.Angles(0, math.pi / 2, 0), 2.3, colors, 1)
 	end
 end
 

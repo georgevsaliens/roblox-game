@@ -33,13 +33,14 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   debris when it breaks. The keep has turrets, mossy ashlar and lit
   windows. The courtyard has timber-framed barracks, a smithy, lean-to sheds, a
   market, scaffolding and clutter along the walls on worn cobbles. Outside are a
-  dense pine and oak forest, a four-arch stone bridge with reeds, and war camps
-  of weathered ridge tents. The terrain is one height map
+  dense pine and oak forest, a four-arch stone bridge with reeds, and two war camps
+  with rows of weathered ridge tents, campfires, a smithy, a horse line, a
+  watchtower and a catapult. The terrain is one height map
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
   ranges. Knights show their armour tier, from a gambeson to plumed plate.
   Courtyard clutter, market stalls and ground detail are pass-through;
-  buildings, sheds, camp gear, field barriers, rocks, the shrine and tree
-  trunks collide. On the castle, walls, towers, parapets, merlons, buttresses,
+  buildings, sheds, camp tents, field barriers, rocks, the shrine and tree
+  trunks collide (the rest of the camps is pass-through). On the castle, walls, towers, parapets, merlons, buttresses,
   plinths and stair rails collide; corbels, string courses, hoardings and the
   portcullis are pass-through.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s

@@ -286,37 +286,13 @@ WorldPlan.COURTYARD_PROPS = {
 ---------------------------------------------------------------------------
 -- The war camps.
 
--- Camp props by angle (degrees from the camp's road, which leaves the spawn
--- point at angle 0) and distance from the spawn point.
-local CAMP_RING = {
-	{ kind = "tent", angle = 62, radius = 44 },
-	{ kind = "tent", angle = 98, radius = 50 },
-	{ kind = "tent", angle = 132, radius = 45 },
-	{ kind = "tent", angle = 166, radius = 52 },
-	{ kind = "tent", angle = -62, radius = 44 },
-	{ kind = "tent", angle = -98, radius = 50 },
-	{ kind = "tent", angle = -132, radius = 45 },
-	{ kind = "tent", angle = -166, radius = 52 },
-	{ kind = "campfire", angle = 112, radius = 34 },
-	{ kind = "campfire", angle = -112, radius = 34 },
-	{ kind = "campfire", angle = 180, radius = 36 },
-	{ kind = "banner", angle = 40, radius = 34 },
-	{ kind = "banner", angle = -40, radius = 34 },
-	{ kind = "banner", angle = 145, radius = 33 },
-	{ kind = "banner", angle = -145, radius = 33 },
-	{ kind = "weaponRack", angle = 78, radius = 60 },
-	{ kind = "weaponRack", angle = -78, radius = 60 },
-	{ kind = "lumber", angle = 150, radius = 62 },
-	{ kind = "ladders", angle = -150, radius = 62 },
-	{ kind = "crates", angle = 35, radius = 56 },
-	{ kind = "barrels", angle = -35, radius = 56 },
-}
 -- The palisade: short runs of stakes around the camp, with a gap for the road.
 local PALISADE_RADIUS = 68
 local PALISADE_GAP_DEGREES = 22
 
--- Every prop of the camp around ENEMY_SPAWNS[name] ("west" or "east"); yaw
--- faces the spawn point.
+-- The palisade stake spots of the camp around ENEMY_SPAWNS[name] ("west" or
+-- "east"), at angles measured from the camp's road; yaw faces the spawn point.
+-- Everything else in a camp is laid out in server/world/OutsideCampLayout.
 function WorldPlan.campProps(name: "west" | "east"): { Spot }
 	local centre = if name == "west" then MapLayout.ENEMY_SPAWNS.west else MapLayout.ENEMY_SPAWNS.east
 	local route = if name == "west" then MapLayout.ROUTES.west else MapLayout.ROUTES.east
@@ -329,9 +305,6 @@ function WorldPlan.campProps(name: "west" | "east"): { Spot }
 		-- Yaw that turns -Z (a model's front) toward the spawn point.
 		local yaw = math.atan2(-(centre.x - x), -(centre.z - z))
 		table.insert(spots, { kind = kind, x = x, z = z, yaw = yaw, size = 1 })
-	end
-	for _, item in CAMP_RING do
-		place(item.kind, item.angle, item.radius)
 	end
 	local angle = PALISADE_GAP_DEGREES
 	while angle <= 360 - PALISADE_GAP_DEGREES do

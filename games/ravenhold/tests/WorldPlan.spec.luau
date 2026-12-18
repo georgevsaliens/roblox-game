@@ -78,11 +78,11 @@ return {
 		assert(WorldPlan.courtyardClear(-26, 12, 4))
 	end,
 
-	["camp props keep the spawn circle and every road clear"] = function()
+	["camp palisade stakes keep the spawn circle and every road clear"] = function()
 		for _, name: "west" | "east" in { "west", "east" } do
 			local centre = if name == "west" then MapLayout.ENEMY_SPAWNS.west else MapLayout.ENEMY_SPAWNS.east
 			local props = WorldPlan.campProps(name)
-			assert(#props > 30)
+			assert(#props > 15)
 			for _, prop in props do
 				local radius = WorldPlan.PROP_RADIUS[prop.kind]
 				assert(radius ~= nil, `no radius for {prop.kind}`)

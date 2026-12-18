@@ -5,8 +5,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## In progress
 
-- [ ] First version on `feat/ravenhold-core`: playtests by agents, fixes, Creator Hub title, description and thumbnail, pull request
-- [ ] Graphics pass on `feat/ravenhold-core`: PBR materials and models saved in the place (see `docs/notes/graphics-assets.md`). Merged and screenshot-checked: terrain and lighting, characters/weapons/defences, keep/courtyard/props, outside and bridge, visible armour tiers, worn courtyard ground, denser forest, courtyard life, walls/towers/gatehouse with a gate that breaks into debris. Still to merge: round-2 war camps. Then a final screenshot pass, thumbnail, review and PR
+- [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
 
 ## Next
 
@@ -29,3 +28,5 @@ Agents move items between sections as they work; humans reorder "Next".
 - [x] World built in code
 - [x] Server systems: waves, invaders, troops, defences, gate, princess, weapons, shop
 - [x] Client UI (HUD, shop, notices, tutorial, end screen), effects and swings
+- [x] Agent playtests, fixes, Creator Hub title, description and thumbnail
+- [x] Graphics pass: PBR materials and saved models (see `docs/notes/graphics-assets.md`), sky and terrain, characters and armour tiers, keep and courtyard, castle walls and a gate that breaks into debris, outside world and bridge, forest, war camps

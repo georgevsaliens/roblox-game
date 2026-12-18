@@ -8,7 +8,7 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 12,800 parts in 3.6 s, plus
+- **Why:** the map is large and generated (about 14,700 parts in 3.7 s, plus
   the terrain height map that `Ground.luau` writes), and the
   gameplay rules (roads, pads, posts, the breach route) read the same layout
   table, so building both from one table keeps them in step and reviewable as
@@ -27,3 +27,12 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   west ladder drop strip, the Woodshed 2.1 studs from the sally port's
   keep-clear area, the GuardShelter 4 studs from the breach corridor. Moving a
   path, ladder or the sally port means re-checking them.
+- **War camps:** every camp piece is plain numbers in
+  `src/server/world/OutsideCampLayout.luau`, in a camp-local frame (origin on
+  the spawn point, the road leaving down -Z); the east camp is the west one
+  mirrored, so both show their siege yard to the castle. `OutsideCamp` checks
+  each piece's footprint against WorldPlan (clear of the spawn circle, inside
+  the camp, off every road) and skips one that fails with a warning. Only the
+  tent canvas and the marquee collide. WorldPlan keeps only the palisade stake
+  spots. The camps draw from their own random stream, so changing them does
+  not move the forest.
