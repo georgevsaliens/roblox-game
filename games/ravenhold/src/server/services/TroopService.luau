@@ -22,6 +22,7 @@ local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Follow = require(ReplicatedStorage.Shared.logic.Follow)
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Shop = require(ReplicatedStorage.Shared.logic.Shop)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local Troops = require(ReplicatedStorage.Shared.config.Troops)
 local CombatService = require(script.Parent.CombatService)
@@ -85,6 +86,7 @@ type Soldier = {
 	def: Troops.Troop,
 	slot: number,
 	nextAttack: number,
+	swingUntil: number,
 	owner: Player,
 	height: number, -- from the ground to the root part's centre
 	-- Walking a computed path:
@@ -386,6 +388,7 @@ function TroopService.hire(player: Player, id: string): (boolean, string)
 		def = def,
 		slot = slot,
 		nextAttack = 0,
+		swingUntil = 0,
 		owner = player,
 		height = height,
 		path = PathfindingService:CreatePath(AGENT),
@@ -424,6 +427,7 @@ end
 
 local function strike(soldier: Soldier, target: CombatService.Unit)
 	local def = soldier.def
+	soldier.swingUntil = os.clock() + MELEE_WINDUP
 	soldier.nextAttack = os.clock() + def.cooldown * (0.9 + math.random() * 0.2)
 	Npc.face(soldier.npc, target.root.Position)
 	Npc.swing(soldier.npc)
@@ -504,29 +508,93 @@ local function settle(soldier: Soldier, now: number)
 	soldier.progressAt = now
 end
 
-local function think(soldier: Soldier, now: number)
+type Assignments = { [CombatService.Unit]: number }
+
+local function meleeDuel(owner: Player, knight: BasePart): Follow.Duel?
+	local character = owner.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local id = if tool then tool:GetAttribute("WeaponId") else nil
+	local weapon = if type(id) == "string" then Shop.findWeapon(id) else nil
+	if not weapon or weapon.kind ~= "melee" then
+		return nil
+	end
+	return {
+		position = point(knight.Position),
+		look = point(knight.CFrame.LookVector),
+		reach = weapon.reach,
+		arc = weapon.arc,
+	}
+end
+
+local function chooseTarget(soldier: Soldier, knight: BasePart?, assigned: Assignments): CombatService.Unit?
+	local position = soldier.unit.root.Position
+	if knight and flatDistance(position, knight.Position) > LEASH then
+		return nil
+	end
+	local centre = if knight then knight.Position else position
+	local enemies: { [CombatService.Unit]: Follow.Enemy } = {}
+	for enemy in CombatService.enemies() do
+		if CombatService.alive(enemy) and not enemy.root.Anchored then
+			local at = enemy.root.Position
+			if math.abs(at.Y - centre.Y) <= SAME_LEVEL and flatDistance(centre, at) - enemy.radius <= GUARD_RADIUS then
+				enemies[enemy] = { position = point(at), radius = enemy.radius, assigned = assigned[enemy] or 0 }
+			end
+		end
+	end
+	local duel = if knight then meleeDuel(soldier.owner, knight) else nil
+	return Follow.target(enemies, point(position), duel)
+end
+
+-- Step clear of the knight and other helpers when there is safe footing.
+-- Leave the original pursuit and pathfinding alone on narrow or blocked ground.
+local function flankPlace(soldier: Soldier, knight: BasePart, enemy: CombatService.Unit, index: number): Vector3?
+	local at = enemy.root.Position
+	local back = Vector3.new(knight.Position.X - at.X, 0, knight.Position.Z - at.Z)
+	if back.Magnitude < 0.1 then
+		return nil
+	end
+	local angle = Follow.flank(index)
+	local side = Vector3.new(-back.Z, 0, back.X)
+	local radius = soldier.def.reach + enemy.radius - 2
+	local place = at + (back * math.cos(angle) + side * math.sin(angle)) * (radius / back.Magnitude)
+	local ground = groundBelow(place, soldier.height + DROP)
+	if
+		ground
+		and math.abs(ground + soldier.height - at.Y) <= Follow.LEVEL_RISE
+		and CombatService.clearShot(at, place)
+		and lineClear(soldier.unit.root.Position, place, soldier.height)
+	then
+		return place
+	end
+	return nil
+end
+
+local function think(soldier: Soldier, now: number, assigned: Assignments)
 	local position = soldier.unit.root.Position
 	local def = soldier.def
 	local knight = ownerRoot(soldier.owner)
-	-- Fight invaders near the knight and on their level (near the soldier while
-	-- the knight is dead). An invader on a ladder cannot be reached.
-	local centre = if knight then knight.Position else position
-	local target = CombatService.nearest(CombatService.enemies(), centre, GUARD_RADIUS, function(enemy)
-		return not enemy.root.Anchored and math.abs(enemy.root.Position.Y - centre.Y) <= SAME_LEVEL
-	end)
-	if target and knight and flatDistance(position, knight.Position) > LEASH then
-		target = nil
-	end
+	local target = chooseTarget(soldier, knight, assigned)
 	if target then
+		local index = assigned[target] or 0
+		assigned[target] = index + 1
 		local enemyAt = target.root.Position
 		local distance = flatDistance(position, enemyAt) - target.radius
-		if distance <= def.reach and math.abs(enemyAt.Y - position.Y) <= REACH_RISE then
+		local inReach = distance <= def.reach and math.abs(enemyAt.Y - position.Y) <= REACH_RISE
+		if now < soldier.swingUntil then
 			settle(soldier, now)
-			if now >= soldier.nextAttack then
-				strike(soldier, target)
-			end
+		elseif inReach and now >= soldier.nextAttack then
+			settle(soldier, now)
+			strike(soldier, target)
 		else
-			travel(soldier, enemyAt, knight, now)
+			local flank: Vector3? = nil
+			if knight and (index > 0 or flatDistance(knight.Position, enemyAt) <= def.reach + target.radius) then
+				flank = flankPlace(soldier, knight, target, index)
+			end
+			if inReach and (not flank or flatDistance(position, flank) <= 2) then
+				settle(soldier, now)
+			else
+				travel(soldier, flank or enemyAt, knight, now)
+			end
 		end
 	elseif knight then
 		local place = bandPlace(soldier, knight)
@@ -602,9 +670,10 @@ function TroopService.Start()
 		end
 		elapsed = 0
 		local now = os.clock()
+		local assigned: Assignments = {}
 		for soldier in soldiers do
 			if CombatService.alive(soldier.unit) then
-				local ok, err = pcall(think, soldier, now)
+				local ok, err = pcall(think, soldier, now, assigned)
 				if not ok then
 					warn(`[TroopService] {soldier.def.id}: {err}`)
 				end

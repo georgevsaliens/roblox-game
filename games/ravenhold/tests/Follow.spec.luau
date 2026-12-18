@@ -1,4 +1,5 @@
 --!strict
+local Balance = require("../src/shared/config/Balance")
 local Follow = require("../src/shared/logic/Follow")
 local MapLayout = require("../src/shared/config/MapLayout")
 
@@ -27,7 +28,47 @@ end
 local INSIDE = MapLayout.SALLY_PORT_INSIDE
 local OUTSIDE = MapLayout.SALLY_PORT_OUTSIDE
 
+local duel: Follow.Duel = { position = p(0, 3, 0), look = p(0, 0, -1), reach = 8, arc = 110 }
+
+local function enemy(x: number, z: number, assigned: number): Follow.Enemy
+	return { position = p(x, 3, z), radius = 1, assigned = assigned }
+end
+
 return {
+	["leave the knight's swing alone even if another enemy is closer to the knight"] = function()
+		local enemies = { enemy(0, -9, 0), enemy(0, 4, 2) }
+		assert(Follow.target(enemies, p(0, 3, -8), duel) == 2)
+		assert(Follow.target(enemies, p(0, 3, -8), nil) == 1)
+	end,
+	["reserve the nearest fallback only within melee reach and assist when alone"] = function()
+		local enemies = { enemy(0, 4, 0), enemy(0, 10, 0) }
+		assert(Follow.target(enemies, duel.position, duel) == 2)
+		enemies[1] = enemy(0, -12, 0)
+		assert(Follow.target(enemies, duel.position, duel) == 2)
+		assert(Follow.target({ enemy(0, -4, 0) }, duel.position, duel) == 1)
+		assert(Follow.target({}, duel.position, duel) == nil)
+	end,
+	["the first swing hit uses full distance on uneven ground"] = function()
+		local enemies = { enemy(0, -4, 0), enemy(0, -5, 0) }
+		enemies[1].position.y += 5
+		assert(Follow.target(enemies, duel.position, duel) == 1)
+	end,
+	["split up first then choose the nearest to the soldier"] = function()
+		local enemies = { enemy(0, -4, 0), enemy(10, -12, 0), enemy(-10, -12, 0) }
+		local soldier = p(-4, 3, 2)
+		assert(Follow.target(enemies, soldier, duel) == 3)
+		enemies[3].assigned += 1
+		assert(Follow.target(enemies, soldier, duel) == 2)
+	end,
+	["helpers approach opposite sides and have distinct places"] = function()
+		assert(Follow.flank(0) == -Follow.flank(1))
+		local seen = {}
+		for i = 0, Balance.MAX_MELEE_TROOPS - 1 do
+			local angle = Follow.flank(i)
+			assert(not seen[angle])
+			seen[angle] = true
+		end
+	end,
 	["a clear, level line is walked straight"] = function()
 		assert(Follow.decide(situation({})) == "direct")
 		-- a gentle hill still counts as level

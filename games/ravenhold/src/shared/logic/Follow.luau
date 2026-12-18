@@ -5,6 +5,7 @@
 -- and the detour through the sally port for a soldier on the other side of the
 -- north wall. Pure: no game; TroopService measures and acts.
 
+local Combat = require("./Combat")
 local MapLayout = require("../config/MapLayout")
 
 export type Mode = "direct" | "path" | "catchup"
@@ -36,6 +37,76 @@ Follow.LEVEL_SLOPE = 0.35 -- or a climb this steep or gentler (hills, not stairs
 Follow.REPATH_MOVED = 8 -- recompute once the goal has moved this far
 Follow.REPATH_SECONDS = 1.5 -- and never more often than this per soldier
 Follow.PORT_REACHED = 4 -- this near one end of the sally port, head for the other
+
+export type Enemy = {
+	position: Point,
+	radius: number,
+	assigned: number,
+}
+
+export type Duel = {
+	position: Point,
+	look: Point,
+	reach: number,
+	arc: number,
+}
+
+local function flat(a: Point, b: Point): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+-- Estimate the knight's next melee hit: nearest in the swing, otherwise
+-- nearest in reach. Leave only that one opponent for the knight.
+local function opponent<T>(enemies: { [T]: Enemy }, duel: Duel): T?
+	local origin, look = duel.position, duel.look
+	local front: T? = nil
+	local nearest: T? = nil
+	local frontDistanceSquared, nearestDistance = math.huge, math.huge
+	for id, enemy in enemies do
+		local at = enemy.position
+		local distance = flat(origin, at)
+		local edge = distance - enemy.radius
+		if edge <= duel.reach and edge < nearestDistance then
+			nearest = id
+			nearestDistance = edge
+		end
+		local distanceSquared = distance ^ 2 + (at.y - origin.y) ^ 2
+		if
+			distanceSquared < frontDistanceSquared
+			and Combat.inArc(origin.x, origin.z, look.x, look.z, at.x, at.z, duel.reach, duel.arc, enemy.radius)
+		then
+			front = id
+			frontDistanceSquared = distanceSquared
+		end
+	end
+	return front or nearest
+end
+
+-- Cover other invaders evenly, breaking ties by distance from this soldier.
+-- With nobody else left, help the knight.
+function Follow.target<T>(enemies: { [T]: Enemy }, position: Point, duel: Duel?): T?
+	local reserved = if duel then opponent(enemies, duel) else nil
+	local best: T? = nil
+	local fewest, closest = math.huge, math.huge
+	for id, enemy in enemies do
+		if id ~= reserved then
+			local distance = flat(position, enemy.position) - enemy.radius
+			if enemy.assigned < fewest or (enemy.assigned == fewest and distance < closest) then
+				best = id
+				fewest, closest = enemy.assigned, distance
+			end
+		end
+	end
+	return best or reserved
+end
+
+-- Approach from alternating flanks, leaving the line back to the knight
+-- until last. One angle per possible soldier, measured from that line.
+local FLANKS = { 60, -60, 90, -90, 120, -120, 150, -150, 180, 30, -30, 0 }
+
+function Follow.flank(assigned: number): number
+	return math.rad(FLANKS[assigned + 1])
+end
 
 -- How to move toward the goal this tick.
 function Follow.decide(situation: Situation): Mode
@@ -81,10 +152,6 @@ function Follow.side(point: Point): Side
 		return "port"
 	end
 	return "in"
-end
-
-local function flat(a: Point, b: Point): number
-	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
 -- The point to head for instead of `to` when getting there means going
