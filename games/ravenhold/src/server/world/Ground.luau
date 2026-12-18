@@ -170,8 +170,22 @@ local GATE_APRON = { x = MapLayout.GATE_FRONT.x, y = 0, z = MapLayout.GATE_FRONT
 -- per stud).
 local function materialAt(x: number, z: number, h: number, open: number, road: number, slope: number): Enum.Material
 	local wall = MapLayout.WALL
-	if inside(x, z, wall.minX, wall.maxX, wall.minZ, wall.maxZ) or inside(x, z, -21, 21, -66, wall.minZ) then
-		return M.Cobblestone -- courtyard, gate passage and gatehouse approach
+	if inside(x, z, wall.minX, wall.maxX, wall.minZ, wall.maxZ) then
+		-- The courtyard: cobbles worn through to earth in patches, older
+		-- flagstones here and there, damp earth along the foot of the walls.
+		local yard = MapLayout.COURTYARD
+		local wear = math.noise(x / 9, z / 9, 8.8)
+		local foot = math.min(x - yard.minX, yard.maxX - x, z - yard.minZ, yard.maxZ - z)
+		if foot < 3 + wear * 5 then
+			return if wear > 0 then M.Mud else M.Ground
+		elseif wear > 0.3 then
+			return M.Ground
+		elseif wear < -0.32 then
+			return M.Pavement
+		end
+		return M.Cobblestone
+	elseif inside(x, z, -21, 21, -66, wall.minZ) then
+		return M.Cobblestone -- gate passage and gatehouse approach
 	end
 	local fine = math.noise(x / 11, z / 11, 3.3) -- small patches, -0.5..0.5
 	local patch = fbm(x, z, 24, 6.1, 2) -- wobble for patch edges
@@ -344,7 +358,8 @@ local COLOURS = {
 	[M.Grass] = Color3.fromRGB(90, 104, 60),
 	[M.Ground] = Color3.fromRGB(106, 90, 70),
 	[M.Mud] = Color3.fromRGB(76, 64, 52),
-	[M.Cobblestone] = Color3.fromRGB(118, 114, 106),
+	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),
+	[M.Pavement] = Color3.fromRGB(112, 108, 100),
 	[M.Sand] = Color3.fromRGB(146, 134, 110),
 	[M.Rock] = Color3.fromRGB(116, 116, 114),
 	[M.Slate] = Color3.fromRGB(88, 90, 94),
