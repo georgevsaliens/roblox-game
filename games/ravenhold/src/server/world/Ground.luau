@@ -1,18 +1,24 @@
 --!strict
 --!native
 -- The ground: one heightfield of Terrain written voxel by voxel, from the
--- castle out to the mountains on the horizon. Its top is exactly Y = 0 wherever
--- people walk (field, roads, courtyard, around the walls, the camps). Away from
--- that open ground it rolls into forested hills with a few rocky ridges and
--- terraced crags; further out a broken range of foothills, then high mountains
--- with rock faces and snow on the peaks. The river runs in its channel under
--- the bridge and bends north out of sight through a valley in the mountains.
--- Surface materials are blended with noise: worn dirt roads with muddy ruts, a
--- trampled apron at the gate, mud at the wall foot, churned patches on the
--- field, bare trodden camps, sand and gravel at the water, rock on steep slopes.
+-- castle out to the mountains on the horizon. Its top is exactly Y = 0 on all
+-- open ground (WorldPlan.openDistance): the field, the roads, the courtyard,
+-- the castle and its apron, the river banks and bridge ends, and the camps.
+-- Just beyond it the meadow begins to swell gently (from about 0.7 studs down
+-- to 1.3 up), so no flat shelf runs round the open ground, and then the land
+-- rolls into forested hills with a few rocky ridges and terraced crags; further
+-- out a broken range of foothills, then high mountains with rock faces and snow
+-- on the peaks. The river runs in its channel under the bridge and bends north
+-- out of sight through a valley in the mountains.
+-- Surface materials are blended with noise: packed-earth roads with damp
+-- stretches, trodden turf along them, Grass and LeafyGrass mixed on the
+-- meadows, damp earth only in meadow hollows, before the gate and at the wall
+-- foot, bare trodden camps, soft mud and sand at the water, rock on steep
+-- slopes.
 -- Gotchas (docs/notes/terrain-scripting.md): never set Terrain.Decoration or
 -- GrassLength, SetMaterialColor rejects Water, and LeafyGrass grows no blades
--- (Grass is used only deep in the forest, away from floors and props).
+-- (Grass is used only on meadows and in the forest, away from the roads, the
+-- castle and the camps, where parts lie on the ground).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -44,10 +50,17 @@ local RIVER_HALF = (MapLayout.RIVER.maxZ - MapLayout.RIVER.minZ) / 2
 local RIVER_FLAT_HALF = RIVER_HALF / 2 -- the flat bed; banks slope up beyond
 local RIVER_BEND_X = MapLayout.RIVER.maxX -- straight inside the river box
 
--- How far beyond the open ground the land stays flat before it starts to roll.
+-- How far beyond the open ground the hills start to rise.
 local FLAT_MARGIN = 8
 local HILL_RAMP = 55
 local TERRACE = 7 -- height of one ledge on the terraced crags
+-- Meadow swells start this far from the open ground (past the fences that
+-- stand 2.5 studs outside the road corridors and need flat ground) and reach
+-- full size MEADOW_RAMP further out. They stay within MEADOW_LOW..MEADOW_HIGH,
+-- so a hollow never reaches the water level.
+local MEADOW_FLAT = 4
+local MEADOW_RAMP = 20
+local MEADOW_LOW, MEADOW_HIGH = -0.7, 1.3
 -- The mountain ring is centred here (between the castle and the camps).
 local RING_CENTRE_Z = -120
 
@@ -104,6 +117,17 @@ local function hillHeight(x: number, z: number, open: number): number
 	return math.max(h * blend, 0)
 end
 
+-- Gentle swells: 0 within MEADOW_FLAT of the open ground, long low rises and
+-- shallow hollows beyond. They carry on under the hills, so the meadow runs
+-- into the forest without a seam.
+local function meadowHeight(x: number, z: number, open: number): number
+	if open <= MEADOW_FLAT then
+		return 0
+	end
+	local blend = smoothstep((open - MEADOW_FLAT) / MEADOW_RAMP)
+	return math.clamp(0.3 + fbm(x, z, 70, 23.9, 2) * 2.8, MEADOW_LOW, MEADOW_HIGH) * blend
+end
+
 -- The mountains: a general rise from 500 studs out, a broken range of
 -- foothills at about 600-750, and the high range from about 760 out. Low along
 -- the river's valley.
@@ -126,7 +150,7 @@ end
 -- The ground height at (x, z), given how far it is from the open ground. 0 on
 -- all open ground except the river channel, which dips to the bed.
 local function heightFrom(x: number, z: number, open: number): number
-	local land = math.min(hillHeight(x, z, open) + mountainHeight(x, z), MAX_HEIGHT)
+	local land = math.min(hillHeight(x, z, open) + meadowHeight(x, z, open) + mountainHeight(x, z), MAX_HEIGHT)
 	local dz = math.abs(z - riverZ(x))
 	if dz < RIVER_HALF then
 		local bank
@@ -162,12 +186,28 @@ local function near(x: number, z: number, point: MapLayout.Point, radius: number
 	return dx * dx + dz * dz < radius * radius
 end
 
+-- Grass (with blades) grows only this far from road centre lines and the walls.
+local GRASS_ROAD = 26
+local GRASS_WALL = WorldPlan.CASTLE_APRON + 10
 local CAMPS = { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east }
 local GATE_APRON = { x = MapLayout.GATE_FRONT.x, y = 0, z = MapLayout.GATE_FRONT.z - 4 }
 
--- The surface material of the column at (x, z): ground height h, `open` from
--- the open ground, `road` from the nearest road centre line, and slope (rise
--- per stud).
+-- Turf: Grass and LeafyGrass in broad drifts. Only LeafyGrass (no blades)
+-- near the roads, where fences and pads stand, and on the castle's apron.
+local function turf(x: number, z: number, road: number): Enum.Material
+	if
+		road > GRASS_ROAD
+		and WorldPlan.distanceToBox(x, z, MapLayout.WALL) > GRASS_WALL
+		and fbm(x, z, 55, 44.4, 2) > -0.04
+	then
+		return M.Grass
+	end
+	return M.LeafyGrass
+end
+
+-- The surface material of the column at (x, z): ground height h, `open` and
+-- `road` from openAt, and slope (rise per stud). Columns are 4 studs wide, so
+-- every pattern here is several columns across: anything finer reads as speckle.
 local function materialAt(x: number, z: number, h: number, open: number, road: number, slope: number): Enum.Material
 	local wall = MapLayout.WALL
 	if inside(x, z, wall.minX, wall.maxX, wall.minZ, wall.maxZ) then
@@ -187,63 +227,65 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 	elseif inside(x, z, -21, 21, -66, wall.minZ) then
 		return M.Cobblestone -- gate passage and gatehouse approach
 	end
-	local fine = math.noise(x / 11, z / 11, 3.3) -- small patches, -0.5..0.5
-	local patch = fbm(x, z, 24, 6.1, 2) -- wobble for patch edges
+	local fine = math.noise(x / 13, z / 13, 3.3) -- patches a few columns wide, -0.5..0.5
+	local patch = fbm(x, z, 28, 6.1, 2) -- wobble for patch edges
+	local damp = math.noise(x / 26, z / 26, 6.6) -- where water stands after rain
 
-	-- The river: mud and dirt on the bed, sand and gravel bars at the water,
-	-- dirt fraying into grass on the bank top.
+	-- The river: mud and earth on the bed, soft mud and sand at the water, the
+	-- odd stone, and earth fraying into grass on the bank top.
 	local river = math.abs(z - riverZ(x))
 	if river < RIVER_HALF + 6 and h < 2 then
 		if h < -6 then
 			return if fine > 0.1 then M.Mud else M.Ground
 		elseif h < -0.5 then
-			if fine > 0.22 then
+			if fine > 0.36 then
 				return M.Rock
-			elseif fine < -0.25 then
-				return M.Mud
+			elseif fine > -0.05 then
+				return M.Sand
 			end
-			return M.Sand
+			return M.Mud
 		elseif fine > (river - RIVER_HALF) / 8 - 0.15 then
 			return if fine > 0.3 then M.Sand else M.Ground
 		end
 	end
 
-	-- Worn roads: packed dirt with muddy ruts, edges fraying into the grass.
-	local edge = 6 + patch * 6
+	-- Roads: packed earth, damp in long stretches, the edges fraying into turf.
+	local edge = 6 + patch * 5
 	if road < edge then
-		return if math.noise(x / 7, z / 7, 6.6) > 0.18 then M.Mud else M.Ground
-	elseif road < edge + 3 and fine > -0.05 then
+		return if damp > 0.22 then M.Mud else M.Ground
+	elseif road < edge + 4 and fine > (road - edge) / 8 - 0.12 then
 		return M.Ground
 	end
-	-- Trampled ground before the gate and the sally port, damp at the wall foot.
-	if near(x, z, GATE_APRON, 24 + patch * 14) or near(x, z, MapLayout.SALLY_PORT_OUTSIDE, 10 + patch * 8) then
-		return if fine > 0.05 then M.Mud else M.Ground
+	-- Trodden earth before the gate and the sally port, damp at the wall foot.
+	if near(x, z, GATE_APRON, 22 + patch * 12) or near(x, z, MapLayout.SALLY_PORT_OUTSIDE, 9 + patch * 6) then
+		return if damp > 0.1 then M.Mud else M.Ground
 	end
 	if WorldPlan.distanceToBox(x, z, wall) < 3 + patch * 4 then
-		return if fine > 0 then M.Mud else M.Ground
+		return if damp > 0 then M.Mud else M.Ground
 	end
-	-- The war camps: churned mud at the heart, bare trodden earth around it.
+	-- The war camps: trodden earth at the heart with damp patches, grass
+	-- worn through to earth around it.
 	for _, camp in CAMPS do
 		local dx, dz = x - camp.x, z - camp.z
 		local d = math.sqrt(dx * dx + dz * dz)
 		if d < WorldPlan.CAMP_RADIUS - 5 + patch * 20 then
 			if d < 30 + patch * 12 then
-				return if fine > 0 then M.Mud else M.Ground
+				return if damp > 0.18 then M.Mud else M.Ground
 			end
-			return if fine > -0.2 then M.Ground else M.LeafyGrass
+			return if fine > -0.1 then M.Ground else M.LeafyGrass
 		end
 	end
-	-- The field: churned and trampled patches, most of them near the road.
-	if open == 0 then
-		if WorldPlan.distanceToBox(x, z, MapLayout.FIELD) == 0 then
-			local trample = fbm(x, z, 30, 21.7, 2) + (1 - math.min(road / 70, 1)) * 0.22
-			if trample > 0.36 then
-				return M.Mud
-			elseif trample > 0.24 then
-				return M.Ground
-			end
+	-- The field, the castle's apron and the meadow round them: turf trodden to
+	-- earth near the roads, damp earth in the meadow hollows.
+	if open <= FLAT_MARGIN then
+		local worn = (1 - math.min(road / 40, 1)) * 0.32 + fine * 0.5 + patch * 0.25
+		if worn > 0.42 then
+			return M.Ground
 		end
-		return if fine > 0.38 then M.Ground else M.LeafyGrass
+		if h < -0.35 then
+			return if damp > -0.05 then M.Mud else M.Ground
+		end
+		return turf(x, z, road)
 	end
 
 	-- Hills and mountains.
@@ -263,16 +305,10 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 	if open > 40 and math.noise(x / 60, z / 60, 41.1) > 0.33 then
 		return M.Rock -- outcrops
 	end
-	if h < 4 and open > 12 and fine > 0.3 then
-		return M.Mud -- damp hollows
-	end
-	if open > 15 and fbm(x, z, 33, 1.9, 2) > 0.12 then
+	if open > 15 and fbm(x, z, 33, 1.9, 2) > 0.14 then
 		return M.Ground -- bare forest floor
 	end
-	if open > 24 and math.noise(x / 55, z / 55, 51.7) > -0.05 then
-		return M.Grass
-	end
-	return M.LeafyGrass
+	return turf(x, z, road)
 end
 
 type Grid<T> = { { { T } } }
@@ -351,18 +387,19 @@ local function writeChunk(terrain: Terrain, x0: number, z0: number, x1: number, 
 	})
 end
 
--- Natural, slightly desaturated colours: muted olive grass, warm brown earth,
--- cool grey rock.
+-- Natural, muted colours: two close olive greens so the Grass and LeafyGrass
+-- drifts read as one meadow, earth near Surfaces' dirt (112, 96, 76) so part
+-- patches sit in it, mud only a little darker than earth, cool grey rock.
 local COLOURS = {
-	[M.LeafyGrass] = Color3.fromRGB(98, 110, 64),
-	[M.Grass] = Color3.fromRGB(90, 104, 60),
-	[M.Ground] = Color3.fromRGB(106, 90, 70),
-	[M.Mud] = Color3.fromRGB(76, 64, 52),
+	[M.LeafyGrass] = Color3.fromRGB(96, 106, 66),
+	[M.Grass] = Color3.fromRGB(104, 112, 70),
+	[M.Ground] = Color3.fromRGB(110, 95, 75),
+	[M.Mud] = Color3.fromRGB(92, 79, 64),
 	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),
 	[M.Pavement] = Color3.fromRGB(112, 108, 100),
-	[M.Sand] = Color3.fromRGB(146, 134, 110),
-	[M.Rock] = Color3.fromRGB(116, 116, 114),
-	[M.Slate] = Color3.fromRGB(88, 90, 94),
+	[M.Sand] = Color3.fromRGB(148, 138, 116),
+	[M.Rock] = Color3.fromRGB(116, 115, 112),
+	[M.Slate] = Color3.fromRGB(90, 92, 95),
 	[M.Snow] = Color3.fromRGB(232, 236, 240),
 }
 
@@ -372,10 +409,10 @@ function Ground.build()
 	for material, colour in COLOURS do
 		terrain:SetMaterialColor(material, colour)
 	end
-	-- A calm, dark green-blue river.
-	terrain.WaterColor = Color3.fromRGB(38, 60, 58)
-	terrain.WaterTransparency = 0.25
-	terrain.WaterReflectance = 0.35
+	-- A calm, dark green-grey river.
+	terrain.WaterColor = Color3.fromRGB(44, 62, 60)
+	terrain.WaterTransparency = 0.3
+	terrain.WaterReflectance = 0.3
 	terrain.WaterWaveSize = 0.05
 	terrain.WaterWaveSpeed = 4
 
