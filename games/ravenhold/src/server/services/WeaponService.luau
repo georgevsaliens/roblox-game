@@ -24,7 +24,8 @@ local NEAR_FALLBACK = 60 -- otherwise they shoot the nearest invader this close
 local SAME_LEVEL = 8 -- melee reaches invaders within this height
 local NO_TARGET_TOAST_INTERVAL = 3
 local DRAW_HEIGHT = 1.5 -- arrows leave this far above the root (the shoulder)
-local LEAN = 5 -- or this far out, leaning over a parapet right in front
+local LEAN_MAX = 12 -- or up to this far out (a knight at the back of the walk), leaning over a parapet
+local LEAN_PAST = 3.5 -- that far past where the parapet first blocks the line (its depth)
 local ARROW_WIDTH = 2.5 -- an aimed arrow hits an invader its line passes this near (plus the body)
 
 local WeaponService = {}
@@ -112,9 +113,10 @@ local function aimPoint(unit: CombatService.Unit): Vector3
 end
 
 -- Where an arrow toward `toward` leaves: the shoulder or, when something
--- solid stands right in front on that line but the way straight ahead at
--- shoulder height is open (a crenel, with the parapet below it), LEAN studs out
--- over it. From the wall walk this is what lets a knight shoot down at the field.
+-- solid within LEAN_MAX blocks that line but the way straight ahead at
+-- shoulder height is open (a crenel, with the parapet below it), from just
+-- past the obstacle at shoulder height: the knight leans over the parapet.
+-- From the wall walk this is what lets a knight shoot down at the field.
 local function shotOrigin(root: BasePart, toward: Vector3): Vector3
 	local shoulder = root.Position + Vector3.new(0, DRAW_HEIGHT, 0)
 	local offset = toward - shoulder
@@ -122,11 +124,19 @@ local function shotOrigin(root: BasePart, toward: Vector3): Vector3
 	if flat.Magnitude < 0.1 then
 		return shoulder
 	end
-	local lean = flat.Unit * LEAN
-	if CombatService.shotHit(shoulder, offset.Unit * LEAN) and not CombatService.shotHit(shoulder, lean) then
-		return shoulder + lean
+	local block = CombatService.shotHit(shoulder, offset.Unit * math.min(offset.Magnitude, LEAN_MAX * 2))
+	if not block then
+		return shoulder
 	end
-	return shoulder
+	local out = Vector3.new(block.Position.X - shoulder.X, 0, block.Position.Z - shoulder.Z).Magnitude + LEAN_PAST
+	if out > LEAN_MAX or out >= flat.Magnitude then
+		return shoulder
+	end
+	local lean = flat.Unit * out
+	if CombatService.shotHit(shoulder, lean) then
+		return shoulder
+	end
+	return shoulder + lean
 end
 
 -- The invader a bow aims itself at: the one most nearly ahead, then the

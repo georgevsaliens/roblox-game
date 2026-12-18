@@ -10,12 +10,13 @@ type: decision
   Anything that should stop arrows must collide; anything that must not (trim,
   corbels, loop reveals) must be pass-through.
 - **Knight's arrows** leave from the shoulder (root + 1.5), not the bow in the
-  hand. When something solid is within 5 studs on the line to the target but
+  hand. When something solid blocks the line to the target close in front but
   the way straight ahead at shoulder height is open (a crenel), the arrow
-  leaves 5 studs out instead: the knight leans over the parapet. Without this
-  the corbelled parapet blocked every shot at targets nearer than about 58
-  studs. It applies anywhere (a low field wall too); a merlon or a full-height
-  wall blocks the lean.
+  leaves from 3.5 studs past the obstacle, at most 12 studs out: the knight
+  leans over the parapet. Without this the corbelled parapet blocked every
+  shot at targets nearer than about 58 studs (a first version with a fixed
+  5-stud lean fell short of the parapet from mid-walk). It applies anywhere (a
+  low field wall too); a merlon or a full-height wall blocks the lean.
 - **Invader archers** aim at a defender's head and shoulders (root + 1.5).
   From the ground they can reach a knight on the curtain walk only from about
   55 studs out; nearer, the parapet covers the knight. They never shoot
