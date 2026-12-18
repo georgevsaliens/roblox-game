@@ -12,7 +12,7 @@
 -- into the first floor. The forebuilding's east bay is the chapel. Masonry is
 -- the "ashlar" surface in three close tones, copings and steps "flagstone",
 -- roofs "slateRoof", with colours from Surfaces.luau's comment.
--- The keep is solid; the stair, landing and porch can be walked on.
+-- The porch leads into a double-height hall with a gallery at the east end.
 -- Dais: two round tiers, the throne on its south side behind the princess, a
 -- canopy on four posts, candles, and a royal carpet from the player spawn to
 -- the dais. PRINCESS's own spot stays free.
@@ -24,6 +24,8 @@ local Build = require(script.Parent.Build)
 local CourtyardKit = require(script.Parent.CourtyardKit)
 local Props = require(script.Parent.Props)
 local Kit = require(script.Parent.PropsKit)
+
+local KeepInterior = require(script.Parent.KeepInterior)
 
 local Keep = {}
 
@@ -149,7 +151,7 @@ end
 
 -- Dark glass in a round-headed opening `w` wide, `h` to the springing, on a
 -- face frame at the sill's centre.
-local function glazing(model: Instance, base: CFrame, w: number, h: number)
+local function glazing(model: Instance, base: CFrame, w: number, h: number, clear: boolean?)
 	local pane = trim(model, base * CFrame.new(0, h / 2, -0.05), v(w, h, 0.2), HOLE, "ashlar", "Window")
 	Kit.pane(pane, false)
 	local head = Kit.cylinder(
@@ -163,6 +165,13 @@ local function glazing(model: Instance, base: CFrame, w: number, h: number)
 	)
 	head.CanCollide = false
 	Kit.pane(head, false)
+	if clear then
+		for _, glass in { pane, head } do
+			glass.Transparency = 0.82
+			glass.Color = rgb(154, 171, 182)
+			glass.CanCollide = true
+		end
+	end
 	-- Iron glazing bars set in the reveal of the great hall lights.
 	if w >= 1.4 then
 		trim(model, base * CFrame.new(0, (h + w / 2) / 2, -0.2), v(0.09, h + w / 2, 0.12), LEAD, "iron", "Mullion")
@@ -174,11 +183,11 @@ end
 
 -- A round-arched window: glass, dressed jambs, a voussoir head, a sill and a
 -- drip mould. `face` is a wall-face frame; `a` is along it, `sill` the height.
-local function window(model: Instance, face: CFrame, a: number, sill: number, w: number, h: number)
+local function window(model: Instance, face: CFrame, a: number, sill: number, w: number, h: number, clear: boolean?)
 	local base = face * CFrame.new(a, sill, 0)
 	local jamb = if w >= 2.4 then 0.75 else 0.6
 	local proud = 0.5
-	glazing(model, base, w, h)
+	glazing(model, base, w, h, clear)
 	for _, s in { -1, 1 } do
 		trim(
 			model,
@@ -372,8 +381,64 @@ for _, sx in { -1, 1 } do
 end
 
 local function tower(model: Model)
-	-- The core up to the roof walk, the plinth core under it, and the parapet.
-	box(model, v(X0, -4, Z0), v(X1, WALK, Z1), STONE, "ashlar", "KeepWall")
+	-- The four turrets close the corners. Between them the shell is 2.5
+	-- studs deep. Split the masonry at each window to admit real daylight.
+	box(model, v(X0, -4, Z0), v(X1, FLOOR - 0.4, Z1), STONE, "ashlar", "KeepWall")
+	box(model, v(X0, FLOOR - 0.4, Z0), v(X1, FLOOR, Z1), Kit.tone.flag, "flagstone", "HallFloor")
+	box(model, v(X0, WALK - 0.7, Z0), v(X1, WALK, Z1), Kit.tone.board, "planks", "RoofDeck")
+	local function bay(
+		face: CFrame,
+		a: number,
+		half: number,
+		bottom: number,
+		top: number,
+		sill: number,
+		width: number,
+		height: number
+	)
+		local function wall(x: number, y: number, w: number, h: number)
+			Kit.block(model, face * CFrame.new(a + x, y, PARAPET / 2), v(w, h, PARAPET), STONE, "ashlar", "KeepWall")
+		end
+		local r = width / 2
+		local spring = sill + height
+		local crown = spring + r
+		wall(0, (bottom + sill) / 2, half * 2, sill - bottom)
+		wall(0, (top + crown) / 2, half * 2, top - crown)
+		for _, sign in { -1, 1 } do
+			wall(sign * (half + r) / 2, (crown + sill) / 2, half - r, crown - sill)
+			trim(
+				model,
+				face * CFrame.new(a + sign * (r + 0.26), sill + height / 2, PARAPET + 0.1),
+				v(0.52, height, 0.2),
+				DRESSED,
+				"dressed",
+				"Reveal"
+			)
+		end
+		-- The ring fills the two square corners of the opening.
+		ring(model, face * CFrame.new(a, spring, PARAPET / 2 + 0.1), r, r * 0.45, PARAPET + 0.2, 7, DRESSED, true)
+		trim(
+			model,
+			face * CFrame.new(a, sill - 0.18, PARAPET + 0.25),
+			v(width + 1.6, 0.36, 0.5),
+			DRESSED,
+			"flagstone",
+			"WindowSeat"
+		)
+		window(model, face, a, sill, width, height, true)
+	end
+	for _, face in { WEST, EAST } do
+		bay(face, 0, 5.5, FLOOR, 24.2, 15.5, 1.8, 3.6)
+		bay(face, 0, 5.5, 24.2, WALK, 27.5, 2.6, 5)
+	end
+	for _, sign in { -1, 1 } do
+		bay(BACK, sign * 11.85, 3.15, FLOOR, 24.2, 15.5, 1.8, 3.6)
+		bay(BACK, sign * 11.85, 3.15, 24.2, WALK, 27.5, 2.6, 5)
+	end
+	box(model, v(-8.7, FLOOR, Z1 - PARAPET), v(8.7, WALK, Z1), STONE, "ashlar", "ChimneyWall")
+	bay(FRONT, -11.85, 3.15, FLOOR, 24.2, 15.5, 1.8, 3.6)
+	bay(FRONT, -11.85, 3.15, 24.2, WALK, 27.5, 2.6, 5)
+	archedWall(model, FRONT, -8.7, 15, PARAPET, DOOR_X, 2.2, FLOOR, FLOOR + 5.4, WALK)
 	box(
 		model,
 		v(X0 - PROJECT, -1, Z0 - PROJECT),
@@ -403,7 +468,10 @@ local function tower(model: Model)
 	merlons(model, EAST, tz0 - MID_Z, tz1 - MID_Z, y0, MERLON_TOP, PARAPET)
 	-- String courses: one band round the whole tower at each floor.
 	for _, y in COURSES do
-		course(model, v(X0 - 0.4, y, Z0 - 0.4), v(X1 + 0.4, y + 0.7, Z1 + 0.4))
+		for _, face in { FRONT, BACK, WEST, EAST } do
+			local length = if face == FRONT or face == BACK then 30 else 11
+			trim(model, face * CFrame.new(0, y + 0.35, -0.2), v(length, 0.7, 0.4), DRESSED, "dressed", "StringCourse")
+		end
 	end
 	-- Pilaster buttresses on the long faces, with a weathered top.
 	for _, face in { FRONT, BACK } do
@@ -490,21 +558,21 @@ end
 -- and forebuilding leave clear. Putlog holes in a few rows.
 local function towerWindows(model: Model)
 	local bay = 11.85 -- the outer bays' centres on the long faces
-	window(model, FRONT, -bay, 15.5, 1.8, 3.6)
-	window(model, FRONT, -bay, 27.5, 2.6, 5)
+
 	twinWindow(model, FRONT, 0, 33.6)
 	window(model, FRONT, bay, 33.6, 1.4, 2.2)
 	for _, a in { -bay, 0, bay } do
 		if a ~= 0 then
 			loop(model, BACK, a, 5, 2.4)
+		else
+			-- Blind lights behind the chimney breast.
+			window(model, BACK, 0, 15.5, 1.8, 3.6)
+			window(model, BACK, 0, 27.5, 2.6, 5)
 		end
-		window(model, BACK, a, 15.5, 1.8, 3.6)
-		window(model, BACK, a, 27.5, 2.6, 5)
 	end
 	for _, face in { WEST, EAST } do
 		loop(model, face, 0, 5, 2.4)
-		window(model, face, 0, 15.5, 1.8, 3.6)
-		window(model, face, 0, 27.5, 2.6, 5)
+
 		putlog(model, face, -3.4, 21.6)
 		putlog(model, face, 3.2, 21.6)
 		putlog(model, face, -3.6, 36.6)
@@ -703,9 +771,11 @@ end
 -- strap hinges and studs, in two receding orders of dressed stone with nook
 -- shafts, under a hood mould.
 local function door(model: Model)
-	local base = FRONT * CFrame.new(DOOR_X, FLOOR, 0)
+	local frame = FRONT * CFrame.new(DOOR_X, FLOOR, 0)
 	local w, h = 4.4, 5.4 -- the opening, and its height to the springing
 	local r = w / 2
+	-- Fold the leaf against the west return, beyond the inner jamb.
+	local base = frame * CFrame.new(-r - 0.4, 0, PARAPET) * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(r, 0, 0)
 	Kit.block(model, base * CFrame.new(0, h / 2, -0.15), v(w, h, 0.3), OAK, "planks", "DoorLeaf")
 	Kit.cylinder(
 		model,
@@ -762,17 +832,17 @@ local function door(model: Model)
 	)
 	-- The inner order: plain jambs and a ring.
 	for _, s in { -1, 1 } do
-		trim(model, base * CFrame.new(s * (r + 0.35), h / 2, -0.4), v(0.7, h, 0.8), DRESSED, "dressed", "Jamb")
+		trim(model, frame * CFrame.new(s * (r + 0.35), h / 2, -0.4), v(0.7, h, 0.8), DRESSED, "dressed", "Jamb")
 	end
-	ring(model, base * CFrame.new(0, h, -0.4), r, 0.7, 0.8, 7, DRESSED)
+	ring(model, frame * CFrame.new(0, h, -0.4), r, 0.7, 0.8, 7, DRESSED)
 	-- The outer order: jambs with nook shafts, capitals, bases and a ring.
 	local outer = r + 0.7
 	for _, s in { -1, 1 } do
-		trim(model, base * CFrame.new(s * (outer + 0.35), h / 2, -0.5), v(0.7, h, 1), DRESSED, "dressed", "Jamb")
+		trim(model, frame * CFrame.new(s * (outer + 0.35), h / 2, -0.5), v(0.7, h, 1), DRESSED, "dressed", "Jamb")
 		local shaftX = s * (outer + 0.35)
 		local col = Kit.drum(
 			model,
-			base * CFrame.new(shaftX, 0.5 + 2.2, -1.25),
+			frame * CFrame.new(shaftX, 0.5 + 2.2, -1.25),
 			4.4,
 			0.3,
 			DRESSED,
@@ -781,11 +851,11 @@ local function door(model: Model)
 			true
 		)
 		col.CanCollide = false
-		trim(model, base * CFrame.new(shaftX, 0.25, -1.1), v(0.9, 0.5, 0.9), DRESSED, "dressed", "Base")
-		trim(model, base * CFrame.new(shaftX, h - 0.275, -1.1), v(0.95, 0.55, 0.95), DRESSED, "dressed", "Capital")
+		trim(model, frame * CFrame.new(shaftX, 0.25, -1.1), v(0.9, 0.5, 0.9), DRESSED, "dressed", "Base")
+		trim(model, frame * CFrame.new(shaftX, h - 0.275, -1.1), v(0.95, 0.55, 0.95), DRESSED, "dressed", "Capital")
 	end
-	ring(model, base * CFrame.new(0, h, -0.8), outer, 0.7, 1.6, 9, DRESSED)
-	dripMould(model, base * CFrame.new(0, h, 0), outer + 0.7, 1.6, 9)
+	ring(model, frame * CFrame.new(0, h, -0.8), outer, 0.7, 1.6, 9, DRESSED)
+	dripMould(model, frame * CFrame.new(0, h, 0), outer + 0.7, 1.6, 9)
 end
 
 ---------------------------------------------------------------------------
@@ -979,6 +1049,7 @@ function Keep.build(map: Folder)
 	forebuilding(keep)
 	stair(keep)
 	door(keep)
+	KeepInterior.build(keep)
 	task.wait()
 	local daisModel = Build.model("Dais", map)
 	local centre, top = dais(daisModel)
