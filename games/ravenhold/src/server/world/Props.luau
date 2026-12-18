@@ -333,6 +333,7 @@ local function brazier(parent: Instance, cf: CFrame)
 	drum(parent, at(cf, 0, 3.42, 0), 0.14, 1.22, vary(T.iron, 0.1), "iron", "Rim", true)
 	local coals = drum(parent, at(cf, 0, 3.42, 0), 0.1, 0.95, Kit.emberColor, "rock", "Coals", true)
 	coals.Material = Enum.Material.Neon
+	coals.MaterialVariant = ""
 	for _, a in { 0.4, 2.2 } do
 		stick(
 			parent,
@@ -461,9 +462,9 @@ local function weaponRack(parent: Instance, cf: CFrame, side: Side)
 	block(parent, sword * CFrame.new(0, 3.75, 0), v(0.16, 0.7, 0.16), T.leather, "leather", "Grip", true)
 	Kit.ball(parent, sword * CFrame.new(0, 4.15, 0), 0.26, T.iron, "iron", "Pommel", true)
 	local colors = Kit.heraldry[side]
-	local shield = at(cf, 3, 1.2, -0.4) * CFrame.Angles(0, math.pi / 2, math.rad(78))
+	local shield = at(cf, 3, 1.2, -0.4) * CFrame.Angles(math.rad(12), math.pi / 2, 0) -- leaning back on the upright
 	Kit.cylinder(parent, shield, v(0.18, 2.3, 2.3), colors.main, "planks", "Shield", true)
-	Kit.ball(parent, shield * CFrame.new(-0.12, 0, 0), 0.6, colors.accent, "iron", "Boss", true)
+	Kit.ball(parent, shield * CFrame.new(0.12, 0, 0), 0.6, colors.accent, "iron", "Boss", true)
 end
 
 local function bench(parent: Instance, cf: CFrame)
@@ -488,10 +489,13 @@ local function wellParts(parent: Instance, cf: CFrame)
 			"WellStone"
 		)
 	end
-	drum(parent, at(cf, 0, 0.9, 0), 0.2, 2.2, T.water, "rock", "Water", true).Material = Enum.Material.Glass
+	local water = drum(parent, at(cf, 0, 0.9, 0), 0.2, 2.2, T.water, "rock", "Water", true)
+	water.Material = Enum.Material.Glass
+	water.MaterialVariant = ""
 	local wood = vary(T.beam, 0.06)
 	for _, x in { -2.7, 2.7 } do
-		block(parent, at(cf, x, 4.4, 0), v(0.45, 4, 0.45), wood, "beam", "Post")
+		-- From the stone ring (top 2.6) up to the roof ridge (underside about 7.65).
+		block(parent, at(cf, x, 5.1, 0), v(0.45, 5, 0.45), wood, "beam", "Post")
 	end
 	Kit.cylinder(parent, at(cf, 0, 5.4, 0), v(5.8, 0.55, 0.55), vary(T.bark, 0.08), "bark", "Windlass", true)
 	block(parent, at(cf, 3.2, 5.1, 0), v(0.2, 0.9, 0.2), T.iron, "iron", "Crank", true)

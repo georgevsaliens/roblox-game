@@ -263,7 +263,8 @@ local function stables(map: Folder)
 	Kit.block(model, at(0, 4.35, -4.6), v(1.7, 0.1, 1.9), vary(Kit.dyes[1], 0.06), "wool", "SaddleCloth", true)
 	Props.build("bucket", model, at(-3, 0, -5.6), "ravenhold")
 	Props.build("bale", model, at(9, 0, -4.2) * CFrame.Angles(0, 0.2, 0), "ravenhold")
-	hangingLantern(model, f:PointToWorldSpace(v(3, 8.6, -6.8)))
+	-- Hung from the rafter at x = 2.34 (rafters every 2.34 from -11.7).
+	hangingLantern(model, f:PointToWorldSpace(v(2.34, 8.7, -6.8)))
 	-- A water trough out front (a prop: walked around, not into).
 	local trough = Build.model("Trough", model)
 	Kit.block(trough, at(6, 0.6, -9.5), v(3.6, 1.2, 1.4), vary(T.planks, 0.06), "planks", "Trough", true)
@@ -320,8 +321,8 @@ local function bakehouse(map: Folder)
 		bays = 4,
 		front = "wall",
 		door = 4,
-		windows = { -7, 10 },
-		litWindow = -7,
+		windows = { -9.5, 10 }, -- between the posts at -12.6, -6.3 and 6.3, 12.6
+		litWindow = -9.5,
 	})
 	local stack =
 		Kit.block(model, f * CFrame.new(-9, 13, -2), v(2.6, 10, 2.6), vary(T.rubble, 0.05), "rubble", "Chimney")
@@ -364,11 +365,12 @@ local function guardShelter(map: Folder)
 		bays = 2,
 		front = "open",
 	})
-	Props.build("weaponRack", model, f * CFrame.new(-1, 0, -2.2), "ravenhold")
-	Props.build("bench", model, f * CFrame.new(-5, 0, -2.4) * CFrame.Angles(0, math.pi / 2, 0), "ravenhold")
-	Props.build("barrel", model, f * CFrame.new(5.2, 0, -1.6), "ravenhold")
+	-- Bench (x -6.7..-2.3), rack (x -1..4.4 with its shield), barrel (x 4.5..6.6).
+	Props.build("weaponRack", model, f * CFrame.new(1.4, 0, -1.6), "ravenhold")
+	Props.build("bench", model, f * CFrame.new(-4.5, 0, -2.4) * CFrame.Angles(0, math.pi / 2, 0), "ravenhold")
+	Props.build("barrel", model, f * CFrame.new(5.6, 0, -4), "ravenhold")
 	local colors = Kit.heraldry.ravenhold
-	for _, x in { -4.5, 2.6, 4.6 } do
+	for _, x in { -4.5, -2.2, 5.6 } do
 		local shield = f * CFrame.new(x, 4.6, -0.12) * CFrame.Angles(0, math.pi / 2, 0)
 		Kit.cylinder(model, shield, v(0.2, 2.3, 2.3), colors.main, "planks", "Shield", true)
 		Kit.ball(model, shield * CFrame.new(0.15, 0, 0), 0.6, colors.accent, "iron", "Boss", true)

@@ -532,7 +532,7 @@ local function porch(model: Model)
 			transparency = 0.6,
 			decor = true,
 		})
-		Props.banner(model, CFrame.new(s * 11.5, 30, K.minZ - 0.95), 3, 11, "ravenhold")
+		Props.banner(model, CFrame.new(s * 11.5, 30, K.minZ - 0.95), 2.6, 11, "ravenhold")
 	end
 end
 
@@ -545,7 +545,7 @@ local function weathering(model: Model)
 		if not (face.north and math.abs(a) < 8) then
 			Kit.block(
 				model,
-				face.frame * CFrame.new(a, between(8, 18), -0.04),
+				face.frame * CFrame.new(a, between(11, 18.5), -0.04), -- above the batter, below the string course
 				v(between(1.4, 2.2), between(0.7, 1), 0.1),
 				vary(T.ashlar, 0.12),
 				"ashlar",
@@ -571,10 +571,10 @@ local function weathering(model: Model)
 	end
 	for _, face in { FACES[3], FACES[4] } do
 		-- Along -11.5 on the west face and +11.5 on the east is near z = 57.5.
-		local centre = if face == FACES[3] then -11.5 else 11.5
+		local centre = if face == FACES[3] then -11.8 else 11.8
 		for i = 1, 9 do
-			local y = i * 1.9
-			local spread = 1.5 * (1 - y / 20)
+			local y = 4 + i * 1.7 -- rooted above the battered plinth
+			local spread = 1.2 * (1 - y / 24)
 			Build.part(model, {
 				name = "Ivy",
 				size = v(between(1.2, 2.4), between(1.5, 2.8), 0.2),

@@ -34,29 +34,35 @@ local EXTRA_PROPS: { { kind: string, x: number, z: number, yaw: number } } = {
 	{ kind = "barrels", x = -40, z = -5, yaw = 0 },
 	-- The training yard.
 	{ kind = "weaponRack", x = 24, z = 15, yaw = 0 },
-	{ kind = "hayStack", x = 40, z = 12, yaw = 90 },
-	-- Lanterns along the paths.
-	{ kind = "lanternPost", x = -12, z = -24, yaw = 0 },
-	{ kind = "lanternPost", x = 12, z = -20, yaw = 0 },
+	{ kind = "hayStack", x = 41.5, z = 12, yaw = 90 }, -- the butts' backstop
+	-- Lanterns beside the paths, each hanging out over its path.
+	{ kind = "lanternPost", x = -12, z = -24, yaw = 270 },
+	{ kind = "lanternPost", x = 12, z = -20, yaw = 90 },
 	{ kind = "lanternPost", x = -15, z = 17, yaw = 0 },
 	{ kind = "lanternPost", x = 15, z = 17, yaw = 0 },
-	{ kind = "lanternPost", x = -30, z = 34, yaw = 0 },
-	{ kind = "lanternPost", x = 28, z = 48, yaw = 0 },
-	{ kind = "lanternPost", x = -38, z = -23, yaw = 0 },
+	{ kind = "lanternPost", x = -30, z = 34, yaw = 270 },
+	{ kind = "lanternPost", x = 26, z = 46, yaw = 270 },
+	{ kind = "lanternPost", x = -38, z = -23, yaw = 180 },
 }
 
 -- Paths, each from a to b (x, z) and so wide. All the cobbles are below the
--- plaza flagstones (top 0.24) and the keep's carpet and step (top 0.3).
+-- plaza flagstones (top 0.24) and the keep's carpet and step (top 0.3). The
+-- paths past the keep keep clear of its corner buttresses (x = +-23.5 from
+-- z = 29.5) and its battered foot.
 local PATHS: { { a: Vector2, b: Vector2, width: number } } = {
 	{ a = Vector2.new(0, -43.5), b = Vector2.new(0, 13), width = 10 }, -- gate to the dais
 	{ a = Vector2.new(0, 4), b = Vector2.new(-34, -37), width = 7 }, -- to the sally port
+	{ a = Vector2.new(-34, -37), b = Vector2.new(-34, -43.6), width = 6 }, -- into the sally port
 	{ a = Vector2.new(0, 4), b = Vector2.new(-40, -41), width = 6 }, -- to the west stairs
 	{ a = Vector2.new(0, 4), b = Vector2.new(40, -41), width = 6 }, -- to the east stairs
-	{ a = Vector2.new(-13, 29), b = Vector2.new(-41.5, 31), width = 5 }, -- to the barracks door
+	{ a = Vector2.new(-14, 27.6), b = Vector2.new(-26, 27.6), width = 4 }, -- west past the keep
+	{ a = Vector2.new(-26, 27.6), b = Vector2.new(-41.5, 31), width = 5 }, -- to the barracks door
+	{ a = Vector2.new(-25.6, 29), b = Vector2.new(-26, 53), width = 3.6 }, -- to the bakehouse
 	{ a = Vector2.new(24, -23), b = Vector2.new(42, -24.5), width = 5 }, -- to the smithy
-	{ a = Vector2.new(14, 27), b = Vector2.new(44, 55), width = 5 }, -- to the stables
+	{ a = Vector2.new(14, 27.4), b = Vector2.new(26.5, 27.4), width = 4 }, -- east past the keep
+	{ a = Vector2.new(26.5, 27.4), b = Vector2.new(31, 50), width = 5 }, -- north to the stables
+	{ a = Vector2.new(31, 50), b = Vector2.new(44, 53.5), width = 5 }, -- to the stables front
 	{ a = Vector2.new(-17, -16), b = Vector2.new(-42, -19), width = 6 }, -- the market lane
-	{ a = Vector2.new(-24, 31), b = Vector2.new(-25, 53), width = 4 }, -- to the bakehouse
 }
 
 -- Trodden dirt: min x, min z, max x, max z.
@@ -100,18 +106,27 @@ local function path(model: Model, from: Vector2, to: Vector2, width: number, ind
 		local shift = side * Build.random:NextNumber(-0.3, 0.3)
 		local p0, p1 = a + along * s0 + shift, a + along * s1 + shift
 		local wiggle = Build.random:NextNumber(-0.5, 0.5)
-		local lift = (i % 2) * 0.003
+		local lift = (i % 2) * 0.002
 		groundStrip(
 			model,
 			p0,
 			p1,
 			width + 2.4 + wiggle,
-			0.06 + index * 0.004 + lift,
+			0.06 + index * 0.003 + lift,
 			vary(T.dirt, 0.05),
 			"dirt",
 			"PathEdge"
 		)
-		groundStrip(model, p0, p1, width + wiggle, 0.12 + index * 0.01 + lift, vary(T.cobbles, 0.04), "cobbles", "Path")
+		groundStrip(
+			model,
+			p0,
+			p1,
+			width + wiggle,
+			0.12 + index * 0.008 + lift,
+			vary(T.cobbles, 0.04),
+			"cobbles",
+			"Path"
+		)
 	end
 end
 
@@ -187,8 +202,8 @@ local function sideWindow(model: Model, x: number, y: number, z: number, lit: bo
 	for _, side in { -1, 1 } do
 		Kit.block(
 			model,
-			CFrame.new(x + 0.2, y, z + side * 1.35),
-			v(0.12, 2.2, 0.9),
+			CFrame.new(x + 0.2, y, z + side * 1.2),
+			v(0.12, 2.2, 0.7),
 			vary(Kit.dyes[3], 0.06),
 			"planks",
 			"Shutter",
@@ -211,25 +226,31 @@ local function barracks(map: Folder)
 	for z = z0, z1, 1.6 do
 		box(model, v(x1 - 0.4, 8.6, z - 0.2), v(x1 + 0.5, 9, z + 0.2), vary(T.darkBeam, 0.06), "beam", "Joist", true)
 	end
-	-- Timber framing on the courtyard face and both gable ends.
+	-- Timber framing on the courtyard face and both gable ends. Ground floor:
+	-- posts in pairs either side of the door, a window between each pair, a
+	-- sole plate and a head rail clear of the windows.
 	local face0, face1 = x1 - 0.25, x1 + 0.85
-	for z = z0 + 0.6, z1 - 0.5, 5 do
-		if math.abs(z - doorZ) > 2.6 then
-			timber(model, v(face0, 1.2, z), v(face0, 9, z))
-		end
+	local posts = { z0 + 0.6, z0 + 5.6, z0 + 10.6, z1 - 10.6, z1 - 5.6, z1 - 0.6 }
+	for _, z in posts do
+		timber(model, v(face0, 1.2, z), v(face0, 9, z))
 	end
-	for _, y in { 1.5, 5.2 } do
+	for _, y in { 1.5, 7.6 } do
 		timber(model, v(face0, y, z0 + 0.4), v(face0, y, doorZ - 2.4))
 		timber(model, v(face0, y, doorZ + 2.4), v(face0, y, z1 - 0.4))
 	end
+	-- Upper floor: eight panels; windows in panels 1, 3, 4 and 6, braces in
+	-- the others.
 	local panel = (z1 - z0 + 0.8) / 8
+	local windowPanels = { 1, 3, 4, 6 }
 	for i = 0, 8 do
 		local z = z0 - 0.4 + i * panel
 		timber(model, v(face1, 9.6, z), v(face1, 16, z))
-		if i < 8 and i % 2 == 0 then
-			timber(model, v(face1, 9.9, z), v(face1, 15.7, z + panel))
-		elseif i < 8 then
-			timber(model, v(face1, 15.7, z), v(face1, 9.9, z + panel))
+		if i < 8 and not table.find(windowPanels, i) then
+			if i < 4 then
+				timber(model, v(face1, 9.9, z), v(face1, 15.7, z + panel))
+			else
+				timber(model, v(face1, 15.7, z), v(face1, 9.9, z + panel))
+			end
 		end
 	end
 	for _, y in { 9.9, 15.7 } do
@@ -314,11 +335,12 @@ local function barracks(map: Folder)
 		Build.torch(model, v(x1 - 0.1, 6, doorZ + side * 3.2), v(1, 0, 0))
 	end
 	-- Windows.
-	for i, z in { z0 + 5, z0 + 10, z1 - 10, z1 - 5 } do
-		sideWindow(model, x1 - 0.4, 5, z, i == 2)
+	-- Windows: between posts k and k + 1 below, centred in their panels above.
+	for _, k in { 1, 2, 4, 5 } do
+		sideWindow(model, x1 - 0.4, 5, (posts[k] + posts[k + 1]) / 2, k == 2)
 	end
-	for i, z in { z0 + 2.6, z0 + 8.2, doorZ, z1 - 8.2, z1 - 2.6 } do
-		sideWindow(model, x1 + 0.6, 12.8, z, i == 3 or i == 5)
+	for _, i in windowPanels do
+		sideWindow(model, x1 + 0.6, 12.8, z0 - 0.4 + (i + 0.5) * panel, i == 3 or i == 6)
 	end
 end
 
@@ -385,9 +407,10 @@ local function armory(map: Folder)
 		Kit.triangle(model, CFrame.new(ridgeX, 12, z), A.maxX - back, 5, 0.6, vary(T.rubble, 0.04), "rubble")
 	end
 	roof(model, ridgeX, 17.2, 11.6, (A.maxX - back) / 2 + 0.6, A.minZ - 0.6, A.maxZ + 0.6)
-	-- The open workshop: oak posts on stone pads, a plate and a lean-to roof.
+	-- The open workshop: oak posts on stone pads, a plate and a lean-to roof
+	-- that tucks under the smithy's eave (its line at x = back is y = 12.2).
 	for _, z in { A.minZ + 0.6, zMid, A.maxZ - 0.6 } do
-		Kit.block(model, CFrame.new(A.minX + 0.6, 4.7, z), v(0.7, 9.4, 0.7), vary(T.beam, 0.06), "beam", "Post")
+		Kit.block(model, CFrame.new(A.minX + 0.6, 4.2, z), v(0.7, 8.4, 0.7), vary(T.beam, 0.06), "beam", "Post")
 		Kit.block(
 			model,
 			CFrame.new(A.minX + 0.6, 0.25, z),
@@ -399,25 +422,25 @@ local function armory(map: Folder)
 		)
 		for _, s in { -1, 1 } do
 			if z + s * 1.4 > A.minZ and z + s * 1.4 < A.maxZ then
-				timber(model, v(A.minX + 0.6, 7.8, z), v(A.minX + 0.6, 9.2, z + s * 1.4))
+				timber(model, v(A.minX + 0.6, 6.8, z), v(A.minX + 0.6, 8.2, z + s * 1.4))
 			end
 		end
 	end
 	Kit.block(
 		model,
-		CFrame.new(A.minX + 0.6, 9.4, zMid),
+		CFrame.new(A.minX + 0.6, 8.4, zMid),
 		v(0.8, 0.6, A.maxZ - A.minZ),
 		vary(T.darkBeam, 0.05),
 		"beam",
 		"Plate"
 	)
 	for z = A.minZ + 0.3, A.maxZ - 0.2, 2.5 do
-		timber(model, v(A.minX - 0.4, 9.9, z), v(back, 12.6, z))
+		timber(model, v(A.minX - 0.4, 8.55, z), v(back, 10.55, z))
 	end
 	Kit.slab(
 		model,
-		v(A.minX - 0.6, 10.3, zMid),
-		v(back, 13, zMid),
+		v(A.minX - 0.6, 9, zMid),
+		v(back, 11, zMid),
 		Vector3.zAxis,
 		A.maxZ - A.minZ + 1,
 		0.4,
@@ -530,7 +553,8 @@ local function armory(map: Folder)
 	Kit.rod(tools, grind.Position + v(-1, 2, 0), grind.Position + v(1.2, 2, 0), 0.12, T.iron, "iron", true)
 	anvil(model, v(A.minX + 4, 0, zMid))
 	Kit.settle(tools)
-	-- Weapon racks along the front, shields on the smithy wall, a barrel.
+	-- Weapon racks (one along the front, one against the north end, both
+	-- clear of the path in at z = -27..-22), shields on the smithy wall, a barrel.
 	Props.build(
 		"weaponRack",
 		model,
@@ -540,7 +564,7 @@ local function armory(map: Folder)
 	Props.build(
 		"weaponRack",
 		model,
-		CFrame.new(A.minX + 2, 0, A.minZ + 3.5) * CFrame.Angles(0, math.pi / 2, 0),
+		CFrame.new(A.minX + 4.5, 0, A.minZ + 1.4) * CFrame.Angles(0, math.pi, 0),
 		"ravenhold"
 	)
 	Props.build("barrel", model, CFrame.new(back - 1.2, 0, A.minZ + 1.5), "ravenhold")
@@ -550,7 +574,7 @@ local function armory(map: Folder)
 		Kit.cylinder(model, shield, v(0.2, 2.5, 2.5), vary(colors.main, 0.05), "planks", "Shield", true)
 		Kit.ball(model, shield * CFrame.new(-0.15, 0, 0), 0.65, colors.accent, "iron", "Boss", true)
 	end
-	Build.torch(model, v(A.minX + 0.2, 6.5, zMid), v(-1, 0, 0))
+	Build.torch(model, v(A.minX + 0.2, 5, zMid), v(-1, 0, 0))
 end
 
 ---------------------------------------------------------------------------
@@ -568,7 +592,7 @@ local function wallDressing(map: Folder)
 	for _, x in { -32, 32 } do
 		Build.torch(model, v(x, 8, south - 0.3), v(0, 0, -1))
 	end
-	for _, z in { -26, 10, 54 } do
+	for _, z in { -26, 10, 49 } do
 		Build.torch(model, v(west + 0.3, 8, z), v(1, 0, 0))
 	end
 	for _, z in { -34, 26, 56 } do
