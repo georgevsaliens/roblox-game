@@ -10,11 +10,15 @@
 -- out a broken range of foothills, then high mountains with rock faces and snow
 -- on the peaks. The river runs in its channel under the bridge and bends north
 -- out of sight through a valley in the mountains.
--- Surface materials are blended with noise: packed-earth roads with damp
--- stretches, trodden turf along them, Grass and LeafyGrass mixed on the
--- meadows, damp earth only in meadow hollows, before the gate and at the wall
--- foot, bare trodden camps, soft mud and sand at the water, rock on steep
--- slopes.
+-- Surface materials are blended with noise: packed-earth roads with dry
+-- gravelly stretches and damp hollows, their edges fraying into turf; Grass
+-- and LeafyGrass mixed on the meadows, damp earth only in meadow hollows,
+-- before the gate and at the wall foot; camps trodden into patches of three
+-- earth tones with turf between, barer toward the middle; mud, gravel and
+-- stones at the water, banks of earth breaking up into turf; rock on steep
+-- slopes. The water stands at WATER_Y, low enough under the bridge deck that
+-- its arches read (Bridge.luau springs them just under it); BridgeRiver keeps
+-- its own copy of the level for the reeds and driftwood.
 -- Gotchas (docs/notes/terrain-scripting.md): never set Terrain.Decoration or
 -- GrassLength, SetMaterialColor rejects Water, and LeafyGrass grows no blades
 -- (Grass is used only on meadows and in the forest, away from the roads, the
@@ -43,11 +47,13 @@ local SHELL = 12 -- solid depth kept under a chunk's lowest column
 local MAX_HEIGHT = 340
 local YIELD_SECONDS = 1 / 30
 
-local WATER_Y = -2
-local RIVER_BED_Y = -10
+local WATER_Y = -5
+local RIVER_BED_Y = -13
 local RIVER_CENTRE_Z = (MapLayout.RIVER.minZ + MapLayout.RIVER.maxZ) / 2
 local RIVER_HALF = (MapLayout.RIVER.maxZ - MapLayout.RIVER.minZ) / 2
-local RIVER_FLAT_HALF = RIVER_HALF / 2 -- the flat bed; banks slope up beyond
+-- The flat bed; the banks slope up over the last 7 studs, so the water's
+-- edge (about 15.3 from the centre line) meets the bridge's abutments.
+local RIVER_FLAT_HALF = RIVER_HALF - 7
 local RIVER_BEND_X = MapLayout.RIVER.maxX -- straight inside the river box
 
 -- How far beyond the open ground the hills start to rise.
@@ -231,30 +237,43 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 	local patch = fbm(x, z, 28, 6.1, 2) -- wobble for patch edges
 	local damp = math.noise(x / 26, z / 26, 6.6) -- where water stands after rain
 
-	-- The river: mud and earth on the bed, soft mud and sand at the water, the
-	-- odd stone, and earth fraying into grass on the bank top.
+	-- The river: mud and earth on the bed; at the waterline mud, wet gravel
+	-- (Sand, tinted like earth) and stones; up the bank, earth and mud thin
+	-- out into turf, with no hard edge.
 	local river = math.abs(z - riverZ(x))
-	if river < RIVER_HALF + 6 and h < 2 then
-		if h < -6 then
+	if river < RIVER_HALF + 8 and h < 1.5 then
+		if h < WATER_Y - 1.5 then
 			return if fine > 0.1 then M.Mud else M.Ground
-		elseif h < -0.5 then
-			if fine > 0.36 then
+		elseif h < WATER_Y + 1 then
+			if fine > 0.3 then
 				return M.Rock
-			elseif fine > -0.05 then
+			elseif fine > 0.05 and patch > -0.1 then
 				return M.Sand
 			end
 			return M.Mud
-		elseif fine > (river - RIVER_HALF) / 8 - 0.15 then
-			return if fine > 0.3 then M.Sand else M.Ground
+		end
+		-- 1 at the water's edge, 0 at the top of the bank's apron.
+		local wet = math.clamp((RIVER_HALF + 8 - river) / 10, 0, 1)
+		if fine + patch * 0.6 > 0.5 - wet * 0.8 then
+			if wet > 0.45 and fine > 0.38 then
+				return M.Rock
+			end
+			return if damp > 0 or wet > 0.7 then M.Mud else M.Ground
 		end
 	end
 
-	-- Roads: packed earth, damp in long stretches, the edges fraying into turf.
-	local edge = 6 + patch * 5
+	-- Roads: packed earth with dry gravelly stretches down the middle and
+	-- damp hollows, the edges fraying into turf.
+	local edge = 6.5 + patch * 4
 	if road < edge then
-		return if damp > 0.22 then M.Mud else M.Ground
-	elseif road < edge + 4 and fine > (road - edge) / 8 - 0.12 then
+		if damp > 0.26 and fine > -0.15 then
+			return M.Mud
+		elseif road < 4.5 and fine < -0.12 then
+			return M.Sand
+		end
 		return M.Ground
+	elseif road < edge + 5 and fine > (road - edge) / 7 - 0.1 then
+		return if fine > 0.3 then M.Sand else M.Ground
 	end
 	-- Trodden earth before the gate and the sally port, damp at the wall foot.
 	if near(x, z, GATE_APRON, 22 + patch * 12) or near(x, z, MapLayout.SALLY_PORT_OUTSIDE, 9 + patch * 6) then
@@ -263,16 +282,26 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 	if WorldPlan.distanceToBox(x, z, wall) < 3 + patch * 4 then
 		return if damp > 0 then M.Mud else M.Ground
 	end
-	-- The war camps: trodden earth at the heart with damp patches, grass
-	-- worn through to earth around it.
+	-- The war camps: trampled patches of three earth tones (earth, dark mud,
+	-- pale dust) with turf between them, the turf giving out toward the middle
+	-- and taking over toward the edge.
 	for _, camp in CAMPS do
 		local dx, dz = x - camp.x, z - camp.z
 		local d = math.sqrt(dx * dx + dz * dz)
-		if d < WorldPlan.CAMP_RADIUS - 5 + patch * 20 then
-			if d < 30 + patch * 12 then
-				return if damp > 0.18 then M.Mud else M.Ground
+		local reach = WorldPlan.CAMP_RADIUS - 2 + patch * 22
+		if d < reach then
+			local trodden = 1 - d / reach -- 1 at the spawn point, 0 at the edge
+			local cell = math.noise(x / 17, z / 17, 12.3)
+			if cell - trodden * 0.8 + 0.2 > 0.1 then
+				return M.LeafyGrass
 			end
-			return if fine > -0.1 then M.Ground else M.LeafyGrass
+			local tone = math.noise(x / 11, z / 11, 19.7)
+			if damp > 0.22 or tone < -0.22 then
+				return M.Mud
+			elseif tone > 0.16 then
+				return M.Sand
+			end
+			return M.Ground
 		end
 	end
 	-- The field, the castle's apron and the meadow round them: turf trodden to
@@ -388,16 +417,18 @@ local function writeChunk(terrain: Terrain, x0: number, z0: number, x1: number, 
 end
 
 -- Natural, muted colours: two close olive greens so the Grass and LeafyGrass
--- drifts read as one meadow, earth near Surfaces' dirt (112, 96, 76) so part
--- patches sit in it, mud only a little darker than earth, cool grey rock.
+-- drifts read as one meadow, earth near Surfaces' dirt (112, 96, 76) but
+-- less red, mud only a little darker than earth, Sand a grey-brown that reads
+-- as wet gravel at the water and dry dust on roads and in camps, cool grey
+-- rock.
 local COLOURS = {
 	[M.LeafyGrass] = Color3.fromRGB(96, 106, 66),
 	[M.Grass] = Color3.fromRGB(104, 112, 70),
-	[M.Ground] = Color3.fromRGB(110, 95, 75),
-	[M.Mud] = Color3.fromRGB(92, 79, 64),
+	[M.Ground] = Color3.fromRGB(108, 96, 79),
+	[M.Mud] = Color3.fromRGB(90, 80, 67),
 	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),
 	[M.Pavement] = Color3.fromRGB(112, 108, 100),
-	[M.Sand] = Color3.fromRGB(148, 138, 116),
+	[M.Sand] = Color3.fromRGB(120, 112, 96),
 	[M.Rock] = Color3.fromRGB(116, 115, 112),
 	[M.Slate] = Color3.fromRGB(90, 92, 95),
 	[M.Snow] = Color3.fromRGB(232, 236, 240),
