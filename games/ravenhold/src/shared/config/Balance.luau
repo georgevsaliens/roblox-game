@@ -7,7 +7,7 @@ local Balance = {}
 -- The run
 Balance.MAX_WAVE = 20
 Balance.INTERMISSION_SECONDS = 12 -- before wave 1 of a fresh run
-Balance.FIRST_PREPARE_SECONDS = 30 -- the calm before wave 1 (time to learn)
+Balance.FIRST_PREPARE_SECONDS = 50 -- the calm before wave 1: time to walk from spawn to the bridge
 Balance.PREPARE_SECONDS = 22 -- between waves
 Balance.END_SCREEN_SECONDS = 18 -- victory or defeat screen, then a new run
 

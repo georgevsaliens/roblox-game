@@ -251,8 +251,6 @@ local function refreshStartButton()
 		Ui.styleButton(startButton, "gold")
 	end
 	startButton.Size = UDim2.fromOffset(340, Ui.touchHeight(uiScale, 64))
-	-- Sit under the boss bar when one is showing.
-	startButton.Position = UDim2.new(0.5, 0, 0, if bossGroup.Visible then 192 else 140)
 end
 
 local function refreshWave()
@@ -295,9 +293,6 @@ local function refreshBoss()
 		if not wasVisible then
 			Ui.pulse(bossGroup, 0.15)
 		end
-	end
-	if wasVisible ~= bossGroup.Visible then
-		refreshStartButton()
 	end
 end
 

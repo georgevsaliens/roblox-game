@@ -25,7 +25,7 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   stairs, a sally port, a keep where Princess Elara stands, a market courtyard, a
   moat bridge, an open field and forest, and two war camps beyond the river to
   the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
-- **The run:** a 12 s Intermission, then for each wave a Prepare break (30 s
+- **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
   before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
   princess 30% and mends the gate 30%. The princess dying means Defeat;
