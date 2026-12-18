@@ -128,7 +128,7 @@ local function sword(
 	ball(b, 0.42, Vector3.new(0, 0, -gripLength / 2 - 0.15), guard, Enum.Material.Metal)
 	add(
 		b,
-		Vector3.new(0.26, 1.5 + bladeWidth, 0.22),
+		Vector3.new(0.26, 1.1 + bladeWidth, 0.22),
 		CFrame.new(0, 0, gripLength / 2 + 0.11),
 		guard,
 		Enum.Material.Metal
@@ -146,15 +146,15 @@ end
 local builders: { [string]: () -> Model } = {}
 
 builders.arming_sword = function()
-	return sword("Arming Sword", 1.0, 3.0, 0.34, IRON, LEATHER)
+	return sword("Arming Sword", 0.8, 2.4, 0.3, IRON, LEATHER)
 end
 
 builders.longsword = function()
-	return sword("Longsword", 1.5, 3.9, 0.36, STEEL, LEATHER)
+	return sword("Longsword", 1.2, 3.2, 0.32, STEEL, LEATHER)
 end
 
 builders.ravenhold_blade = function()
-	local model = sword("Ravenhold Greatsword", 1.8, 4.8, 0.48, GOLD, ROYAL_BLUE)
+	local model = sword("Ravenhold Greatsword", 1.5, 3.9, 0.4, GOLD, ROYAL_BLUE)
 	return model
 end
 

@@ -169,22 +169,28 @@ end
 
 export type ButtonStyle = "gold" | "wood" | "crimson" | "royal" | "dim"
 
-local BUTTON_COLORS: { [ButtonStyle]: { top: Color3, bottom: Color3, text: Color3, stroke: Color3 } } = {
-	gold = { top = Colors.goldLight, bottom = Colors.goldDark, text = Colors.ink, stroke = Colors.woodEdge },
-	wood = { top = Colors.woodLight, bottom = Colors.wood, text = Colors.parchment, stroke = Colors.gold },
-	crimson = { top = Colors.crimson, bottom = Colors.crimsonDark, text = Colors.parchment, stroke = Colors.gold },
-	royal = { top = Colors.royal, bottom = Colors.royalDark, text = Colors.parchment, stroke = Colors.gold },
-	dim = { top = Colors.ironDark, bottom = Colors.woodEdge, text = Colors.muted, stroke = Colors.iron },
+local BUTTON_COLORS: { [ButtonStyle]: { top: Color3, text: Color3, stroke: Color3 } } = {
+	gold = { top = Colors.goldLight, text = Colors.ink, stroke = Colors.woodEdge },
+	wood = { top = Colors.woodLight, text = Colors.parchment, stroke = Colors.gold },
+	crimson = { top = Colors.crimson, text = Colors.parchment, stroke = Colors.gold },
+	royal = { top = Colors.royal, text = Colors.parchment, stroke = Colors.gold },
+	dim = { top = Colors.ironDark, text = Colors.parchmentDark, stroke = Colors.iron },
 }
+
+-- A UIGradient tints a button's text as well as its background, so a
+-- button's gradient only shades (white to this grey) and its colour comes
+-- from BackgroundColor3. Coloured gradients made light text unreadable.
+local BUTTON_SHADE = Color3.fromRGB(165, 165, 165)
 
 -- Repaints a button made by Ui.button in another style.
 function Ui.styleButton(button: TextButton, style: ButtonStyle)
 	local colors = BUTTON_COLORS[style]
+	button.BackgroundColor3 = colors.top
 	button.TextColor3 = colors.text
 	button.TextStrokeTransparency = if style == "gold" then 1 else 0.6
 	local gradient = button:FindFirstChildOfClass("UIGradient")
 	if gradient then
-		gradient.Color = ColorSequence.new(colors.top, colors.bottom)
+		gradient.Color = ColorSequence.new(Colors.white, BUTTON_SHADE)
 	end
 	local stroke = button:FindFirstChildOfClass("UIStroke")
 	if stroke then

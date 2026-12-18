@@ -666,15 +666,12 @@ local function buildAudio()
 	end
 end
 
--- World sounds need an AudioListener. Studio makes one when
--- SoundService.DefaultListenerLocation is Camera or Character (or Default
--- with voice chat on); otherwise this puts one on the camera.
+-- World sounds need an AudioListener. The place sets
+-- SoundService.DefaultListenerLocation to Camera, so the engine puts one on
+-- the camera (clients cannot read that setting); if none appears, this adds
+-- one so world sounds still play.
 local function ensureListener()
-	local location = SoundService.DefaultListenerLocation
-	if location == Enum.ListenerLocation.Camera or location == Enum.ListenerLocation.Character then
-		return
-	end
-	task.wait(1)
+	task.wait(2)
 	local camera = workspace.CurrentCamera
 	if not camera or camera:FindFirstChildWhichIsA("AudioListener") then
 		return

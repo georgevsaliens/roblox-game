@@ -112,7 +112,9 @@ local function catalogue(): { Item }
 			id = armor.id,
 			name = armor.name,
 			blurb = armor.blurb,
-			stats = `❤️ +{armor.bonusHealth} health · 🛡️ -{Format.percent(armor.reduction)} damage`,
+			stats = if armor.bonusHealth == 0 and armor.reduction == 0
+				then "The padded coat every knight starts in"
+				else `❤️ +{armor.bonusHealth} health · 🛡️ -{Format.percent(armor.reduction)} damage`,
 			price = armor.price,
 			unlockWave = armor.unlockWave,
 			armorTier = armor.tier,
@@ -181,7 +183,7 @@ local function refresh()
 			card.button.Text = "OWNED ✓"
 			Ui.styleButton(card.button, "royal")
 		elseif state == "locked" then
-			card.button.Text = `🔒 Unlocks at wave {item.unlockWave}`
+			card.button.Text = `🔒 Wave {item.unlockWave} · {Format.thousands(item.price)} gold`
 			Ui.styleButton(card.button, "dim")
 		elseif state == "affordable" then
 			card.button.Text = `BUY  {Format.thousands(item.price)}`

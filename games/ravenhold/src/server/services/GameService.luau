@@ -7,6 +7,7 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
@@ -25,6 +26,8 @@ local State = require(script.Parent.Parent.State)
 
 local Phases = StateNames.Phases
 local PRINCESS_HEAL_BETWEEN_WAVES = 0.3
+local GATE_MEND_BETWEEN_WAVES = 0.3
+local CLEARED_PAUSE = 4
 local FIRST_CLOCK = 13.5 -- early afternoon at wave 1
 local LAST_CLOCK = 18.3 -- the sun setting at wave 20
 local CLOCK_TWEEN_SECONDS = 8
@@ -79,13 +82,14 @@ local function clearVotes()
 	State:SetAttribute(StateNames.SKIP_VOTES, 0)
 end
 
--- Waits out a phase, ending early on a skip vote (if allowed) or a defeat.
+-- Waits out a phase, ending early on a skip vote if allowed. (Defeat can only
+-- happen during a wave, which runWave watches.)
 local function waitPhase(phase: string, seconds: number, canSkip: boolean)
 	clearVotes()
 	setPhase(phase, seconds)
 	local endsAt = os.clock() + seconds
 	while os.clock() < endsAt do
-		if (canSkip and skipRequested) or defeated then
+		if canSkip and skipRequested then
 			break
 		end
 		task.wait(0.2)
@@ -203,6 +207,16 @@ local function runWave(wave: number): boolean
 	return cleared and not defeated
 end
 
+-- For testing in Studio only: set the attribute RavenholdStartWave on
+-- Workspace (Server view) during the Intermission to start at that wave.
+local function firstWave(): number
+	local wave = workspace:GetAttribute("RavenholdStartWave")
+	if RunService:IsStudio() and type(wave) == "number" and wave == wave then
+		return math.clamp(math.floor(wave), 1, Balance.MAX_WAVE)
+	end
+	return 1
+end
+
 local function runSiege()
 	while not anyoneReady() do
 		task.wait(0.5)
@@ -210,8 +224,9 @@ local function runSiege()
 	resetSiege()
 	waitPhase(Phases.INTERMISSION, Balance.INTERMISSION_SECONDS, true)
 
-	local lastWave = 0
-	for wave = 1, Balance.MAX_WAVE do
+	local start = firstWave()
+	local lastWave = start - 1
+	for wave = start, Balance.MAX_WAVE do
 		State:SetAttribute(StateNames.WAVE, wave)
 		setClock(wave)
 		GateService.newWave()
@@ -231,10 +246,13 @@ local function runSiege()
 		EnemyService.removeLadders()
 		local gold = rewardWave(wave)
 		PrincessService.heal(PRINCESS_HEAL_BETWEEN_WAVES)
+		GateService.mend(GATE_MEND_BETWEEN_WAVES)
 		TroopService.restAll()
 		if wave < Balance.MAX_WAVE then
 			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `WAVE {wave} CLEARED|+{gold} gold for every knight`)
 			Remotes.Effect:FireAllClients("cheer", Vector3.zero)
+			-- Let the cheer and the "cleared" banner land before the next one.
+			task.wait(CLEARED_PAUSE)
 		end
 	end
 

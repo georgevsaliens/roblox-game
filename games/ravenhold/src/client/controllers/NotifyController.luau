@@ -19,6 +19,8 @@ local Fonts = Theme.Fonts
 local Kinds = StateNames.Notify
 
 local BANNER_HOLD = 2.5
+-- Banner centre height (fraction of the screen): above the knight, below the top bars.
+local BANNER_Y = 0.32
 local ALERT_HOLD = 4
 local TOAST_HOLD = 2.5
 local LEVEL_HOLD = 2.2
@@ -61,7 +63,7 @@ function NotifyController.banner(title: string, subtitle: string?)
 		old:Destroy()
 	end
 
-	local canvas = group(root, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, 0.46), Vector2.new(0.5, 0.5))
+	local canvas = group(root, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, BANNER_Y), Vector2.new(0.5, 0.5))
 	canvas.Name = "Banner"
 
 	-- A dark ribbon that fades out toward the screen edges.
@@ -105,8 +107,8 @@ function NotifyController.banner(title: string, subtitle: string?)
 	end
 
 	-- Slide down into place while fading in.
-	canvas.Position = UDim2.new(0.5, 0, 0.46, -40)
-	Ui.tween(canvas, Theme.Tween.slide, { Position = UDim2.fromScale(0.5, 0.46), GroupTransparency = 0 })
+	canvas.Position = UDim2.new(0.5, 0, BANNER_Y, -40)
+	Ui.tween(canvas, Theme.Tween.slide, { Position = UDim2.fromScale(0.5, BANNER_Y), GroupTransparency = 0 })
 	task.delay(BANNER_HOLD, function()
 		if token == bannerToken and canvas.Parent then
 			fadeAway(canvas)

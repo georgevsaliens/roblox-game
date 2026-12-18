@@ -295,13 +295,25 @@ local function buildCaltrops(pad: PadState, model: Model, frame: CFrame)
 	pad.shooter = pad.part
 end
 
-local function setMarker(pad: PadState, visible: boolean)
-	if pad.marker then
-		(pad.marker :: BillboardGui).Enabled = visible
+-- An empty pad glows and says BUILD when something can be built on it now,
+-- or names the wave it opens at; a built pad shows no marker.
+local function refreshMarker(pad: PadState, canBuild: boolean)
+	local marker = pad.marker
+	if marker and marker:IsA("BillboardGui") then
+		marker.Enabled = pad.built == nil
+		local label = marker:FindFirstChildOfClass("TextLabel")
+		if label then
+			local soonest = math.huge
+			for _, defense in defensesFor(pad.kind) do
+				soonest = math.min(soonest, defense.unlockWave)
+			end
+			label.Text = if canBuild then "⚒ BUILD" else `🔒 WAVE {soonest}`
+			label.TextColor3 = if canBuild then GOLD else Color3.fromRGB(190, 180, 160)
+		end
 	end
 	for _, child in pad.part:GetChildren() do
 		if child:IsA("BasePart") and child.Name == "Glow" then
-			child.Transparency = if visible then 0.15 else 1
+			child.Transparency = if pad.built == nil and canBuild then 0.15 else 1
 		end
 	end
 end
@@ -315,10 +327,8 @@ local function rebuildModel(pad: PadState)
 	pad.shooter = nil
 	local defense = pad.built
 	if not defense then
-		setMarker(pad, true)
 		return
 	end
-	setMarker(pad, false)
 	local model = Instance.new("Model")
 	model.Name = defense.name
 	local frame = CFrame.lookAt(pad.position, pad.position + pad.facing)
@@ -376,6 +386,7 @@ local function refreshPrompts(pad: PadState)
 		prompt.Parent = pad.part:FindFirstChild("PromptPoint")
 		table.insert(pad.prompts, prompt)
 	end
+	refreshMarker(pad, #options > 0)
 end
 
 -- Builds or upgrades a defence on a pad for a knight.
@@ -544,9 +555,10 @@ local function makePad(info: MapLayout.Pad): PadState
 	promptPoint.Parent = slab
 	local marker = Instance.new("BillboardGui")
 	marker.Name = "Marker"
-	marker.Size = UDim2.fromOffset(120, 34)
+	-- Sized in studs so far pads shrink instead of cluttering the screen.
+	marker.Size = UDim2.fromScale(6, 1.7)
 	marker.StudsOffset = Vector3.new(0, 4.5, 0)
-	marker.MaxDistance = 140
+	marker.MaxDistance = 70
 	marker.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)

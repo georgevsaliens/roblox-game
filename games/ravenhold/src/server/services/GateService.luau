@@ -230,6 +230,14 @@ function GateService.reset()
 end
 
 -- Between waves the gate warnings can sound again.
+-- Free mending between waves, as a fraction of max health. A broken gate
+-- stays broken: rebuilding it costs gold.
+function GateService.mend(fraction: number)
+	if not GateService.isBroken() then
+		setHealth(health() + maxHealth() * fraction)
+	end
+end
+
 function GateService.newWave()
 	table.clear(warned)
 end

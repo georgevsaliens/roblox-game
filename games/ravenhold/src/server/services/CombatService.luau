@@ -87,9 +87,19 @@ function CombatService.newUnit(fields: UnitFields): Unit
 	}
 end
 
+-- Set below; register needs it for deaths that skip damageEnemy.
+local killEnemy: (unit: Unit, killer: Player?, credit: Player?) -> ()
+
 function CombatService.register(unit: Unit)
 	if unit.team == "enemy" then
 		enemies[unit] = true
+		-- A death that did not come through damageEnemy (a fall, a script)
+		-- still counts, unpaid, so a wave can never wait on a dead invader.
+		unit.humanoid.Died:Once(function()
+			if not unit.dead then
+				killEnemy(unit, nil, nil)
+			end
+		end)
 	else
 		defenders[unit] = true
 	end
@@ -176,7 +186,7 @@ local function layToRest(unit: Unit)
 	end)
 end
 
-local function killEnemy(unit: Unit, killer: Player?, credit: Player?)
+function killEnemy(unit: Unit, killer: Player?, credit: Player?)
 	unit.dead = true
 	CombatService.unregister(unit)
 	local paid = killer or credit
