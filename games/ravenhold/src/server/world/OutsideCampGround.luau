@@ -213,7 +213,8 @@ function CampGround.doorPatch(parent: Instance, cf: CFrame, s: number)
 		parent,
 		"dirt",
 		vary(cc.path, 0.06),
-		at(cf, CampKit.range(-0.2, 0.2), 0, -(8.5 * s / 2 + 1.5)) * CFrame.Angles(0, CampKit.range(-0.15, 0.15), 0),
+		at(cf, CampKit.range(-0.2, 0.2), 0, -(Layout.TENT.length * s / 2 + 1.5))
+			* CFrame.Angles(0, CampKit.range(-0.15, 0.15), 0),
 		3.4 * s,
 		3.2,
 		DOOR_TOP

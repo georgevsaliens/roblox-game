@@ -70,9 +70,9 @@ function Life.campfire(parent: Instance, cf: CFrame, options: FireOptions)
 	Kit.light(embers, 18, 1.6, options.hero == true)
 	if options.column then
 		local smoke = Instance.new("Smoke")
-		smoke.Size = 7
-		smoke.Opacity = 0.1
-		smoke.RiseVelocity = 14
+		smoke.Size = 9
+		smoke.Opacity = 0.13
+		smoke.RiseVelocity = 16
 		smoke.Color = kc.smoke
 		smoke.Parent = embers
 	else
@@ -92,6 +92,24 @@ function Life.campfire(parent: Instance, cf: CFrame, options: FireOptions)
 			"shade",
 			true
 		)
+	end
+	-- Two three-legged stools on the near side.
+	for _, a in { 4 + CampKit.range(-0.15, 0.15), 5.35 + CampKit.range(-0.15, 0.15) } do
+		local stool = at(cf, math.cos(a) * 3.5, 0, math.sin(a) * 3.5) * CFrame.Angles(0, CampKit.range(0, 2), 0)
+		local wood = vary(kc.timber, 0.08)
+		Kit.drum(model, "planks", 0.22, 1.2, at(stool, 0, 1.45, 0), wood, "decor")
+		for k = 0, 2 do
+			local b = k * math.pi * 2 / 3
+			Kit.beam(
+				model,
+				point(stool, math.cos(b) * 0.3, 1.4, math.sin(b) * 0.3),
+				point(stool, math.cos(b) * 0.6, 0, math.sin(b) * 0.6),
+				0.14,
+				"beam",
+				wood,
+				"decor"
+			)
+		end
 	end
 	-- Firewood stacked behind the fire, away from the seats.
 	for _, w in { { -0.31, 0.3 }, { 0.31, 0.3 }, { 0, 0.82 } } do
@@ -237,6 +255,18 @@ local function anvil(parent: Instance, cf: CFrame)
 	Kit.block(parent, "iron", Vector3.new(0.4, 0.4, 0.7), at(cf, 0.3, 3.3, 0.75), kc.iron, "decor")
 end
 
+-- A grindstone turning in a low timber frame, its crank to the right (+X).
+function Life.grindstone(parent: Instance, cf: CFrame)
+	local dark = vary(kc.darkTimber, 0.06)
+	Kit.block(parent, "beam", Vector3.new(2.2, 0.3, 1.2), at(cf, 0, 0.15, 0), dark, "decor")
+	for _, x in { -0.55, 0.55 } do
+		Kit.block(parent, "beam", Vector3.new(0.25, 2, 0.25), at(cf, x, 1.2, 0), dark, "decor")
+	end
+	Kit.piece(parent, "cylinder", M.Sandstone, Vector3.new(0.45, 2, 2), at(cf, 0, 1.6, 0), rgb(148, 140, 126), "decor")
+	Kit.piece(parent, "cylinder", "iron", Vector3.new(1.6, 0.18, 0.18), at(cf, 0, 1.6, 0), kc.iron, "decor")
+	Kit.block(parent, "iron", Vector3.new(0.12, 0.7, 0.12), at(cf, 0.9, 1.35, 0), kc.iron, "decor")
+end
+
 -- A smithy under a lean-to roof open to the front: a stone forge with
 -- glowing coals and a chimney, bellows, an anvil, a quench barrel, a
 -- grindstone, tools hung on the back wall, iron stock and charcoal.
@@ -293,23 +323,7 @@ function Life.smithy(parent: Instance, cf: CFrame)
 
 	anvil(model, at(cf, 1.6, 0, -0.6) * CFrame.Angles(0, 0.3, 0))
 	CampKit.barrel(model, at(cf, 3.5, 0, 1.9), 2.6, true)
-	-- A grindstone in its frame at the front corner.
-	local grind = at(cf, 3.3, 0, -2.6)
-	Kit.block(model, "beam", Vector3.new(2.2, 0.3, 1.2), at(grind, 0, 0.15, 0), dark, "decor")
-	for _, x in { -0.55, 0.55 } do
-		Kit.block(model, "beam", Vector3.new(0.25, 2, 0.25), at(grind, x, 1.2, 0), dark, "decor")
-	end
-	Kit.piece(
-		model,
-		"cylinder",
-		M.Sandstone,
-		Vector3.new(0.45, 2, 2),
-		at(grind, 0, 1.6, 0),
-		rgb(148, 140, 126),
-		"decor"
-	)
-	Kit.piece(model, "cylinder", "iron", Vector3.new(1.6, 0.18, 0.18), at(grind, 0, 1.6, 0), kc.iron, "decor")
-	Kit.block(model, "iron", Vector3.new(0.12, 0.7, 0.12), at(grind, 0.9, 1.35, 0), kc.iron, "decor")
+	Life.grindstone(model, at(cf, 3.3, 0, -2.6))
 	-- Tongs and a hammer hung on the back wall; iron bars and charcoal.
 	for i, x in { 1.6, 2.1 } do
 		Kit.block(
@@ -484,7 +498,7 @@ function Life.laundry(parent: Instance, cf: CFrame)
 		{ x = -2.5, w = 1.3, h = 1.6, color = cc.canvas[1] },
 		{ x = -1, w = 1, h = 1.4, color = rgb(104, 96, 84) },
 		{ x = 0.5, w = 1.2, h = 2, color = cc.black },
-		{ x = 2.3, w = 1.8, h = 1.4, color = cc.canvas[4] },
+		{ x = 2.3, w = 1.8, h = 1.4, color = cc.canvas[6] },
 	}
 	for _, cloth in clothes do
 		Kit.block(
