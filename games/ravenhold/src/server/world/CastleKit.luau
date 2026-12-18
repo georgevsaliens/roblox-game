@@ -39,7 +39,8 @@ Kit.colors = {
 	fireLight = Build.colors.fireLight,
 }
 
--- solid: collides (wall masses). ledge: collides, no touch or raycast.
+-- solid: collides (wall masses). ledge: collides, no Touched (raycasts still
+-- hit it: Roblox ignores CanQuery while CanCollide is on).
 -- trim: no collision, still casts shadow. decor: no collision, no shadow.
 export type Kind = "solid" | "ledge" | "trim" | "decor"
 -- A Surfaces name, or a plain material.

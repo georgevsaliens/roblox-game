@@ -30,11 +30,20 @@ local OAK = Color3.fromRGB(190, 162, 130)
 local CHARRED = Color3.fromRGB(46, 38, 32)
 local IRON = Color3.fromRGB(150, 146, 140)
 local STEEL = Color3.fromRGB(196, 200, 206)
+local RAW_WOOD = Color3.fromRGB(232, 208, 172) -- fresh splinters
+local SPLIT = Color3.fromRGB(26, 20, 16) -- split joints
+local SCAR_SEED = 1215 -- the same scars every time the gate is built
+local LEDGE_YS = { 2.2, 9, 13.8 } -- ledges on the courtyard face
 
 local GateService = {}
 
 local model: Model? = nil
 local planks: { { part: BasePart, color: Color3 } } = {}
+-- Hidden battle damage by stage (see buildDoors), the stage shown now, and
+-- the least damage these doors have had since they were built.
+local scars: { { BasePart } } = { {}, {}, {} }
+local shownStage = 0
+local leastDamage: number? = nil
 local broken = false
 local lastHitEffect = 0
 local warned: { [number]: boolean } = {}
@@ -62,9 +71,9 @@ local function phase(): string
 end
 
 -- A door part with a surface from world/Surfaces. Details (fittings and
--- battle damage) don't block characters, since the door's footprint is its
--- planks, bands and studs, but as Debris they still fall onto the ground
--- with the rest when the gate bursts.
+-- battle damage) go in the Debris group so they don't block characters, since
+-- the door's footprint is its planks, bands and studs; breakGate removes them
+-- rather than flinging a hundred slivers.
 local function makePart(
 	parent: Instance,
 	size: Vector3,
@@ -98,6 +107,11 @@ local function buildDoors()
 		model:Destroy()
 	end
 	table.clear(planks)
+	for _, list in scars do
+		table.clear(list)
+	end
+	shownStage = 0
+	leastDamage = nil
 	local doors = Instance.new("Model")
 	doors.Name = "Gate"
 	local width = MapLayout.GATE_WIDTH
@@ -109,16 +123,16 @@ local function buildDoors()
 	local bands = 3 + tier()
 	local front = DOOR_Z - DOOR_THICKNESS / 2 -- the face the invaders batter
 	local back = DOOR_Z + DOOR_THICKNESS / 2 -- the courtyard face
-	local rng = Random.new(1215) -- the same scars every time the gate is built
-	local raw = Color3.fromRGB(232, 208, 172)
-	local dark = Color3.fromRGB(26, 20, 16)
+	local rng = Random.new(SCAR_SEED)
 
-	-- Battle damage, hidden until refreshLook shows it: stage 1 from a
-	-- quarter lost, stage 2 from half, stage 3 from three quarters.
+	-- Battle damage, hidden until refreshLook shows it: stage 1 once these
+	-- doors have lost a quarter of the gate's health, stage 2 half, stage 3
+	-- three quarters.
 	local function scar(stage: number, size: Vector3, cframe: CFrame, color: Color3, surface: string)
 		local part = makePart(doors, size, cframe, color, surface, true)
 		part.Name = `Battered{stage}`
 		part.Transparency = 1
+		table.insert(scars[stage], part)
 	end
 
 	for _, side in { -1, 1 } do
@@ -217,7 +231,7 @@ local function buildDoors()
 
 		-- The courtyard face: three ledges with braces rising from the hinge
 		-- side, and the heavy iron ring.
-		local ledgeYs = { 2.2, 9, 13.8 }
+		local ledgeYs = LEDGE_YS
 		local ledgeColor = Color3.new(OAK.R * 0.85, OAK.G * 0.85, OAK.B * 0.85)
 		for _, y in ledgeYs do
 			makePart(
@@ -258,7 +272,7 @@ local function buildDoors()
 				Vector3.new(rng:NextNumber(0.4, 0.8), rng:NextNumber(0.8, 1.8), 0.06),
 				CFrame.new(leafCenterX + rng:NextNumber(-3.6, 3.6), rng:NextNumber(1.5, 14), front - 0.02)
 					* CFrame.Angles(0, 0, rng:NextNumber(-0.4, 0.4)),
-				raw,
+				RAW_WOOD,
 				"planks"
 			)
 		end
@@ -270,7 +284,7 @@ local function buildDoors()
 				2,
 				Vector3.new(0.14, length, 0.05),
 				CFrame.new(x, rng:NextNumber(1 + length / 2, height - 1 - length / 2), front - 0.018),
-				dark,
+				SPLIT,
 				"planks"
 			)
 		end
@@ -280,7 +294,7 @@ local function buildDoors()
 				2,
 				Vector3.new(0.14, rng:NextNumber(1.5, 3), 0.05),
 				CFrame.new(x, rng:NextNumber(3, 13), back + 0.018),
-				dark,
+				SPLIT,
 				"planks"
 			)
 		end
@@ -322,7 +336,7 @@ local function buildDoors()
 				3,
 				Vector3.new(rng:NextNumber(0.4, 0.8), rng:NextNumber(0.8, 1.6), 0.06),
 				CFrame.new(leafCenterX + rng:NextNumber(-3.6, 3.6), rng:NextNumber(3, 13), back + 0.02),
-				raw,
+				RAW_WOOD,
 				"planks"
 			)
 		end
@@ -336,14 +350,16 @@ local function refreshLook()
 	for _, plank in planks do
 		plank.part.Color = plank.color:Lerp(CHARRED, damage * 0.75)
 	end
-	-- Battle damage appears in stages (see buildDoors): BatteredN from N
-	-- quarters of the gate's health lost.
-	local doors = model
-	if doors then
-		for _, part in doors:GetChildren() do
-			local stage = tonumber(string.match(part.Name, "^Battered(%d)$"))
-			if stage and part:IsA("BasePart") then
-				part.Transparency = if damage >= stage / 4 then 0 else 1
+	-- Battle damage appears in stages (see buildDoors), counted from the
+	-- doors' best state since they were built, so new or rebuilt doors start
+	-- clean and mended doors lose their scars.
+	leastDamage = math.min(leastDamage or damage, damage)
+	local stage = math.clamp(math.floor((damage - (leastDamage :: number)) * 4 + 1e-6), 0, #scars)
+	if stage ~= shownStage then
+		shownStage = stage
+		for n, list in scars do
+			for _, part in list do
+				part.Transparency = if n <= stage then 0 else 1
 			end
 		end
 	end
@@ -381,7 +397,11 @@ local function breakGate()
 	model = nil
 	if doors then
 		for _, part in doors:GetDescendants() do
-			if part:IsA("BasePart") then
+			if part:IsA("BasePart") and part.CollisionGroup == CollisionGroups.DEBRIS then
+				-- Fittings and scars vanish in the burst, so only the planks,
+				-- bands, studs and rings become loose bodies.
+				part:Destroy()
+			elseif part:IsA("BasePart") then
 				part.Anchored = false
 				part.CollisionGroup = CollisionGroups.DEBRIS
 				local push = Vector3.new((math.random() - 0.5) * 30, 10 + math.random() * 15, 25 + math.random() * 25)
@@ -393,6 +413,9 @@ local function breakGate()
 		end)
 	end
 	table.clear(planks)
+	for _, list in scars do
+		table.clear(list)
+	end
 	local center = MapLayout.GATE_CENTER
 	Remotes.Effect:FireAllClients("gatebreak", Vector3.new(center.x, center.y, center.z))
 	Remotes.Notify:FireAllClients(StateNames.Notify.ALERT, "The gate has fallen! Defend the Princess!")

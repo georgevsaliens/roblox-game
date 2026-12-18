@@ -346,7 +346,8 @@ local function hoarding(model: Model, f: Kit.Face, a0: number, a1: number)
 		Kit.rod(
 			model,
 			"HoardingBrace",
-			Kit.point(f, a, 15, 0.1),
+			-- From the string course up, clear of the SALLY PORT sign below it.
+			Kit.point(f, a, STRING_Y, 0.1),
 			Kit.point(f, a, floor - 0.45, front - 0.5),
 			0.4,
 			"beam",
@@ -771,10 +772,21 @@ local function stairs(model: Model)
 		local railZ = stair.maxZ - 0.3
 		local railLow = v(stair.bottomX, rise + 3, railZ)
 		local railHigh = v(stair.topX, TOP + 3, railZ)
-		Kit.rod(model, "Handrail", railLow, railHigh, 0.35, "beam", K.darkOak)
+		-- The rail and its posts collide, so nobody steps off the stair side.
+		Kit.rod(model, "Handrail", railLow, railHigh, 0.35, "beam", K.darkOak, false, "ledge")
 		for i = 1, count, 3 do
 			local x = stair.bottomX + direction * (i - 0.5) * run
-			Kit.rod(model, "RailPost", v(x, i * rise, railZ), v(x, i * rise + 3, railZ), 0.35, "beam", K.darkOak)
+			Kit.rod(
+				model,
+				"RailPost",
+				v(x, i * rise, railZ),
+				v(x, i * rise + 3, railZ),
+				0.35,
+				"beam",
+				K.darkOak,
+				false,
+				"ledge"
+			)
 		end
 	end
 end

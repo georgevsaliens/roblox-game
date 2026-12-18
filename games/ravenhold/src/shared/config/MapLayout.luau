@@ -32,7 +32,7 @@ MapLayout.COURTYARD = { minX = -64, maxX = 64, minZ = -44, maxZ = 64 } :: Box
 
 -- The main gate: a doorway through the middle of the north wall. GateService
 -- builds and breaks the doors themselves; WorldService leaves the opening empty
--- and builds the gatehouse around it (towers at X = +-15, 12 wide, 30 tall).
+-- and builds the gatehouse around it (towers at X = +-15, 12 wide, about 30 tall).
 MapLayout.GATE_CENTER = p(0, 8, -48) -- centre of the doorway
 MapLayout.GATE_WIDTH = 18
 MapLayout.GATE_HEIGHT = 16

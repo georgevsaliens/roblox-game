@@ -11,7 +11,8 @@
 -- The doorway itself (GATE_WIDTH x GATE_HEIGHT through the wall) stays empty:
 -- GateService builds and breaks the doors. Between the towers nothing comes
 -- below Y = GATE_HEIGHT except flat stains at most 0.05 thick, and the slot
--- between the chamber and the wall (Z = -56..-52) stays open for the oil.
+-- between the chamber and the wall (Z = -56..-53.5) stays open for the oil,
+-- which pours from the outer face of the wall's parapet above it.
 -- Sally port: an invisible "SallyBarrier" fills the doorway (defenders pass,
 -- invaders do not), with the heavy door swung open against the passage side,
 -- a dressed stone surround with a relieving arch, torches, and a "SALLY PORT"
@@ -51,7 +52,7 @@ local STRING_Y = 16.6 -- level with the curtain wall's string course
 local PLINTH_TOP = 5
 
 -- Between the towers: the screen wall with the arch, the portcullis slot,
--- then the chamber over the passage. Z = -56..-52 stays open to the sky.
+-- then the chamber over the passage. Z = -56..-53.5 stays open to the sky.
 local SCREEN_BACK = TOWER_FRONT + 2
 local PORTCULLIS_Z = SCREEN_BACK + 0.4
 local CHAMBER_FRONT = SCREEN_BACK + 0.8
