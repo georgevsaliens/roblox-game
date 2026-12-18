@@ -235,18 +235,10 @@ end
 ---------------------------------------------------------------------------
 -- Parapets, newels and lanterns.
 
--- One course of blocks between z0 and z1 at x0..x1, y0..y1; `offset`
--- shortens the first block so courses break joint.
-local function course(
-	model: Model,
-	x0: number,
-	x1: number,
-	y0: number,
-	y1: number,
-	z0: number,
-	z1: number,
-	offset: number
-)
+-- One course of parapet blocks on `side` between z0 and z1, y0..y1. The inner
+-- face stays exactly on the walking edge; the outer face varies a little.
+-- `offset` is the first block's length, so courses break joint.
+local function course(model: Model, side: number, y0: number, y1: number, z0: number, z1: number, offset: number)
 	local z = z0
 	local first = true
 	while z < z1 - 0.05 do
@@ -256,8 +248,8 @@ local function course(
 		if z1 - z2 < 1.2 then
 			z2 = z1
 		end
-		local jitter = Kit.range(-0.03, 0.03)
-		box(model, "ashlar", v(x0 + jitter, y0, z), v(x1 + jitter, y1, z2), Build.stoneColor())
+		local inner, outer = side * WALK, side * (10 + Kit.range(-0.03, 0.03))
+		box(model, "ashlar", v(math.min(inner, outer), y0, z), v(math.max(inner, outer), y1, z2), Build.stoneColor())
 		z = z2
 	end
 end
@@ -266,9 +258,8 @@ local function parapets(model: Model)
 	local z0, z1 = NEWEL_Z[1][2], NEWEL_Z[2][1]
 	local middle = (BASE + PARAPET_TOP) / 2
 	for _, side in { -1, 1 } do
-		local x0, x1 = side * WALK, side * 10
-		course(model, math.min(x0, x1), math.max(x0, x1), BASE, middle, z0, z1, Kit.range(2.8, 4.4))
-		course(model, math.min(x0, x1), math.max(x0, x1), middle, PARAPET_TOP, z0, z1, Kit.range(1.2, 2))
+		course(model, side, BASE, middle, z0, z1, Kit.range(2.8, 4.4))
+		course(model, side, middle, PARAPET_TOP, z0, z1, Kit.range(1.2, 2))
 		-- Coping: one stone lost, one knocked askew, a few with moss.
 		local count = 16
 		local lost = Kit.random:NextInteger(3, count - 2)
