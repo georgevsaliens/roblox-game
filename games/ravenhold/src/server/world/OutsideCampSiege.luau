@@ -1,10 +1,10 @@
 --!strict
 -- The war camps' martial pieces: a counterweight catapult, the siege yard's
 -- stores (ladders leaning on a trestle, bundled stakes, rope and shields),
--- cut timber, weapon racks, a timber watchtower, black-and-red war banners
--- and the commander's tall banner, the stake palisade and the torch posts at
--- the way in. Each builder takes a ground frame whose front is -Z. Nothing
--- here is solid: invaders walk out of the camps past all of it.
+-- cut timber, weapon racks, a timber watchtower, a carpenters' workshop,
+-- madder war banners and the commander's tall banner, the stockade and the
+-- gateposts at the way in. Each builder takes a ground frame whose front is
+-- -Z. Nothing here is solid: invaders walk out of the camps past all of it.
 
 local Build = require(script.Parent.Build)
 local CampKit = require(script.Parent.OutsideCampKit)
@@ -22,9 +22,10 @@ local at, point, vary = CampKit.at, CampKit.point, CampKit.vary
 ---------------------------------------------------------------------------
 -- Banners.
 
--- A banner on a pole `height` tall: black cloth `width` by `length` with a
--- blood-red border, a swallowtail and a red chevron, hung from a crossbar
--- under a spearhead. Returns the frame at the top of the cloth.
+-- A banner on a pole `height` tall, footed in a ring of stones: madder cloth
+-- `width` by `length` with a dark border, a swallowtail and a dark chevron,
+-- hung from a crossbar under a spearhead. Returns the frame at the top of the
+-- cloth.
 local function banner(
 	parent: Instance,
 	cf: CFrame,
@@ -55,8 +56,8 @@ local function banner(
 		"decor",
 		true
 	)
-	-- The cloth hangs from the bar with a little sway; red backing shows as a
-	-- border round black panels on both faces.
+	-- The cloth hangs from the bar with a little sway; dark backing shows as a
+	-- border round madder panels on both faces.
 	local top = at(cf, 0, barY, -0.4)
 		* CFrame.Angles(CampKit.range(-0.04, 0.04), CampKit.range(-0.08, 0.08), CampKit.range(-0.03, 0.03))
 	Kit.block(
@@ -64,7 +65,7 @@ local function banner(
 		"wool",
 		Vector3.new(width + 0.3, length + 0.2, 0.1),
 		top * CFrame.new(0, -(length + 0.2) / 2, 0),
-		cc.red,
+		cc.black,
 		"decor"
 	)
 	for _, face in { -1, 1 } do
@@ -73,7 +74,7 @@ local function banner(
 			"wool",
 			Vector3.new(width, length, 0.04),
 			top * CFrame.new(0, -length / 2, face * 0.07),
-			cc.black,
+			cc.red,
 			"decor"
 		)
 	end
@@ -84,7 +85,7 @@ local function banner(
 			"wool",
 			Vector3.new(width * 0.42, 1.5 * k, 0.12),
 			top * CFrame.new(side * width * 0.29, -length - 0.7 * k, 0) * CFrame.Angles(0, 0, side * 0.05),
-			cc.black,
+			cc.red,
 			"decor"
 		)
 		Kit.block(
@@ -92,7 +93,20 @@ local function banner(
 			"wool",
 			Vector3.new(0.4 * k, 2.3 * k, 0.04),
 			top * CFrame.new(side * 0.62 * k, -length * 0.48, -0.12) * CFrame.Angles(0, 0, side * 0.62),
-			cc.red,
+			cc.black,
+			"decor"
+		)
+	end
+	for i = 0, 5 do
+		local a = i * math.pi / 3 + CampKit.range(-0.2, 0.2)
+		local reachOut = thick + 0.35
+		Kit.block(
+			parent,
+			"rubble",
+			Vector3.new(CampKit.range(0.6, 0.9), CampKit.range(0.4, 0.6), CampKit.range(0.5, 0.8)),
+			at(cf, math.cos(a) * reachOut, 0.15, math.sin(a) * reachOut)
+				* CFrame.Angles(0, -a, CampKit.range(-0.2, 0.2)),
+			vary(rgb(104, 99, 92), 0.06),
 			"decor"
 		)
 	end
@@ -100,11 +114,11 @@ local function banner(
 end
 
 function Siege.warBanner(parent: Instance, cf: CFrame)
-	banner(Build.model("WarBanner", parent), cf, CampKit.around(15, 0.08), 3.4, 6.2, 0.36)
+	banner(Build.model("WarBanner", parent), cf, CampKit.around(15, 0.08), 3.4, 6.2, 0.45)
 end
 
 -- The commander's banner, twice the height of the others so it marks the
--- camp from the castle walls: a big cloth with a red roundel on both faces,
+-- camp from the castle walls: a big cloth with a dark roundel on both faces,
 -- guy ropes to pegs and stones round its foot.
 function Siege.commanderBanner(parent: Instance, cf: CFrame)
 	local model = Build.model("CommanderBanner", parent)
@@ -117,7 +131,7 @@ function Siege.commanderBanner(parent: Instance, cf: CFrame)
 			"wool",
 			Vector3.new(0.05, 2.4, 2.4),
 			top * CFrame.new(0, -3.4, face * 0.11) * CFrame.Angles(0, math.pi / 2, 0),
-			cc.red,
+			cc.black,
 			"decor"
 		)
 	end
@@ -131,17 +145,6 @@ function Siege.commanderBanner(parent: Instance, cf: CFrame)
 			Vector3.new(0.22, 0.6, 0.22),
 			CFrame.new(peg + Vector3.new(0, 0.15, 0)),
 			kc.timber,
-			"decor"
-		)
-	end
-	for i = 0, 4 do
-		local a = i * math.pi * 2 / 5 + 0.3
-		Kit.block(
-			model,
-			"rubble",
-			Vector3.new(CampKit.range(0.7, 1), CampKit.range(0.45, 0.65), CampKit.range(0.6, 0.9)),
-			at(cf, math.cos(a) * 0.75, 0.2, math.sin(a) * 0.75) * CFrame.Angles(0, -a, CampKit.range(-0.2, 0.2)),
-			vary(rgb(96, 92, 86), 0.1),
 			"decor"
 		)
 	end
@@ -426,7 +429,7 @@ function Siege.watchtower(parent: Instance, cf: CFrame)
 	local dir = (top - foot).Unit
 	local length = (top - foot).Magnitude
 	CampKit.ladder(model, CFrame.lookAt((foot + top) / 2, (foot + top) / 2 + dir, cf.LookVector), length)
-	Kit.block(model, M.Fabric, Vector3.new(1.7, 0.02, 1.4), at(cf, 1.2, FLOOR + 0.36, 0.6), rgb(22, 20, 18), "decor")
+	Kit.block(model, M.Fabric, Vector3.new(1.7, 0.02, 1.4), at(cf, 1.2, FLOOR + 0.36, 0.6), rgb(40, 34, 30), "decor")
 	-- A lantern hung under the roof, a shield on the breastwork, a pennant.
 	Kit.lantern(model, at(cf, -2.3, FLOOR + 4.4, -2.3), 18)
 	local roofUnder = ridgeY - (ridgeY - eaveY) * 2.3 / reach - 0.12
@@ -467,64 +470,193 @@ function Siege.watchtower(parent: Instance, cf: CFrame)
 end
 
 ---------------------------------------------------------------------------
--- The palisade and the way in.
+-- The siege workshop.
 
--- A run of pointed stakes along the frame's X, leaning outward (+Z, away from
--- the camp), lashed to a rail on the inside.
-function Siege.palisade(parent: Instance, cf: CFrame)
-	for i = 0, 6 do
-		local x = -4.8 + i * 1.6 + CampKit.range(-0.15, 0.15)
-		Kit.stake(
-			parent,
-			point(cf, x, -0.6, -0.4),
-			point(cf, x + CampKit.range(-0.2, 0.2), 5 + CampKit.range(-0.5, 0.9), 1.4 + CampKit.range(-0.2, 0.2)),
-			0.6,
-			vary(kc.timber, 0.12),
-			"shade"
-		)
+-- A carpenters' lean-to along the frame's X, open to the front (-Z): four
+-- posts under a plank roof sloping down to the front, a workbench with an
+-- axe and a mallet under it, two sawhorses with a log across them before it,
+-- a half-made ladder on the ground and a spread of pale chips.
+function Siege.workshop(parent: Instance, cf: CFrame)
+	local model = Build.model("Workshop", parent)
+	local wood = vary(kc.timber, 0.06)
+	local back, front, highY, lowY = 2.4, -1.4, 5.6, 4.1
+	for _, x in { -4.4, 4.4 } do
+		Kit.beam(model, point(cf, x, -0.4, back), point(cf, x, highY, back), 0.42, "beam", wood, "shade")
+		Kit.beam(model, point(cf, x, -0.4, front), point(cf, x, lowY, front), 0.42, "beam", wood, "shade")
 	end
-	Kit.beam(parent, point(cf, -5.4, 1.3, -0.05), point(cf, 5.4, 1.3, -0.05), 0.35, "beam", kc.darkTimber, "decor")
-end
-
--- Anti-cavalry stakes along the frame's X: a log with crossed, pointed stakes.
-function Siege.cheval(parent: Instance, cf: CFrame)
-	Kit.beam(parent, point(cf, -4, 1.3, 0), point(cf, 4, 1.3, 0), 0.9, "bark", vary(kc.bark[1], 0.08), "shade", true)
-	for i = 0, 3 do
-		local x = -3 + i * 2
-		local wood = vary(kc.timber, 0.1)
-		Kit.stake(parent, point(cf, x, -0.1, -1.9), point(cf, x + 0.3, 3.1, 1.9), 0.32, wood, "decor")
-		Kit.stake(parent, point(cf, x + 0.3, -0.1, 1.9), point(cf, x, 3.1, -1.9), 0.32, wood, "decor")
-	end
-end
-
--- A gap where the palisade is not finished: its stakes lie ready.
-function Siege.unfinished(parent: Instance, cf: CFrame)
-	for i = 0, 2 do
-		local z = -0.6 + i * 0.75
-		Kit.stake(
-			parent,
-			point(cf, -3, 0.3, z),
-			point(cf, 3 + i * 0.3, 0.3, z + 0.2),
-			0.6,
-			vary(kc.timber, 0.1),
-			"decor"
-		)
-	end
-end
-
--- A tall post with an iron fire basket, at (x, z) in the world.
-function Siege.torchPost(parent: Instance, x: number, z: number)
-	local y = Ground.heightAt(x, z)
-	Kit.beam(parent, Vector3.new(x, y - 0.5, z), Vector3.new(x, y + 6.2, z), 0.4, "beam", kc.darkTimber, "shade", true)
+	local run, rise = back - front + 1, highY - lowY
+	local slope = math.atan2(rise, back - front)
 	Kit.block(
-		parent,
+		model,
+		"planks",
+		Vector3.new(10, 0.22, run / math.cos(slope)),
+		at(cf, 0, (highY + lowY) / 2 + 0.2, (back + front) / 2) * CFrame.Angles(-slope, 0, 0),
+		vary(kc.darkTimber, 0.06),
+		"shade"
+	)
+	-- The workbench under the roof.
+	Kit.block(model, "planks", Vector3.new(6, 0.3, 1.4), at(cf, -0.6, 2.6, 1.2), vary(kc.cutWood, 0.05), "decor")
+	for _, x in { -3.1, 1.9 } do
+		Kit.block(model, "beam", Vector3.new(0.3, 2.45, 1.2), at(cf, x, 1.22, 1.2), kc.darkTimber, "decor")
+	end
+	Kit.block(
+		model,
+		"beam",
+		Vector3.new(0.14, 0.14, 1.6),
+		at(cf, 0.8, 2.82, 1.1) * CFrame.Angles(0, 0.5, 0),
+		kc.darkTimber,
+		"decor"
+	)
+	Kit.block(
+		model,
 		"iron",
-		Vector3.new(0.9, 0.7, 0.9),
-		CFrame.new(x, y + 6.45, z) * CFrame.Angles(0, math.pi / 4, 0),
+		Vector3.new(0.12, 0.5, 0.35),
+		at(cf, 1.3, 2.86, 0.75) * CFrame.Angles(0, 0.5, 0),
 		kc.iron,
 		"decor"
 	)
-	local embers = Kit.block(parent, M.Neon, Vector3.new(0.6, 0.25, 0.6), CFrame.new(x, y + 6.85, z), kc.ember, "decor")
+	Kit.drum(
+		model,
+		"bark",
+		0.9,
+		0.7,
+		at(cf, -2.4, 3.2, 1.3) * CFrame.Angles(0, 0, math.pi / 2),
+		vary(kc.bark[2], 0.06),
+		"decor"
+	)
+	-- Sawhorses with a log across them.
+	for _, x in { -2.6, 2.4 } do
+		for _, side in { -1, 1 } do
+			Kit.beam(
+				model,
+				point(cf, x + side * 0.7, 0, -3.2),
+				point(cf, x - side * 0.15, 2.1, -3.2),
+				0.22,
+				"beam",
+				vary(kc.timber, 0.08),
+				"decor"
+			)
+		end
+	end
+	Kit.beam(
+		model,
+		point(cf, -4.2, 2.3, -3.2),
+		point(cf, 4.4, 2.3, -3.25),
+		0.8,
+		"bark",
+		vary(kc.bark[1], 0.06),
+		"decor",
+		true
+	)
+	-- A ladder still being made, and chips round the sawhorses.
+	CampKit.ladder(model, at(cf, 3.4, 0.17, 0.8) * CFrame.Angles(0, math.pi / 2 - 0.2, 0), 7)
+	for _ = 1, 3 do
+		CampKit.flat(
+			model,
+			"planks",
+			vary(kc.cutWood, 0.08),
+			at(cf, CampKit.range(-3, 3), 0, CampKit.range(-4, -2)) * CFrame.Angles(0, CampKit.range(0, math.pi), 0),
+			CampKit.range(1.2, 2),
+			CampKit.range(0.8, 1.4),
+			0.2
+		)
+	end
+end
+
+---------------------------------------------------------------------------
+-- The stockade and the way in.
+
+-- How long one run of the stockade is: the chord between two of WorldPlan's
+-- stake spots (16 degrees apart on a circle of radius 68), a little over.
+local RUN = 19.1
+local STAKE_PITCH = 1.15
+
+-- A run of the stockade along the frame's X, its outside toward +Z: hewn
+-- stakes driven side by side, leaning outward a little, cut to points at
+-- ragged heights, lashed to two rails on the inside and shored by two
+-- raking props. If `finished` is false, the far half of the run is not yet
+-- raised and its stakes lie on the ground ready.
+function Siege.stockade(parent: Instance, cf: CFrame, finished: boolean)
+	local count = math.floor(RUN / STAKE_PITCH)
+	local standing = if finished then count else math.floor(count * CampKit.range(0.35, 0.6))
+	local start = -RUN / 2 + STAKE_PITCH / 2
+	for i = 0, count - 1 do
+		local x = start + i * STAKE_PITCH
+		local wood = vary(CampKit.pick(kc.bark), 0.08)
+		if i < standing then
+			local lean = CampKit.range(0.25, 0.5)
+			local height = CampKit.around(7, 0.07)
+			Kit.stake(
+				parent,
+				point(cf, x, -0.6, 0),
+				point(cf, x + CampKit.range(-0.08, 0.08), height, lean),
+				1.05,
+				wood,
+				"shade"
+			)
+		elseif i % 2 == 0 then
+			local z = -1.6 - (i - standing) * 0.12
+			Kit.stake(
+				parent,
+				point(cf, x - 3, 0.5, z),
+				point(cf, x + 3.4, 0.5, z + CampKit.range(-0.3, 0.3)),
+				1.05,
+				wood,
+				"decor"
+			)
+		end
+	end
+	local railEnd = start + (standing - 0.5) * STAKE_PITCH
+	for _, y in { 1.6, 4.6 } do
+		Kit.beam(
+			parent,
+			point(cf, -RUN / 2, y, -0.65),
+			point(cf, railEnd, y, -0.65 + y * 0.05),
+			0.35,
+			"beam",
+			vary(kc.darkTimber, 0.06),
+			"decor"
+		)
+	end
+	for _, x in { -RUN / 4, RUN / 4 } do
+		if x < railEnd then
+			Kit.beam(
+				parent,
+				point(cf, x, 0, -3.4),
+				point(cf, x, 4.4, -0.7),
+				0.4,
+				"bark",
+				vary(kc.bark[1], 0.06),
+				"decor",
+				true
+			)
+		end
+	end
+end
+
+-- A gatepost at the way in, at (x, z) in the world: a stout post standing
+-- higher than the stockade, with an iron fire basket on top.
+function Siege.torchPost(parent: Instance, x: number, z: number)
+	local y = Ground.heightAt(x, z)
+	Kit.beam(
+		parent,
+		Vector3.new(x, y - 0.5, z),
+		Vector3.new(x, y + 8.2, z),
+		1.3,
+		"bark",
+		vary(kc.bark[2], 0.05),
+		"shade",
+		true
+	)
+	Kit.block(
+		parent,
+		"iron",
+		Vector3.new(1, 0.7, 1),
+		CFrame.new(x, y + 8.45, z) * CFrame.Angles(0, math.pi / 4, 0),
+		kc.iron,
+		"decor"
+	)
+	local embers = Kit.block(parent, M.Neon, Vector3.new(0.7, 0.25, 0.7), CFrame.new(x, y + 8.85, z), kc.ember, "decor")
 	Kit.fire(embers, 2.5)
 	Kit.light(embers, 16, 1.3)
 end

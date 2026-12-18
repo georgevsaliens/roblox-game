@@ -5,6 +5,10 @@
 -- patches, lanterns, fire, smoke and warm light. Every part made here counts
 -- toward Build.count, saved models included.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
+local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Assets = require(script.Parent.Assets)
 local Build = require(script.Parent.Build)
 local Ground = require(script.Parent.Ground)
@@ -200,6 +204,39 @@ end
 -- The yaw that turns a frame's front (-Z) from (x, z) toward (tx, tz).
 function Kit.faceYaw(x: number, z: number, tx: number, tz: number): number
 	return math.atan2(-(tx - x), -(tz - z))
+end
+
+-- True in the farmland north of the river: the strip of fields between the
+-- river bank and the roads to the camps, outside the camps and the road
+-- corridors. OutsideField lays out its fields here and the forest stays out.
+function Kit.farmland(x: number, z: number): boolean
+	if z > MapLayout.RIVER.minZ - 4 or z < -262 or math.abs(x) < 18 or math.abs(x) > 305 then
+		return false
+	end
+	for _, spawn in { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east } do
+		local dx, dz = x - spawn.x, z - spawn.z
+		if dx * dx + dz * dz < (WorldPlan.CAMP_RADIUS + 2) ^ 2 then
+			return false
+		end
+	end
+	-- South of the road only: the fields lie between the road and the river.
+	local road = WorldPlan.distanceToRoads(x, z)
+	return road > WorldPlan.ROAD_HALF_WIDTH and z > Kit.roadZ(x)
+end
+
+-- The z of the camp road at x, north of the river (the routes from the
+-- fork above the bridge out to the camps).
+function Kit.roadZ(x: number): number
+	local route = if x < 0 then MapLayout.ROUTES.west else MapLayout.ROUTES.east
+	for i = 4, 2, -1 do
+		local a, b = route[i], route[i - 1]
+		local lo, hi = math.min(a.x, b.x), math.max(a.x, b.x)
+		if x >= lo and x <= hi then
+			local t = (x - a.x) / (b.x - a.x)
+			return a.z + (b.z - a.z) * t
+		end
+	end
+	return route[1].z
 end
 
 ---------------------------------------------------------------------------

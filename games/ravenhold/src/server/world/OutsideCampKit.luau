@@ -22,8 +22,10 @@ local random = Random.new(1415)
 CampKit.colors = {
 	-- Weathered canvas: linen, grey-brown, dark, faded red and soot black.
 	canvas = { rgb(158, 148, 128), rgb(126, 116, 98), rgb(96, 88, 76), rgb(112, 66, 52), rgb(78, 72, 66) },
-	black = Build.colors.black,
-	red = Build.colors.bloodRed,
+	-- The Black Banner's colours as dyed cloth fades in the field: a dark
+	-- soot-brown device on madder red (never pure black or blood red).
+	black = rgb(58, 50, 46),
+	red = rgb(120, 40, 34),
 	barrel = { rgb(122, 94, 66), rgb(110, 86, 62), rgb(134, 104, 74) },
 	hoop = rgb(68, 60, 54),
 	lid = rgb(150, 122, 90),

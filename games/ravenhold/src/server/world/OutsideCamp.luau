@@ -1,12 +1,13 @@
 --!strict
 -- The Black Banner's two war camps beyond the river, laid out by
--- OutsideCampLayout. Each has rows of weathered ridge tents along two lanes
--- with the commander's marquee, tall banner and loot at the back; a kitchen
--- with a spit roast, a smithy with a smoking forge, a horse line, carts,
--- a latrine, laundry and hide racks; a siege yard with a catapult aimed at
--- the castle, ladders and stakes under a timber watchtower; trodden paths,
--- mud, ruts and straw; and a stake palisade (on WorldPlan's stake spots)
--- with a torch-lit way in. The pieces are built by OutsideCampTents,
+-- OutsideCampLayout. Each has two companies of ridge tents in rows facing
+-- each other across a curved lane, with a cooking fire and banner each; the
+-- commander's pavilion, tall banner and officers' tents at the back with
+-- the kitchen and smithy either side; a siege workshop yard with a catapult
+-- aimed at the castle, a carpenters' lean-to and a watchtower on one side
+-- of the way in and two horse lines with carts on the other; trodden lanes,
+-- trampled patches, mud, ruts, straw and last tufts of grass; and a closed
+-- stockade (on WorldPlan's stake spots) with fire-lit gateposts. The pieces are built by OutsideCampTents,
 -- OutsideCampLife, OutsideCampSiege and OutsideCampGround.
 --
 -- The muster ground round the spawn point and the road stay clear: every
@@ -29,8 +30,9 @@ local Tents = require(script.Parent.OutsideCampTents)
 
 local OutsideCamp = {}
 
--- Torches either side of the way in: degrees from the road, distance out.
-local TORCH_ANGLE, TORCH_RADIUS = 14, 67
+-- Gateposts either side of the way in: degrees from the road and distance
+-- out, at the ends of the stockade's first runs.
+local TORCH_ANGLE, TORCH_RADIUS = 14, 67.5
 -- How far inside the camp's flat circle pieces keep (clear of the palisade).
 local EDGE_MARGIN = 9
 -- How far every footprint keeps from the spawn circle and the road's edge.
@@ -108,6 +110,8 @@ local function build(parent: Instance, item: Layout.Item, cf: CFrame)
 		Siege.weaponRack(parent, cf)
 	elseif kind == "watchtower" then
 		Siege.watchtower(parent, cf)
+	elseif kind == "workshop" then
+		Siege.workshop(parent, cf)
 	else
 		warn(`OutsideCamp: no builder for "{kind}"`)
 	end
@@ -150,23 +154,18 @@ function OutsideCamp.build(map: Instance, name: "west" | "east")
 	end
 	CampGround.dress(ground, place)
 
-	-- The palisade on WorldPlan's stake spots: mostly stakes, some
-	-- anti-cavalry logs, a few runs not yet raised.
+	-- The stockade, one run centred on each of WorldPlan's stake spots so the
+	-- runs meet in a closed ring, broken only by the way in; a few runs are
+	-- only half raised.
 	local palisade = Build.model("Palisade", model)
 	for _, spot in WorldPlan.campProps(name) do
 		if spot.kind == "stakes" then
 			local cf = CFrame.new(spot.x, Ground.heightAt(spot.x, spot.z), spot.z) * CFrame.Angles(0, spot.yaw, 0)
-			local roll = CampKit.range(0, 1)
-			if roll < 0.1 then
-				Siege.unfinished(palisade, cf)
-			elseif roll < 0.2 then
-				Siege.cheval(palisade, cf)
-			else
-				Siege.palisade(palisade, cf)
-			end
+			Siege.stockade(palisade, cf, not CampKit.chance(0.12))
 		end
 	end
-	-- Torches either side of the way in.
+	-- Gateposts with fire baskets either side of the way in, where the
+	-- stockade ends.
 	for _, side in { -1, 1 } do
 		local a = math.rad(side * TORCH_ANGLE)
 		local p = frame * Vector3.new(math.sin(a) * TORCH_RADIUS, 0, -math.cos(a) * TORCH_RADIUS)

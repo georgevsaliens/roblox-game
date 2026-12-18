@@ -1,11 +1,19 @@
 --!strict
--- The open ground outside the walls that the knights look at in every fight.
--- On the field: anti-cavalry stakes and stones at its edges (WorldPlan's
--- FIELD_PROPS), hay and a broken-down cart in its outer corners, a few rocks
--- on the river bank, and spent arrows stuck in the turf. Beyond the river:
--- split-rail fences along both roads to the camps, a wayside shrine in the
--- fork and a milestone by the bridge. Spots on the field pass
--- WorldPlan.fieldClear; people pass through everything near a road.
+-- The land outside the walls: farmland in a siege. The fighting ground
+-- before the gate stays open and flat. At its edges: anti-cavalry stakes and
+-- stones (WorldPlan's FIELD_PROPS), a dry-stone wall on the west with a
+-- walled corner holding a burnt-out hut and a burnt haystack, a hedge on the
+-- east with a broken wattle fence, hay and a wrecked cart, boulders heaped at
+-- the walls' ends and spent arrows in the turf. Every road has muddy wheel
+-- ruts with puddles and a drainage ditch with its spoil bank beside it.
+-- Beyond the river, between the bank and the roads to the camps
+-- (Kit.farmland), lie fields closed by hedgerows with lone oaks, dry-stone
+-- walls, wattle and five-barred gates: ridge-and-furrow ploughland, corn in
+-- stooks, a farmstead with a longhouse and a barn, a post mill on the hill
+-- to the east, split-rail fences on the fields' side of the roads, a
+-- wayside shrine in the fork and a milestone by the bridge. Everything that
+-- collides keeps off the roads (`free`, and WorldPlan.fieldClear on the
+-- field); ruts, ditches and crops are walked through.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +22,7 @@ local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Build = require(script.Parent.Build)
 local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.OutsideKit)
+local OutsideTrees = require(script.Parent.OutsideTrees)
 
 local OutsideField = {}
 
@@ -25,8 +34,9 @@ local HAY = rgb(196, 166, 98)
 local FLETCH_RAVENHOLD = rgb(214, 206, 190)
 local FLETCH_INVADER = rgb(30, 28, 28)
 
--- Fences stand this far from the road's centre line (the corridor is 12).
-local FENCE_OFFSET = 14.5
+-- Fences stand this far from the road's centre line (the corridor is 12;
+-- the ditch runs between them and the road).
+local FENCE_OFFSET = 17.5
 local FENCE_SECTION = 6.5
 
 local function at(cf: CFrame, x: number, y: number, z: number): CFrame
@@ -88,13 +98,14 @@ end
 -- A loose haystack: a heap of hay with a smaller heap on top.
 local function haystack(parent: Instance, x: number, z: number)
 	local hay = Build.vary(HAY, 0.06)
-	Kit.piece(parent, "ball", "thatch", Vector3.one * 5.4, CFrame.new(x, 0.9, z), hay, "shade")
+	local y = Kit.groundUnder(x, z, 2)
+	Kit.piece(parent, "ball", "thatch", Vector3.one * 5.4, CFrame.new(x, y + 0.9, z), hay, "shade")
 	Kit.piece(
 		parent,
 		"ball",
 		"thatch",
 		Vector3.one * 3.2,
-		CFrame.new(x + 0.3, 3.4, z - 0.2),
+		CFrame.new(x + 0.3, y + 3.4, z - 0.2),
 		Build.vary(hay, 0.05),
 		"shade"
 	)
@@ -188,10 +199,10 @@ local function fieldEdges(parent: Instance)
 			Kit.rock(parent, spot.x, spot.z, Kit.range(2, 2.6), spot.yaw, true)
 		end
 	end
-	-- Hay in the outer corners, a broken cart and some stones on the bank.
+	-- Hay in the east corner, a broken cart and some stones on the bank.
 	local hay = Build.model("Hay", parent)
 	local clear = WorldPlan.fieldClear
-	for i, b in { { -104, -112, 15 }, { -100, -108.5, 100 }, { -107, -108, 80 }, { 105, -95, 30 }, { 104, -99.5, 110 } } do
+	for i, b in { { 105, -95, 30 }, { 104, -99.5, 110 }, { 108.5, -97, 75 } } do
 		if clear(b[1], b[2], 2) then
 			local height = bale(hay, b[1], b[2], b[3], 0)
 			if i == 1 then
@@ -199,22 +210,31 @@ local function fieldEdges(parent: Instance)
 			end
 		end
 	end
-	for _, s in { { -96, -116 }, { 112, -100 } } do
-		if clear(s[1], s[2], 3) then
-			haystack(hay, s[1], s[2])
-		end
+	if clear(112, -100, 3) then
+		haystack(hay, 112, -100)
 	end
 	if clear(100, -114, 5) then
 		wreckedCart(parent, CFrame.new(100, Ground.heightAt(100, -114), -114) * CFrame.Angles(0, math.rad(200), 0))
 	end
 	local stones = Build.model("Stones", parent)
-	local banks = { { -80, -123, 1.8 }, { -52, -124, 1.3 }, { 55, -123.5, 1.6 }, { 84, -122, 2.1 }, { -124, -68, 2 } }
+	local banks = {
+		{ -80, -123, 1.8 },
+		{ -52, -124, 1.3 },
+		{ 55, -123.5, 1.6 },
+		{ 84, -122, 2.1 },
+		{ -124, -68, 2 },
+		-- Boulders cleared off the fields, heaped at the walls' ends.
+		{ -126, -57.5, 2.8 },
+		{ -101, -101.5, 2.2 },
+		{ 126, -57, 2.6 },
+		{ 98.5, -109.5, 2.3 },
+	}
 	for _, s in banks do
 		if clear(s[1], s[2], 2) then
 			Kit.rock(stones, s[1], s[2], s[3], Kit.yaw(), true)
 		end
 	end
-	-- Two small stones where the knights fight: people pass through them.
+	-- Small stones where the knights fight: people pass through them.
 	for _, s in { { 124, -58, 1.8 }, { -44, -84, 0.9 }, { 38, -88, 0.8 } } do
 		if clear(s[1], s[2], 1.5) then
 			Kit.rock(stones, s[1], s[2], s[3], Kit.yaw(), false)
@@ -260,7 +280,7 @@ end
 local function arrows(parent: Instance)
 	local model = Build.model("SpentArrows", parent)
 	local clusters, tries = 0, 0
-	while clusters < 22 and tries < 400 do
+	while clusters < 16 and tries < 400 do
 		tries += 1
 		-- Most fell short of the walls; some flew from them into the field.
 		local nearWall = clusters % 3 == 0
@@ -289,6 +309,10 @@ end
 -- nearer another road than its own, and outside the camps.
 local function roadside(x: number, z: number): boolean
 	if z > MapLayout.BRIDGE.minZ - 6 or WorldPlan.distanceToRoads(x, z) < FENCE_OFFSET - 0.5 then
+		return false
+	end
+	-- Only on the fields' side: the far side of the road is open hillside.
+	if not Kit.farmland(x, z) then
 		return false
 	end
 	for _, spawn in { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east } do
@@ -447,10 +471,799 @@ local function milestone(parent: Instance, x: number, z: number)
 	Kit.block(model, M.LeafyGrass, Vector3.new(1.1, 0.5, 0.05), at(cf, 0.05, 2.2, 0.42), rgb(74, 94, 50), "decor")
 end
 
+---------------------------------------------------------------------------
+-- Farmland: where things may stand, and frames that follow the ground.
+
+local FIELD_STONE = rgb(132, 127, 117)
+local WATTLE = rgb(98, 84, 66)
+local HEDGE = { rgb(66, 78, 46), rgb(72, 82, 50), rgb(78, 86, 54) }
+local DITCH_MUD = rgb(62, 52, 42)
+local WATER = rgb(46, 54, 54)
+local SPOIL = rgb(100, 86, 66)
+local RUT = rgb(60, 50, 40)
+local FURROW, RIDGE = rgb(80, 66, 52), rgb(98, 82, 62)
+local STOOK = rgb(132, 112, 72)
+local CHAR, ASH = rgb(44, 39, 35), rgb(74, 71, 67)
+local SOOTY = rgb(96, 90, 84)
+local PLASTER = rgb(170, 162, 146)
+local THATCH = rgb(112, 98, 68)
+local SAILCLOTH = rgb(170, 160, 140)
+
+-- True if a thing of radius r at (x, z) keeps off the roads, the river and
+-- the bridge, the camps, and (on the field) every pad, doorway and the walls.
+local function free(x: number, z: number, r: number): boolean
+	if WorldPlan.distanceToRoads(x, z) < WorldPlan.ROAD_HALF_WIDTH + r + 0.5 then
+		return false
+	end
+	local river, bridge = MapLayout.RIVER, MapLayout.BRIDGE
+	if z > river.minZ - 3 - r and z < river.maxZ + 1 + r then
+		return false
+	end
+	if math.abs(x) < 18 + r and z > bridge.minZ - 6 - r and z < bridge.maxZ + 6 + r then
+		return false
+	end
+	for _, spawn in { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east } do
+		local dx, dz = x - spawn.x, z - spawn.z
+		if dx * dx + dz * dz < (WorldPlan.CAMP_RADIUS + 3 + r) ^ 2 then
+			return false
+		end
+	end
+	if z > MapLayout.FIELD.minZ - 2 then
+		return WorldPlan.fieldClear(x, z, r)
+	end
+	return true
+end
+
+-- A frame on the ground from (ax, az) to (bx, bz): centred midway, its -Z
+-- toward b and tilted with the slope between the two ends. Also its length.
+local function groundSpan(ax: number, az: number, bx: number, bz: number): (CFrame, number)
+	local a = Vector3.new(ax, Ground.heightAt(ax, az), az)
+	local b = Vector3.new(bx, Ground.heightAt(bx, bz), bz)
+	return CFrame.lookAt((a + b) / 2, b), (b - a).Magnitude
+end
+
+-- How far the ground at the middle of a span lies below the straight line
+-- between its ends (0 if above), so a flat piece can be dropped to meet it.
+local function dip(ax: number, az: number, bx: number, bz: number): number
+	local line = (Ground.heightAt(ax, az) + Ground.heightAt(bx, bz)) / 2
+	return math.min(0, Ground.heightAt((ax + bx) / 2, (az + bz) / 2) - line)
+end
+
+---------------------------------------------------------------------------
+-- Field boundaries: dry-stone walls, hedgerows, wattle hurdles and gates.
+
+export type Boundary = "wall" | "hedge" | "wattle"
+
+local SECTION: { [string]: number } = { wall = 8, hedge = 6.5, wattle = 6 }
+
+-- A dry-stone wall section along cf's Z: a battered body, a narrower upper
+-- course and a coping of rough stones on edge. A tumbled one is a low stump
+-- with its stones fallen into the grass beside it.
+local function wallSection(parent: Instance, cf: CFrame, length: number, tumbled: boolean)
+	local stone = Build.vary(FIELD_STONE, 0.03)
+	if tumbled then
+		Kit.block(parent, "rubble", Vector3.new(2, 1.3, length * 0.9), at(cf, 0, 0.25, 0), stone)
+		for i = 1, 3 do
+			local side = if i % 2 == 0 then 1 else -1
+			Kit.block(
+				parent,
+				"rubble",
+				Vector3.new(Kit.range(0.8, 1.3), Kit.range(0.5, 0.8), Kit.range(0.9, 1.4)),
+				at(cf, side * Kit.range(1.6, 2.8), 0.2, Kit.range(-length / 2, length / 2))
+					* CFrame.Angles(Kit.range(-0.3, 0.3), Kit.yaw(), Kit.range(-0.3, 0.3)),
+				Build.vary(stone, 0.03),
+				"decor"
+			)
+		end
+		return
+	end
+	Kit.block(parent, "rubble", Vector3.new(2, 2.4, length + 0.1), at(cf, 0, 0.8, 0), stone)
+	Kit.block(parent, "rubble", Vector3.new(1.5, 0.8, length + 0.05), at(cf, 0, 2.4, 0), Build.vary(stone, 0.02))
+	Kit.block(
+		parent,
+		"rubble",
+		Vector3.new(1.05, 0.55, length),
+		at(cf, 0, 3.05, 0),
+		Build.vary(Color3.new(stone.R * 0.92, stone.G * 0.92, stone.B * 0.92), 0.02),
+		"decor"
+	)
+end
+
+-- A hedgerow section along cf's Z: the place's Bush models in a close row,
+-- or two rounded masses of leaves. People pass through it.
+local function hedgeSection(parent: Instance, cf: CFrame, length: number)
+	local placed = false
+	local count = math.max(1, math.round(length / 3.4))
+	for i = 0, count - 1 do
+		local z = -length / 2 + (i + 0.5) * length / count
+		local base = at(cf, Kit.range(-0.4, 0.4), -0.4, z) * CFrame.Angles(0, Kit.yaw(), 0)
+		if Kit.asset("Bush", parent, base, Kit.range(3.8, 5)) then
+			placed = true
+		else
+			break
+		end
+	end
+	if placed then
+		return
+	end
+	local green = Kit.pick(HEDGE)
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	local d = Kit.range(3.4, 4)
+	Kit.piece(
+		parent,
+		"cylinder",
+		M.LeafyGrass,
+		Vector3.new(length + 1.4, d, d),
+		at(cf, 0, d / 2 - 0.6, 0) * turn,
+		Build.vary(green, 0.05),
+		"shade"
+	)
+	Kit.piece(
+		parent,
+		"cylinder",
+		M.LeafyGrass,
+		Vector3.new(length * Kit.range(0.5, 0.8), 2.6, 2.6),
+		at(cf, Kit.range(-0.5, 0.5), d - 0.7, Kit.range(-1, 1)) * turn,
+		Build.vary(green, 0.07),
+		"shade"
+	)
+end
+
+-- A wattle hurdle along cf's Z with a stake at its +Z end. A fallen one lies
+-- in the grass, knocked over.
+local function wattleSection(parent: Instance, cf: CFrame, length: number, fallen: boolean)
+	local wood = Build.vary(WATTLE, 0.05)
+	if fallen then
+		Kit.block(
+			parent,
+			"bark",
+			Vector3.new(0.3, 3, length),
+			at(cf, 1.6, 0.17, 0) * CFrame.Angles(0, Kit.range(-0.15, 0.15), math.pi / 2 - 0.06),
+			wood,
+			"decor"
+		)
+		Kit.block(
+			parent,
+			"beam",
+			Vector3.new(0.3, 3.6, 0.3),
+			at(cf, 0.5, 1, length / 2) * CFrame.Angles(0, 0, -0.5),
+			kc.darkTimber,
+			"decor"
+		)
+		return
+	end
+	Kit.block(parent, "bark", Vector3.new(0.3, 3, length), at(cf, 0, 1.2, 0), wood, "shade")
+	Kit.block(parent, "beam", Vector3.new(0.3, 3.8, 0.3), at(cf, 0, 1.5, length / 2), kc.darkTimber, "shade")
+end
+
+-- A five-barred field gate across cf's Z between two posts, standing open
+-- `swing` radians on its hinge post at +Z.
+local function gate(parent: Instance, cf: CFrame, swing: number)
+	local model = Build.model("FieldGate", parent)
+	local wood = Build.vary(kc.timber, 0.05)
+	for _, z in { -2.9, 2.9 } do
+		Kit.block(model, "beam", Vector3.new(0.7, 4.8, 0.7), at(cf, 0, 1.6, z), kc.darkTimber)
+	end
+	local leaf = at(cf, 0, 0, 2.5) * CFrame.Angles(0, swing, 0) * CFrame.new(0, 0, -2.4)
+	for i = 0, 4 do
+		Kit.block(model, "beam", Vector3.new(0.18, 0.3, 4.8), at(leaf, 0, 0.7 + i * 0.62, 0), wood, "decor")
+	end
+	Kit.block(model, "beam", Vector3.new(0.22, 3.1, 0.3), at(leaf, 0, 1.95, -2.25), wood, "decor")
+	Kit.beam(
+		model,
+		leaf:PointToWorldSpace(Vector3.new(0, 0.7, 2.2)),
+		leaf:PointToWorldSpace(Vector3.new(0, 3.2, -2.1)),
+		0.22,
+		"beam",
+		wood,
+		"decor"
+	)
+end
+
+-- A field boundary of one kind along the polyline `points` ({x, z} pairs),
+-- in sections that follow the ground. Sections that would stand on a road,
+-- the river or a camp are left out, so the boundary breaks there. `gates`
+-- lists distances along it where a section is a field gate instead; `ruin`
+-- is the chance that a section is tumbled or knocked flat.
+local function boundary(parent: Instance, kind: Boundary, points: { { number } }, gates: { number }?, ruin: number?)
+	local model =
+		Build.model(if kind == "wall" then "FieldWall" elseif kind == "hedge" then "Hedgerow" else "Wattle", parent)
+	local walked = 0
+	local open = gates or {}
+	for i = 1, #points - 1 do
+		local p, q = points[i], points[i + 1]
+		local dx, dz = q[1] - p[1], q[2] - p[2]
+		local length = math.sqrt(dx * dx + dz * dz)
+		local n = math.max(1, math.ceil(length / SECTION[kind]))
+		for k = 0, n - 1 do
+			local ax, az = p[1] + dx * k / n, p[2] + dz * k / n
+			local bx, bz = p[1] + dx * (k + 1) / n, p[2] + dz * (k + 1) / n
+			local mx, mz = (ax + bx) / 2, (az + bz) / 2
+			local at0 = walked + length * k / n
+			local isGate = false
+			for _, d in open do
+				if d >= at0 and d < at0 + length / n then
+					isGate = true
+				end
+			end
+			if free(ax, az, 1.2) and free(bx, bz, 1.2) and free(mx, mz, 1.2) then
+				local cf, span = groundSpan(ax, az, bx, bz)
+				cf = cf * CFrame.new(0, dip(ax, az, bx, bz), 0)
+				if isGate then
+					gate(model, cf, Kit.range(0.2, 1.3))
+				elseif kind == "wall" then
+					wallSection(model, cf, span, Kit.chance(ruin or 0.14))
+				elseif kind == "hedge" then
+					hedgeSection(model, cf, span)
+				else
+					wattleSection(model, cf, span, Kit.chance(ruin or 0.12))
+				end
+			end
+		end
+		walked += length
+	end
+end
+
+---------------------------------------------------------------------------
+-- The roads: wheel ruts with puddles, and drainage ditches beside them.
+
+-- Calls `each(cf, length)` for pieces of about `step` studs along a road
+-- segment from a to b, offset `offset` to one side (+1 left, -1 right).
+local function along(a: MapLayout.Point, b: MapLayout.Point, offset: number, step: number, each: (CFrame, number) -> ())
+	local dx, dz = b.x - a.x, b.z - a.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	local ux, uz = dx / length, dz / length
+	local nx, nz = -uz, ux
+	local n = math.max(1, math.round(length / step))
+	for k = 0, n - 1 do
+		local t0, t1 = length * k / n, length * (k + 1) / n
+		local ax, az = a.x + ux * t0 + nx * offset, a.z + uz * t0 + nz * offset
+		local bx, bz = a.x + ux * t1 + nx * offset, a.z + uz * t1 + nz * offset
+		local cf, span = groundSpan(ax, az, bx, bz)
+		each(cf, span)
+	end
+end
+
+-- True where the road is plain road: not on the bridge or its ramps, and
+-- not in a camp (the camps lay their own ground).
+local function openRoad(x: number, z: number): boolean
+	local bridge = MapLayout.BRIDGE
+	if math.abs(x) < 12 and z > bridge.minZ - 5 and z < bridge.maxZ + 3 then
+		return false
+	end
+	for _, spawn in { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east } do
+		local dx, dz = x - spawn.x, z - spawn.z
+		if dx * dx + dz * dz < (WorldPlan.CAMP_RADIUS - 4) ^ 2 then
+			return false
+		end
+	end
+	return z < MapLayout.GATE_FRONT.z - 10
+end
+
+-- Two muddy wheel ruts down the middle of every road, with puddles in them.
+local function ruts(parent: Instance)
+	local model = Build.model("Ruts", parent)
+	local done: { [string]: boolean } = {}
+	for _, route in { MapLayout.ROUTES.west, MapLayout.ROUTES.east } do
+		for i = 1, #route - 1 do
+			local a, b = route[i], route[i + 1]
+			local key = `{a.x},{a.z},{b.x},{b.z}`
+			if not done[key] then
+				done[key] = true
+				along(a, b, 0, 12, function(cf: CFrame, length: number)
+					local centre = cf.Position
+					if not openRoad(centre.X, centre.Z) then
+						return
+					end
+					for _, side in { -1, 1 } do
+						Kit.block(
+							model,
+							M.Mud,
+							Vector3.new(Kit.range(0.5, 0.7), 0.2, length + 0.4),
+							at(cf, side * 2.2 + Kit.range(-0.25, 0.25), -0.03, 0)
+								* CFrame.Angles(0, Kit.range(-0.02, 0.02), 0),
+							Build.vary(RUT, 0.05),
+							"decor"
+						)
+					end
+					if Kit.chance(0.25) then
+						local puddle = Kit.block(
+							model,
+							M.Slate,
+							Vector3.new(Kit.range(1.2, 2), 0.2, Kit.range(2, 3.4)),
+							at(cf, Kit.pick({ -2.2, 2.2 }), -0.01, Kit.range(-length / 3, length / 3)),
+							WATER,
+							"decor"
+						)
+						puddle.Reflectance = 0.2
+					end
+				end)
+			end
+		end
+	end
+end
+
+-- A drainage ditch along one side of a road segment: a wet bed with water
+-- down its middle and the spoil thrown up on the field side.
+local function ditch(parent: Instance, a: MapLayout.Point, b: MapLayout.Point, side: number)
+	along(a, b, side * 14.4, 10, function(cf: CFrame, length: number)
+		local centre = cf.Position
+		if not free(centre.X, centre.Z, 0.7) or not openRoad(centre.X, centre.Z) then
+			return
+		end
+		Kit.block(
+			parent,
+			M.Mud,
+			Vector3.new(2.4, 0.2, length + 0.3),
+			at(cf, 0, 0.02, 0),
+			Build.vary(DITCH_MUD, 0.05),
+			"decor"
+		)
+		local water =
+			Kit.block(parent, M.Slate, Vector3.new(0.9, 0.2, length + 0.1), at(cf, 0, 0.04, 0), WATER, "decor")
+		water.Reflectance = 0.25
+		Kit.piece(
+			parent,
+			"cylinder",
+			M.Ground,
+			Vector3.new(length + 0.4, 1.3, 1.3),
+			-- The frame's +X is the right of travel, the opposite of `side`.
+			at(cf, -side * 1.9, -0.25, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			Build.vary(SPOIL, 0.05),
+			"decor"
+		)
+	end)
+end
+
+local function ditches(parent: Instance)
+	local model = Build.model("Ditches", parent)
+	local route = MapLayout.ROUTES.west
+	-- The road from the bridge to the gate, both sides.
+	for i = 6, 7 do
+		ditch(model, route[i], route[i + 1], 1)
+		ditch(model, route[i], route[i + 1], -1)
+	end
+	-- The ladder roads, on their outer side; the camp roads on the fields' side.
+	-- +1 is the left of travel: away from the castle on the west ladder road
+	-- and toward the river on the west camp road; mirrored in the east.
+	for _, side in
+		{
+			{ ladder = MapLayout.LADDER_ROUTES.west, camp = MapLayout.ROUTES.west, outer = 1 },
+			{ ladder = MapLayout.LADDER_ROUTES.east, camp = MapLayout.ROUTES.east, outer = -1 },
+		}
+	do
+		local ladder, camp, outer = side.ladder, side.camp, side.outer
+		for i = 1, 2 do
+			ditch(model, ladder[i], ladder[i + 1], outer)
+		end
+		for i = 1, 3 do
+			ditch(model, camp[i], camp[i + 1], outer)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- What grows in the fields.
+
+-- Ridge and furrow: strips 4 wide running north from the river side (zs)
+-- across x0..x1 until they meet the road, a camp or the hills' edge (zn),
+-- in pieces that follow the ground.
+local function ploughed(parent: Instance, x0: number, x1: number, zs: number, zn: number)
+	local model = Build.model("Ploughland", parent)
+	local strip = 0
+	for x = x0 + 2, x1 - 2, 4 do
+		strip += 1
+		local z = zs
+		while z > zn do
+			local z2 = math.max(z - 12, zn)
+			if not (free(x, z, 2.5) and free(x, z2, 2.5)) then
+				break
+			end
+			local cf, length = groundSpan(x, z, x, z2)
+			Kit.block(
+				model,
+				M.Ground,
+				Vector3.new(3.95, 0.3, length + 0.1),
+				at(cf, 0, dip(x, z, x, z2) - 0.08, 0),
+				Build.vary(if strip % 2 == 0 then FURROW else RIDGE, 0.03),
+				"decor"
+			)
+			z = z2
+		end
+	end
+end
+
+-- Corn stooks in rows across x0..x1 from zs north to zn.
+local function stooks(parent: Instance, x0: number, x1: number, zs: number, zn: number)
+	local model = Build.model("Stooks", parent)
+	for x = x0 + 4, x1 - 4, 7 do
+		for z = zs - 4, zn, -8 do
+			local sx, sz = x + Kit.range(-1, 1), z + Kit.range(-1.5, 1.5)
+			if free(sx, sz, 1) and Kit.chance(0.8) then
+				local y = Kit.groundUnder(sx, sz, 0.8)
+				local color = Build.vary(STOOK, 0.06)
+				local lean = CFrame.Angles(Kit.range(-0.06, 0.06), Kit.yaw(), Kit.range(-0.06, 0.06))
+				Kit.drum(model, "thatch", 2.3, 1.5, CFrame.new(sx, y + 1, sz) * lean, color, "decor")
+				Kit.piece(
+					model,
+					"ball",
+					"thatch",
+					Vector3.one * 1.3,
+					CFrame.new(sx, y + 2.3, sz) * lean,
+					Build.vary(color, 0.04),
+					"decor"
+				)
+			end
+		end
+	end
+end
+
+-- Hedgerow oaks: a lone tree every so often along a hedge.
+local function hedgeTrees(parent: Instance, spots: { { number } })
+	local model = Build.model("HedgerowOaks", parent)
+	for _, s in spots do
+		if free(s[1], s[2], 2) then
+			OutsideTrees.oakAt(model, s[1], s[2], Kit.range(22, 28))
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Ruin and buildings.
+
+-- A haystack burnt down to a charred heap in a ring of ash, a few
+-- unburnt wisps at its edge and a thin smoke still rising.
+local function burntHaystack(parent: Instance, x: number, z: number)
+	local model = Build.model("BurntHaystack", parent)
+	local y = Ground.heightAt(x, z)
+	Kit.drum(model, M.Slate, 0.2, 9, CFrame.new(x, y + 0.02, z), ASH, "decor")
+	local heap = Kit.piece(model, "ball", M.Ground, Vector3.one * 4.6, CFrame.new(x, y - 1, z), CHAR, "decor")
+	Kit.smoke(heap, 3, 0.08)
+	for i = 0, 2 do
+		local a = i * 2.1 + Kit.range(-0.3, 0.3)
+		Kit.block(
+			model,
+			"thatch",
+			Vector3.new(1.6, 0.2, 0.7),
+			CFrame.new(x + math.cos(a) * 3, y + 0.1, z + math.sin(a) * 3) * CFrame.Angles(0, -a, 0),
+			Build.vary(STOOK, 0.06),
+			"decor"
+		)
+	end
+end
+
+-- A peasant's hut burnt out: the stone footing standing, blackened along
+-- its top, two charred corner posts and the stump of a third, the ridge
+-- beam fallen across the floor, the thatch a charred heap, ash and a
+-- door lying in front (-Z).
+local function burntHut(parent: Instance, cf: CFrame)
+	local model = Build.model("BurntHut", parent)
+	local w, d = 8, 6
+	for _, side in { -1, 1 } do
+		Kit.block(model, "rubble", Vector3.new(0.9, 1.2, d), at(cf, side * w / 2, 0.3, 0), SOOTY)
+		Kit.block(model, "rubble", Vector3.new(w, 1.2, 0.9), at(cf, 0, 0.3, side * d / 2), SOOTY)
+	end
+	Kit.block(model, M.Slate, Vector3.new(w - 0.9, 0.2, d - 0.9), at(cf, 0, 0.04, 0), ASH, "decor")
+	for _, post in { { -1, -1, 5.2 }, { 1, 1, 4.4 }, { 1, -1, 1.6 } } do
+		Kit.block(
+			model,
+			"beam",
+			Vector3.new(0.6, post[3], 0.6),
+			at(cf, post[1] * (w / 2 - 0.1), post[3] / 2, post[2] * (d / 2 - 0.1)) * CFrame.Angles(0, 0, post[1] * 0.04),
+			CHAR,
+			"decor"
+		)
+	end
+	Kit.beam(
+		model,
+		cf:PointToWorldSpace(Vector3.new(-3.8, 4.6, -2.9)),
+		cf:PointToWorldSpace(Vector3.new(2.6, 0.3, 1.8)),
+		0.5,
+		"beam",
+		CHAR,
+		"decor"
+	)
+	local heap = Kit.block(
+		model,
+		M.Ground,
+		Vector3.new(5, 0.9, 3.4),
+		at(cf, 0.6, 0.3, 0.4) * CFrame.Angles(0, 0.3, 0.06),
+		rgb(56, 48, 40),
+		"decor"
+	)
+	Kit.smoke(heap, 2, 0.06)
+	Kit.block(
+		model,
+		"planks",
+		Vector3.new(2.6, 0.2, 4.6),
+		at(cf, -1, 0.12, -d / 2 - 2.6) * CFrame.Angles(0, 0.35, 0),
+		rgb(64, 52, 42),
+		"decor"
+	)
+end
+
+-- A thatched roof with its ridge along cf's X at height `top`, `length`
+-- long: two slabs lying on the rafter lines (rising `pitch` per stud from
+-- eaves `half` out), overhanging the eaves by `over`, `thick` thick.
+local function roof(
+	parent: Instance,
+	cf: CFrame,
+	length: number,
+	half: number,
+	top: number,
+	pitch: number,
+	over: number,
+	thick: number
+)
+	local angle = math.atan(pitch)
+	local reach = half + over
+	local slant = reach / math.cos(angle)
+	for _, side in { -1, 1 } do
+		local normal = Vector3.new(0, math.cos(angle), side * math.sin(angle))
+		local mid = Vector3.new(0, top - reach / 2 * pitch, side * reach / 2) + normal * thick / 2
+		Kit.block(
+			parent,
+			"thatch",
+			Vector3.new(length, thick, slant),
+			at(cf, mid.X, mid.Y, mid.Z) * CFrame.Angles(side * angle, 0, 0),
+			Build.vary(THATCH, 0.04)
+		)
+	end
+end
+
+-- A timber-framed longhouse on a stone footing with a steep thatched roof,
+-- its door to the front (-Z), smoke rising through the ridge.
+local function longhouse(parent: Instance, cf: CFrame)
+	local model = Build.model("Longhouse", parent)
+	local w, d, wall, rise = 16, 8, 5, 6
+	Kit.block(model, "rubble", Vector3.new(w + 0.6, 1.4, d + 0.6), at(cf, 0, 0.1, 0), FIELD_STONE)
+	local timber = Build.vary(kc.darkTimber, 0.04)
+	for _, side in { -1, 1 } do
+		Kit.block(model, "plaster", Vector3.new(w, wall, 0.5), at(cf, 0, 0.8 + wall / 2, side * d / 2), PLASTER)
+		Kit.block(model, "plaster", Vector3.new(0.5, wall, d), at(cf, side * w / 2, 0.8 + wall / 2, 0), PLASTER)
+		Build.gable(
+			model,
+			at(cf, side * w / 2, 0.8 + wall, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			d,
+			rise,
+			0.5,
+			PLASTER,
+			M.Plaster
+		)
+		-- The frame: posts, a sill and a wall plate on each long side.
+		for k = 0, 4 do
+			Kit.block(
+				model,
+				"beam",
+				Vector3.new(0.5, wall, 0.2),
+				at(cf, -w / 2 + 0.25 + k * (w - 0.5) / 4, 0.8 + wall / 2, side * (d / 2 + 0.3)),
+				timber,
+				"decor"
+			)
+		end
+		for _, y in { 0.95, 0.8 + wall - 0.15 } do
+			Kit.block(model, "beam", Vector3.new(w, 0.3, 0.22), at(cf, 0, y, side * (d / 2 + 0.32)), timber, "decor")
+		end
+	end
+	roof(model, cf, w + 1.4, d / 2, 0.8 + wall + rise, rise / (d / 2), 1, 0.9)
+	local ridge = Kit.block(
+		model,
+		"thatch",
+		Vector3.new(w + 1.4, 0.8, 1.2),
+		at(cf, 0, 0.8 + wall + rise + 0.1, 0),
+		Build.vary(THATCH, 0.03),
+		"decor"
+	)
+	Kit.smoke(ridge, 2.5, 0.08)
+	Kit.block(
+		model,
+		"planks",
+		Vector3.new(2.4, 3.9, 0.2),
+		at(cf, -3, 0.8 + 1.95, -d / 2 - 0.35),
+		rgb(70, 58, 46),
+		"decor"
+	)
+end
+
+-- A plank barn with a thatched roof and wide doors to the front (-Z).
+local function barn(parent: Instance, cf: CFrame)
+	local model = Build.model("Barn", parent)
+	local w, d, wall, rise = 10, 8, 5.5, 5
+	local boards = Build.vary(kc.timber, 0.04)
+	Kit.block(model, "planks", Vector3.new(w, wall, d), at(cf, 0, wall / 2 - 0.3, 0), boards)
+	for _, side in { -1, 1 } do
+		Build.gable(
+			model,
+			at(cf, side * (w / 2 - 0.25), wall - 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			d,
+			rise,
+			0.5,
+			boards,
+			M.WoodPlanks
+		)
+	end
+	roof(model, cf, w + 1.2, d / 2, wall - 0.3 + rise, rise / (d / 2), 0.9, 0.8)
+	Kit.block(model, "planks", Vector3.new(4.6, 4.4, 0.2), at(cf, 0, 1.9, -d / 2 - 0.1), rgb(70, 58, 46), "decor")
+end
+
+-- A small farmstead: the longhouse and the barn round a yard closed by
+-- wattle on its open sides, with a haystack and a woodpile.
+local function farmstead(parent: Instance, x: number, z: number, yaw: number)
+	local model = Build.model("Farmstead", parent)
+	local frame = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+	local function ground(lx: number, lz: number, r: number): CFrame
+		local p = frame * Vector3.new(lx, 0, lz)
+		return CFrame.new(p.X, Kit.groundUnder(p.X, p.Z, r) - 0.2, p.Z) * CFrame.Angles(0, yaw, 0)
+	end
+	longhouse(model, ground(0, 8, 8))
+	barn(model, ground(-13, -3, 5) * CFrame.Angles(0, -math.pi / 2, 0))
+	local yard: { { number } } = {}
+	for _, p in { { 14, 4 }, { 14, -12 }, { -6, -12 } } do
+		local w = frame * Vector3.new(p[1], 0, p[2])
+		table.insert(yard, { w.X, w.Z })
+	end
+	boundary(model, "wattle", yard)
+	local stack = frame * Vector3.new(7, 0, -6)
+	haystack(model, stack.X, stack.Z)
+	local pile = ground(4, 3, 1)
+	for i = 0, 2 do
+		Kit.piece(
+			model,
+			"cylinder",
+			"bark",
+			Vector3.new(4, 0.9, 0.9),
+			pile * CFrame.new(0, 0.45 + (if i == 2 then 0.8 else 0), -0.5 + (if i == 2 then 0.45 else i * 0.9)),
+			Build.vary(Kit.pick(kc.bark), 0.05),
+			"decor"
+		)
+	end
+end
+
+-- A post mill on its trestle, its sails to the front (-Z): crossed sills on
+-- stone piers, quarter bars up to the main post, the weatherboarded body
+-- with a pitched roof, four lattice sails with their cloths, and the tail
+-- pole and steps down the back.
+local function windmill(parent: Instance, x: number, z: number, yaw: number)
+	local model = Build.model("Windmill", parent)
+	local cf = CFrame.new(x, Kit.groundUnder(x, z, 4), z) * CFrame.Angles(0, yaw, 0)
+	local wood, dark = Build.vary(kc.timber, 0.04), Build.vary(kc.darkTimber, 0.04)
+	for k = 0, 1 do
+		local turn = cf * CFrame.Angles(0, math.pi / 4 + k * math.pi / 2, 0)
+		Kit.block(model, "beam", Vector3.new(0.8, 0.8, 9), at(turn, 0, 0.9, 0), dark)
+		for _, s in { -1, 1 } do
+			Kit.block(model, "rubble", Vector3.new(1.3, 1.2, 1.3), at(turn, 0, 0.1, s * 4), FIELD_STONE)
+			Kit.beam(
+				model,
+				turn:PointToWorldSpace(Vector3.new(0, 1.2, s * 3.8)),
+				turn:PointToWorldSpace(Vector3.new(0, 6.5, s * 0.4)),
+				0.55,
+				"beam",
+				dark
+			)
+		end
+	end
+	Kit.block(model, "beam", Vector3.new(1, 9.5, 1), at(cf, 0, 5.4, 0), dark)
+	local body = at(cf, 0, 14, 0)
+	Kit.block(model, "planks", Vector3.new(6.5, 8, 7), body, wood)
+	Build.gable(model, at(body, 0, 4, -3.5) * CFrame.Angles(0, 0, 0), 6.5, 2.6, 0.4, wood, M.WoodPlanks)
+	Build.gable(model, at(body, 0, 4, 3.5), 6.5, 2.6, 0.4, wood, M.WoodPlanks)
+	local angle = math.atan2(2.6, 3.25)
+	for _, side in { -1, 1 } do
+		Kit.block(
+			model,
+			"planks",
+			Vector3.new(4.6, 0.3, 7.8),
+			at(body, side * 1.7, 5.25, 0) * CFrame.Angles(0, 0, -side * angle),
+			Build.vary(rgb(84, 86, 90), 0.03)
+		)
+	end
+	-- The windshaft and the sails, turned a little off square.
+	local hub = at(body, 0, 2, -4.2) * CFrame.Angles(0, 0, Kit.range(0, math.pi / 2))
+	Kit.piece(
+		model,
+		"cylinder",
+		"beam",
+		Vector3.new(1.6, 1.1, 1.1),
+		hub * CFrame.Angles(0, math.pi / 2, 0),
+		dark,
+		"decor"
+	)
+	for k = 0, 3 do
+		local arm = hub * CFrame.Angles(0, 0, k * math.pi / 2)
+		Kit.block(model, "beam", Vector3.new(0.4, 12, 0.4), at(arm, 0, 6, -0.5), dark, "decor")
+		Kit.block(model, "beam", Vector3.new(2.4, 8, 0.15), at(arm, 1.3, 7.5, -0.5), wood, "decor")
+		Kit.block(
+			model,
+			M.Fabric,
+			Vector3.new(2.2, 7.6, 0.08),
+			at(arm, 1.3, 7.5, -0.62),
+			Build.vary(SAILCLOTH, 0.04),
+			"decor"
+		)
+	end
+	Kit.beam(
+		model,
+		body:PointToWorldSpace(Vector3.new(0, -3.6, 3.5)),
+		cf:PointToWorldSpace(Vector3.new(0, 0.3, 11)),
+		0.5,
+		"beam",
+		dark,
+		"decor"
+	)
+	Kit.beam(
+		model,
+		body:PointToWorldSpace(Vector3.new(0, -4, 3.6)),
+		cf:PointToWorldSpace(Vector3.new(0, 0.2, 8)),
+		1.6,
+		"planks",
+		wood,
+		"decor"
+	)
+end
+
+---------------------------------------------------------------------------
+-- The farmland north of the river and the field's outer edges.
+
+-- Each field's boundaries, crops and buildings. Dividers run north from the
+-- river-side boundary (zs) and stop where they meet the road or a camp.
+local NORTH = -258
+
+local function farmland(parent: Instance)
+	local model = Build.model("Farmland", parent)
+	-- West of the bridge: a hedgerow along the river, then fields divided by
+	-- a wall, a hedge, wattle and a wall.
+	boundary(model, "hedge", { { -24, -176 }, { -300, -176 } }, { 72, 142, 236 })
+	boundary(model, "wall", { { -70, -177 }, { -70, NORTH } }, { 6 })
+	boundary(model, "hedge", { { -135, -177 }, { -136, NORTH } })
+	boundary(model, "wattle", { { -200, -177 }, { -199, NORTH } }, { 10 })
+	boundary(model, "wall", { { -262, -177 }, { -262, NORTH } })
+	ploughed(model, -133, -72, -180, -250)
+	stooks(model, -197, -138, -180, -250)
+	burntHaystack(model, -150, -188)
+	farmstead(model, -230, -205, math.rad(-20))
+	-- East of the bridge: a dry-stone wall along the river with gates, and
+	-- fields divided by a hedge, a wall, a hedge and wattle.
+	boundary(model, "wall", { { 24, -177 }, { 300, -177 } }, { 64, 134, 210 })
+	boundary(model, "hedge", { { 58, -178 }, { 59, NORTH } })
+	boundary(model, "wall", { { 122, -178 }, { 122, NORTH } }, { 8 })
+	boundary(model, "hedge", { { 190, -178 }, { 189, NORTH } })
+	boundary(model, "wattle", { { 248, -178 }, { 248, NORTH } })
+	stooks(model, 61, 119, -181, -250)
+	ploughed(model, 124, 188, -181, -250)
+	windmill(model, 220, -214, Kit.faceYaw(220, -214, 90, -120))
+	hedgeTrees(model, {
+		{ -48, -176 },
+		{ -118, -176 },
+		{ -136, -205 },
+		{ -186, -176 },
+		{ -280, -176 },
+		{ 58, -196 },
+		{ 189, -201 },
+		{ 190, -230 },
+	})
+end
+
+-- The field's outer edges: a dry-stone wall on the west and a hedge on the
+-- east, with a walled corner holding a burnt-out hut and a burnt haystack,
+-- and a broken wattle fence in the east corner by the wrecked cart.
+local function fieldBounds(parent: Instance)
+	local model = Build.model("FieldBounds", parent)
+	boundary(model, "wall", { { -129, -123 }, { -129, -56 } }, { 30 })
+	boundary(model, "wall", { { -129, -104 }, { -100, -104 } }, { 14 })
+	boundary(model, "hedge", { { 129, -123 }, { 129, -56 } })
+	boundary(model, "wattle", { { 128, -107 }, { 103, -107 } }, nil, 0.45)
+	burntHut(model, CFrame.new(-114, Ground.heightAt(-114, -114), -114) * CFrame.Angles(0, math.rad(8), 0))
+	burntHaystack(model, -101, -118)
+end
+
 function OutsideField.build(map: Instance)
 	local model = Build.model("Field", map)
 	fieldEdges(model)
+	fieldBounds(model)
 	arrows(model)
+	ruts(model)
+	ditches(model)
+	farmland(model)
 	fences(model)
 	shrine(model, 0, -207)
 	milestone(model, -15, -176)
