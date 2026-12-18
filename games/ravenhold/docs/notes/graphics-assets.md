@@ -11,6 +11,9 @@ content live only in the saved place, because they are uploaded assets:
   each with three alternates (`RH_AshlarStone1` to `3`, and so on). Tiling is set
   per surface: armour 1.5–3 studs, wood and roofs 6, stone and ground 8–10.
   To swap in an alternate, rename it in the place; code uses only the plain name.
+  Steel is the exception: `steel` in Surfaces uses Roblox's own Metal with no
+  variant, because every generated `RH_Steel` alternate rendered near-black on
+  armour and blades, at any part colour and with or without its metalness map.
 - **Models:** `ServerStorage.RavenholdAssets`, read by `src/server/world/Assets.luau`.
   A Folder holds variants of one model, and `Assets.place` picks one at random.
   Every template's pivot is upright at its bottom centre, and scripts, sounds and
