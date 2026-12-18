@@ -13,10 +13,17 @@
 -- The muster ground (WorldPlan.SPAWN_CLEAR_RADIUS round the spawn point) and
 -- the road corridor stay empty: OutsideCamp checks every piece's footprint
 -- (w by d, centred `ox`, `oz` off its origin in its own frame) against
--- WorldPlan before building it. Tents stand in rows along two side lanes,
--- the commander's marquee at the back with officers' tents and the loot;
--- the kitchen and smithy behind, the siege yard and watchtower by the gate
--- on one side, the horse line, carts and latrine on the other.
+-- WorldPlan before building it.
+--
+-- The camp is laid out in rings round the muster ground. Angles here are
+-- degrees from the road (0, -Z) toward +X. Either side (80 to 150 degrees)
+-- stands a company: an inner row of tents facing out and an outer row facing
+-- in across a curved lane at radius 47, a radial lane through each row, the
+-- company's cooking fire in the inner gap and its banner at the lane's head.
+-- The commander's pavilion, banner and officers' tents fill the back, the
+-- kitchen and the smithy either side of it. By the way in, the siege
+-- workshop yard (catapult, carpenters' lean-to, stores, timber, watchtower)
+-- is on the right and the horse lines with carts on the left.
 
 export type Item = {
 	kind: string,
@@ -55,6 +62,7 @@ local SHAPES: { [string]: { w: number, d: number, ox: number?, oz: number? } } =
 	firewood = { w = 3.8, d = 3.6, oz = -0.6 },
 	warBanner = { w = 4.2, d = 1.4 },
 	commanderBanner = { w = 8, d = 8 },
+	workshop = { w = 10, d = 8.4, oz = -0.6 },
 	watchtower = { w = 8, d = 9.8, oz = 0.9 },
 	catapult = { w = 10.6, d = 15.6, ox = 1.45, oz = 1.15 },
 	siegeStores = { w = 13.6, d = 10.4, ox = 2.4, oz = -1.2 },
@@ -92,119 +100,219 @@ local function tent(x: number, z: number, yaw: number, s: number, extra: { [stri
 	return t
 end
 
-Layout.ITEMS = {
-	-- The right lane: two rows of tents facing each other across it.
-	tent(37, -8.6, 180, 1),
-	tent(47.6, -9, 176, 1.1, { patched = true }),
-	tent(57.4, -8.4, 184, 0.9),
-	tent(37.6, 8.8, 0, 1.05, { sag = true }),
-	tent(48.4, 9.4, 4, 1.2),
-	item("laundry", 58.4, 9, { yaw = 90 }),
-	-- The left lane.
-	tent(-37.4, -8.8, 180, 1.05),
-	tent(-48, -8.6, 184, 0.95, { sag = true }),
-	tent(-58, -8.2, 178, 0.9, { patched = true }),
-	tent(-38, 8.8, 0, 1.1, { patched = true }),
-	tent(-49, 9, -4, 1),
-	item("hideRack", -58.6, 8.6, { yaw = -90 }),
+-- Camp-local (x, z) at `r` studs out, `deg` degrees from the road.
+local function polar(r: number, deg: number): (number, number)
+	local a = math.rad(deg)
+	return r * math.sin(a), -r * math.cos(a)
+end
 
-	-- The back: the commander's marquee facing the muster ground, officers'
-	-- tents either side, the commander's tall banner and the loot.
-	item("marquee", 0, 51, { yaw = 0 }),
-	tent(-14.5, 50.5, 0, 0.95, { canvas = 3 }),
-	tent(14.5, 50.5, 0, 0.95, { canvas = 5 }),
-	item("commanderBanner", 11.5, 37.5, { yaw = 0 }),
-	item("loot", -12.5, 39.5, { yaw = -15 }),
-	item("warBanner", 18.5, 33, { face = "in" }),
-	item("warBanner", -18.5, 33, { face = "in" }),
+local function at(kind: string, r: number, deg: number, extra: { [string]: any }?): Item
+	local x, z = polar(r, deg)
+	return item(kind, x, z, extra)
+end
 
-	-- The kitchen (back right): a spit roast over the main fire, tents
-	-- round it, firewood, barrels and stores.
-	item("campfire", 30, 31, { yaw = 200, cook = "spit", hero = true, column = true }),
-	tent(42.6, 27, 90, 1),
-	tent(27, 45, 0, 1, { patched = true }),
-	tent(40.4, 41.4, 45, 0.95, { sag = true }),
-	item("firewood", 20.4, 27.6, { yaw = 30 }),
-	item("barrels", 34, 19.5, { yaw = 10, count = 4 }),
-	item("crates", 55, 22, { yaw = -70 }),
+local function tentAt(r: number, deg: number, face: string, s: number, extra: { [string]: any }?): Item
+	local x, z = polar(r, deg)
+	local t = tent(x, z, 0, s, extra)
+	t.face = face
+	return t
+end
 
-	-- The smithy (back left), its cauldron fire, a tent and a tarped cart of
-	-- charcoal and iron.
-	item("smithy", -41, 33, { face = "in" }),
-	item("campfire", -25, 28.5, { yaw = 150, cook = "cauldron", column = true }),
-	tent(-25, 45.5, 0, 1.05, { sag = true }),
-	item("barrels", -34, 42.2, { yaw = -20, count = 3 }),
-	item("cart", -53, 24, { yaw = 22, load = "tarp" }),
+-- Radii of the company rows and the lane between them.
+local INNER, LANE, OUTER = 38, 47, 56.5
 
-	-- The horse line, carts by the gate, a fire and the latrine (front left).
-	item("horseLine", -41, -35, { face = "in" }),
-	item("campfire", -28, -26, { yaw = 40, cook = "pot", column = true }),
-	item("latrine", -54, -20, { face = "in" }),
-	item("cart", -22, -49, { yaw = 12, load = "barrels" }),
-	item("barrels", -30, -46.5, { yaw = 20, count = 3 }),
-	item("crates", -40.5, -19.2, { yaw = 15 }),
-	item("weaponRack", -24, -36, { face = "in" }),
+-- One company on side `side` (1 right, -1 left): angles mirror, and each
+-- side has its own tents' sizes, canvas and wear so the two differ.
+local function company(items: { Item }, side: number, cook: string, tents: { { any } })
+	for _, spec in tents do
+		local r = if spec[1] == "inner" then INNER else OUTER
+		local face = if spec[1] == "inner" then "out" else "in"
+		table.insert(items, tentAt(r, side * spec[2], face, spec[3], spec[4]))
+	end
+	table.insert(items, at("campfire", INNER, side * 115, { face = "in", cook = cook, column = side == -1 }))
+	table.insert(items, at("warBanner", LANE, side * 80, { face = "in" }))
+	table.insert(items, at("barrels", LANE + 1, side * 121, { face = "in", count = 3 }))
+end
 
-	-- The siege yard and watchtower (front right), by the way in.
-	item("catapult", 21.5, -47, { face = "gate" }),
-	item("watchtower", 42, -42, { face = "out" }),
-	item("siegeStores", 46, -24, { yaw = 0 }),
-	item("lumber", 31, -25, { yaw = 70 }),
-	item("weaponRack", 24, -33, { face = "in" }),
-	item("barrels", 32.5, -35.5, { yaw = -10, count = 5 }),
+local items: { Item } = {}
 
-	-- War banners either side of the road where it enters.
-	item("warBanner", 16, -36, { yaw = 0 }),
-	item("warBanner", -16, -36, { yaw = 0 }),
-} :: { Item }
+company(items, 1, "cauldron", {
+	{ "inner", 86, 0.85 },
+	{ "inner", 99, 0.9, { patched = true } },
+	{ "inner", 132, 0.9, { sag = true } },
+	{ "outer", 85, 0.95 },
+	{ "outer", 97, 1, { canvas = 2 } },
+	{ "outer", 109, 0.95, { sag = true } },
+	{ "outer", 133, 0.95, { patched = true } },
+	{ "outer", 145, 0.9 },
+})
+company(items, -1, "pot", {
+	{ "inner", 86, 0.85, { patched = true } },
+	{ "inner", 99, 0.9 },
+	{ "inner", 132, 0.9 },
+	{ "outer", 85, 0.9, { sag = true } },
+	{ "outer", 97, 0.95 },
+	{ "outer", 109, 1, { patched = true, canvas = 3 } },
+	{ "outer", 133, 0.9 },
+	{ "outer", 145, 0.95, { sag = true } },
+})
 
--- Trodden footpaths (camp-local polylines) from the muster ground to each
--- cluster and along the lanes.
+for _, extra in
+	{
+		-- The back: the commander's pavilion facing the muster ground, its tall
+		-- banner by the door, officers' tents either side and the loot.
+		item("marquee", 0, 52, { yaw = 0 }),
+		item("commanderBanner", 11, 35.5, { yaw = 0 }),
+		tent(-15, 52.5, 0, 0.95, { canvas = 3 }),
+		tent(15, 52.5, 0, 0.95, { canvas = 5 }),
+		item("loot", -11.5, 36, { yaw = -15 }),
+
+		-- The kitchen (back right): the spit roast over the main fire.
+		at("campfire", 44, 150, { face = "in", cook = "spit", hero = true, column = true }),
+
+		-- The smithy (back left).
+		at("smithy", 44, -150, { face = "in" }),
+
+		-- The siege workshop yard (front right): the catapult aimed at the castle,
+		-- the carpenters' lean-to, stores, cut timber and the watchtower.
+		at("catapult", 44, 38, { face = "gate" }),
+		at("workshop", 55, 66, { face = "in" }),
+		at("siegeStores", 57, 54, { face = "in" }),
+		at("lumber", 38, 63, { face = "in" }),
+		at("watchtower", 59, 24, { face = "out" }),
+		at("weaponRack", 35.5, 74, { face = "in" }),
+
+		-- The horse lines (front left): two rails, carts of hay and barrels.
+		at("horseLine", 46, -39, { face = "in" }),
+		at("horseLine", 46, -65, { face = "in" }),
+		at("cart", 59, -52, { face = "in", load = "tarp" }),
+		at("cart", 58, -27, { face = "in", load = "barrels" }),
+		at("crates", 34.5, -52, { face = "in" }),
+		at("latrine", 61, -76, { face = "in" }),
+
+		-- The laundry and hides in the outer rows' gaps.
+		at("laundry", OUTER, 121, { face = "in" }),
+		at("hideRack", OUTER, -121, { face = "in" }),
+	}
+do
+	table.insert(items, extra)
+end
+
+Layout.ITEMS = items
+
+-- Points every `step` degrees along an arc at radius r from a to b degrees.
+local function arc(r: number, a: number, b: number, step: number): { { number } }
+	local points = {}
+	local n = math.max(1, math.ceil(math.abs(b - a) / step))
+	for i = 0, n do
+		local x, z = polar(r, a + (b - a) * i / n)
+		table.insert(points, { x, z })
+	end
+	return points
+end
+
+local function radial(deg: number, r0: number, r1: number): { { number } }
+	local x0, z0 = polar(r0, deg)
+	local x1, z1 = polar(r1, deg)
+	return { { x0, z0 }, { x1, z1 } }
+end
+
+-- Trodden lanes (camp-local polylines): each company's curved lane and the
+-- radial lanes through its rows, and paths to the pavilion, the kitchen,
+-- the smithy, the yard and the horse lines.
 Layout.PATHS = {
-	{ points = { { 31, 0 }, { 46, 0.5 }, { 62, 0 } }, width = 4.5 },
-	{ points = { { -31, 0 }, { -46, -0.5 }, { -62, 0 } }, width = 4.5 },
-	{ points = { { 0, 31 }, { 0.5, 39 } }, width = 4 },
-	{ points = { { 21, 21 }, { 26, 26 } }, width = 3.5 },
-	{ points = { { -22, 21 }, { -33, 29 } }, width = 3.5 },
-	{ points = { { 24, -19 }, { 38, -26 } }, width = 3.5 },
-	{ points = { { -23, -21 }, { -33, -30 } }, width = 3.5 },
+	{ points = arc(LANE, 78, 150, 8), width = 5 },
+	{ points = arc(LANE, -78, -150, 8), width = 5 },
+	{ points = radial(115, 31, LANE), width = 3.5 },
+	{ points = radial(-115, 31, LANE), width = 3.5 },
+	{ points = radial(121, LANE, 63), width = 3 },
+	{ points = radial(-121, LANE, 63), width = 3 },
+	{ points = { { 0, 31 }, { 0.5, 40 } }, width = 4 },
+	{ points = radial(150, 31, 38), width = 3.5 },
+	{ points = radial(-150, 31, 38), width = 3.5 },
+	{ points = arc(33, 25, 72, 9), width = 4 },
+	{ points = arc(35, -24, -75, 9), width = 4 },
 } :: { Line }
 
--- Wet, churned mud: by the way in, on the muster ground, where the horses
--- stand, by the fires, the quench barrel and the latrine.
-Layout.MUD = {
-	{ x = 0, z = -62, r = 6 },
-	{ x = 1, z = -47, r = 5 },
-	{ x = 6, z = -20, r = 6 },
-	{ x = -9, z = 8, r = 5 },
-	{ x = 13, z = 14, r = 4 },
-	{ x = -36, z = -29, r = 5 },
-	{ x = -43, z = -27, r = 3.5 },
-	{ x = 29, z = 24, r = 3 },
-	{ x = -22, z = 22, r = 3 },
-	{ x = -36, z = 30, r = 2.5 },
-	{ x = -50, z = -17, r = 2.5 },
-} :: { Patch }
+-- Wet, churned mud: by the way in, under the horse lines, by the fires and
+-- the kitchen, the smithy's quench barrel and the latrine.
+local mud: { Patch } = { { x = 0, z = -62, r = 6 }, { x = 1, z = -47, r = 5 }, { x = 6, z = -20, r = 6 } }
+for _, spot in
+	{
+		{ 42, -39, 5 },
+		{ 42, -65, 5 },
+		{ 49, -52, 3.5 },
+		{ 37, 150, 3 },
+		{ 37, -150, 3 },
+		{ 33, 115, 2.5 },
+		{ 33, -115, 2.5 },
+		{ 58, -76, 2.5 },
+		{ 40, 40, 3 },
+	}
+do
+	local x, z = polar(spot[1], spot[2])
+	table.insert(mud, { x = x, z = z, r = spot[3] })
+end
+Layout.MUD = mud
 
 -- Wheel ruts (a pair of tracks 4.4 apart) along the way in and to the carts.
+local rutA = { polar(52, -27) }
+local rutB = { polar(52, -54) }
 Layout.RUTS = {
 	{ points = { { 0, -76 }, { 0, -60 }, { 0.6, -44 }, { 0, -31 } }, width = 4.4 },
-	{ points = { { 0, -63 }, { -8, -58.5 }, { -15, -54 }, { -20.5, -50.5 } }, width = 4.4 },
-	{ points = { { -31, 18 }, { -42, 20 }, { -51, 22.5 } }, width = 4.4 },
+	{ points = { { 0, -63 }, { -8, -58.5 }, { -14, -48 }, { rutA[1], rutA[2] } }, width = 4.4 },
+	{ points = { { -14, -48 }, { -30, -52 }, { rutB[1], rutB[2] } }, width = 4.4 },
 } :: { Line }
 
--- Loose straw scattered round the horse line, the kitchen, the carts, the
--- lanes and the muster ground (count wisps within r).
-Layout.STRAW = {
-	{ x = -38, z = -31, r = 6, count = 14 },
-	{ x = 29, z = 27, r = 5, count = 6 },
-	{ x = -20, z = -45, r = 4, count = 6 },
-	{ x = 0, z = 0, r = 22, count = 10 },
-	{ x = 45, z = 0, r = 9, count = 7 },
-	{ x = -45, z = 0, r = 9, count = 7 },
-	{ x = 36, z = -30, r = 6, count = 5 },
-	{ x = 0, z = 38, r = 4, count = 4 },
-	{ x = -50, z = 22, r = 4, count = 4 },
-} :: { Patch }
+-- Trampled earth, in several tones, over most of the ground the soldiers
+-- use: the muster ground, each company's rows, the back and the yard.
+local trampled: { Patch } = { { x = 0, z = 0, r = 26 }, { x = 0, z = 44, r = 9 } }
+for _, spot in
+	{
+		{ 42, 92, 8 },
+		{ 50, 112, 9 },
+		{ 44, 138, 8 },
+		{ 42, -92, 8 },
+		{ 50, -112, 9 },
+		{ 44, -138, 8 },
+		{ 46, 44, 10 },
+		{ 52, 62, 7 },
+		{ 46, -52, 10 },
+		{ 40, 160, 6 },
+		{ 40, -160, 6 },
+	}
+do
+	local x, z = polar(spot[1], spot[2])
+	table.insert(trampled, { x = x, z = z, r = spot[3] })
+end
+Layout.TRAMPLED = trampled
+
+-- The last tufts of grass, where few feet go: against the stockade and in
+-- the corners behind the rows (count tufts within r).
+local grass: { Patch } = {}
+for deg = 26, 334, 22 do
+	local x, z = polar(63, deg)
+	table.insert(grass, { x = x, z = z, r = 4, count = 5 })
+end
+Layout.GRASS = grass
+
+-- Loose straw round the horse lines, the kitchen, the carts, the lanes and
+-- the muster ground (count wisps within r).
+local straw: { Patch } = { { x = 0, z = 0, r = 22, count = 10 } }
+for _, spot in
+	{
+		{ 44, -39, 6, 12 },
+		{ 44, -65, 6, 12 },
+		{ 56, -52, 4, 6 },
+		{ 44, 150, 5, 6 },
+		{ LANE, 105, 8, 6 },
+		{ LANE, -105, 8, 6 },
+		{ 46, 44, 6, 5 },
+	}
+do
+	local x, z = polar(spot[1], spot[2])
+	table.insert(straw, { x = x, z = z, r = spot[3], count = spot[4] })
+end
+Layout.STRAW = straw
 
 return Layout

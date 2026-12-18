@@ -3,8 +3,8 @@
 -- along their foot, a closed back, one front flap thrown back on a dark
 -- doorway with a bedroll inside, poles and pegged guy ropes; some are
 -- patched with odd canvas, some sag along the ridge. The commander's marquee
--- has canvas walls, a black ridge roof, a red valance, a lantern by the door
--- and a trestle table with a map before it. Only the canvas is solid; poles,
+-- has canvas walls, a madder ridge roof, a dark valance, a lantern by the
+-- door and an awning over a trestle table with a map. Only the canvas is solid; poles,
 -- ropes and the rest are walked through.
 
 local Build = require(script.Parent.Build)
@@ -170,7 +170,7 @@ function Tents.ridgeTent(parent: Instance, cf: CFrame, s: number, options: TentO
 		end
 	end
 	if CampKit.chance(0.5) then
-		-- A small red pennant on the front pole.
+		-- A small madder pennant on the front pole.
 		Kit.block(
 			model,
 			"wool",
@@ -187,7 +187,7 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 	local model = Build.model("Marquee", parent)
 	local width, length, wall, rise = 9, 12, 4, 3.5
 	local linen = vary(cc.canvas[1], 0.04)
-	local roof = rgb(46, 42, 42)
+	local roof = rgb(110, 42, 36)
 	Kit.block(model, "wool", Vector3.new(width, wall, length), at(cf, 0, wall / 2, 0), linen)
 	-- The roof runs from the ridge down through the top of each wall and
 	-- overhangs it by 0.6, so its gables are exactly the walls' width.
@@ -207,14 +207,14 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 		gableHalf(model, at(cf, 0, wall, z), -1, width, rise, roof)
 		gableHalf(model, at(cf, 0, wall, z), 1, width, rise, roof)
 	end
-	-- The red valance round the top of the walls, and grime along their foot.
+	-- The dark valance round the top of the walls, and grime along their foot.
 	for _, side in { -1, 1 } do
 		Kit.block(
 			model,
 			"wool",
 			Vector3.new(0.12, 0.7, length),
 			at(cf, side * (width / 2 + 0.06), wall - 0.35, 0),
-			cc.red,
+			cc.black,
 			"decor"
 		)
 		Kit.block(
@@ -222,7 +222,7 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 			"wool",
 			Vector3.new(width, 0.7, 0.12),
 			at(cf, 0, wall - 0.35, side * (length / 2 + 0.06)),
-			cc.red,
+			cc.black,
 			"decor"
 		)
 		Kit.block(
@@ -235,7 +235,7 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 		)
 	end
 	-- The doorway and a flap tied back beside it.
-	Kit.block(model, M.Fabric, Vector3.new(2.4, 3.2, 0.1), at(cf, 0, 1.6, -length / 2 - 0.05), rgb(26, 22, 20), "decor")
+	Kit.block(model, M.Fabric, Vector3.new(2.4, 3.2, 0.1), at(cf, 0, 1.6, -length / 2 - 0.05), rgb(40, 34, 30), "decor")
 	Kit.block(
 		model,
 		"wool",
@@ -258,7 +258,7 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 		"decor",
 		true
 	)
-	-- A pennant pole above the front gable, flying a long red streamer.
+	-- A pennant pole above the front gable, flying a long madder streamer.
 	local poleTop = wall + rise + 4
 	Kit.beam(
 		model,
@@ -290,6 +290,40 @@ function Tents.marquee(parent: Instance, cf: CFrame)
 				"decor"
 			)
 		end
+	end
+	-- An awning over the door on two poles, sloping down to the front, with
+	-- a guy rope from each pole.
+	local awningDepth, awningLow = 4.4, 3.1
+	local slope = math.atan2(wall - awningLow, awningDepth)
+	Kit.block(
+		model,
+		"wool",
+		Vector3.new(6, 0.14, awningDepth / math.cos(slope) + 0.3),
+		at(cf, 0, (wall + awningLow) / 2 - 0.05, -length / 2 - awningDepth / 2) * CFrame.Angles(-slope, 0, 0),
+		vary(roof, 0.04),
+		"shade"
+	)
+	for _, ax in { -2.9, 2.9 } do
+		local foot = point(cf, ax, 0, -length / 2 - awningDepth)
+		Kit.beam(
+			model,
+			foot - Vector3.new(0, 0.3, 0),
+			foot + Vector3.new(0, awningLow + 0.2, 0),
+			0.18,
+			"beam",
+			pole,
+			"decor",
+			true
+		)
+		Kit.beam(
+			model,
+			foot + Vector3.new(0, awningLow, 0),
+			point(cf, ax * 1.3, 0, -length / 2 - awningDepth - 1.8),
+			0.06,
+			M.Fabric,
+			kc.rope,
+			"decor"
+		)
 	end
 	-- A trestle table with a map and two stools before the door.
 	local desk = at(cf, 0, 0, -length / 2 - 3.6)

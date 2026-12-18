@@ -3,9 +3,10 @@
 -- saved models (or part-built ones when a model is missing), an undergrowth
 -- of bushes, ferns, fallen logs and stumps that is richest at the forest
 -- edge the knights look at, and mossy rocks. Tree and rock spots come from
--- WorldPlan, so none stands on a road, the field or a camp; undergrowth keeps
--- off the open ground too, and people pass through it (trunks and rocks
--- collide).
+-- WorldPlan, so none stands on a road, the field or a camp; none stands in
+-- the farmland between the river and the roads either (Kit.farmland), where
+-- OutsideField puts single oaks in the hedgerows. Undergrowth keeps off the
+-- open ground too, and people pass through it (trunks and rocks collide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -163,6 +164,17 @@ local function tree(parent: Instance, spot: WorldPlan.Spot)
 	end
 end
 
+-- A lone oak `h` tall standing at (x, z): a hedgerow tree.
+function OutsideTrees.oakAt(parent: Instance, x: number, z: number, h: number)
+	tree(parent, {
+		kind = "oak",
+		x = x,
+		z = z,
+		yaw = Kit.yaw(),
+		size = 0.75 + (h - OAK_HEIGHT[1]) / (OAK_HEIGHT[2] - OAK_HEIGHT[1]) * 0.65,
+	})
+end
+
 ---------------------------------------------------------------------------
 -- Undergrowth.
 
@@ -298,11 +310,16 @@ function OutsideTrees.build(map: Instance)
 	local forest = Build.model("Forest", map)
 	local floor = Build.model("Undergrowth", map)
 	for _, spot in WorldPlan.treeSpots() do
-		tree(forest, spot)
-		undergrowth(floor, spot)
+		if not Kit.farmland(spot.x, spot.z) then
+			tree(forest, spot)
+			undergrowth(floor, spot)
+		end
 	end
 	local rocks = Build.model("Rocks", map)
 	for _, spot in WorldPlan.rockSpots() do
+		if Kit.farmland(spot.x, spot.z) then
+			continue
+		end
 		local size = spot.size * 1.6
 		Kit.rock(rocks, spot.x, spot.z, size, spot.yaw, true)
 		-- A smaller stone beside some of them.

@@ -1,14 +1,16 @@
 --!strict
 -- The war camps' trodden ground, laid as thin pieces on the terrain:
--- footpaths between the tents, churned mud with a puddle or two, wheel ruts
--- along the way in, loose straw and a worn patch at each tent door. All of it
+-- trampled earth in several tones, lanes between the tents, churned mud
+-- with a puddle or two, wheel ruts along the way in, loose straw, the last
+-- tufts of grass by the stockade and a worn patch at each tent door. All of it
 -- is walked through and casts no shadow. Each kind of piece keeps to its own
--- band of heights (door patches lowest, then paths, mud, ruts and straw on
+-- band of heights (trampled earth lowest, then door patches, paths, mud, ruts and straw on
 -- top), and pieces of one kind that may overlap step through several tops,
 -- so no two overlapping tops are level and none flickers.
 
 local Build = require(script.Parent.Build)
 local CampKit = require(script.Parent.OutsideCampKit)
+local Kit = require(script.Parent.OutsideKit)
 local Layout = require(script.Parent.OutsideCampLayout)
 
 local CampGround = {}
@@ -26,6 +28,10 @@ local PATH_TOPS = { 0.05, 0.06, 0.07, 0.08, 0.09 }
 local MUD_TOPS = { 0.1, 0.115, 0.13 }
 local RUT_TOPS = { 0.14, 0.15 }
 local DOOR_TOP = 0.045
+local TRAMPLED_TOPS = { 0.015, 0.025, 0.035 }
+-- Trampled earth: lighter dust, darker damp, the usual path colour.
+local TRAMPLED_COLORS = { rgb(104, 90, 70), rgb(80, 68, 54), rgb(92, 78, 60) }
+local GRASS_COLOR = rgb(96, 104, 64)
 local RUT_COLOR = rgb(50, 41, 33)
 
 local counters: { [string]: number } = {}
@@ -150,8 +156,50 @@ local function straw(parent: Instance, place: Place)
 	end
 end
 
--- Lays the camp's paths, mud, ruts and straw.
+-- Each patch is two or three overlapping, turned slabs of earth in
+-- different tones, so the camp's floor reads as worn, not as one disc.
+local function trampled(parent: Instance, place: Place)
+	for _, patch in Layout.TRAMPLED do
+		local centre = CFrame.new(place(patch.x, patch.z))
+		for i = 1, if patch.r >= 10 then 3 else 2 do
+			local a = CampKit.range(0, 2 * math.pi)
+			local off = if i == 1 then 0 else patch.r * 0.4
+			CampKit.flat(
+				parent,
+				"dirt",
+				vary(TRAMPLED_COLORS[(i - 1) % #TRAMPLED_COLORS + 1], 0.05),
+				at(centre, math.cos(a) * off, 0, math.sin(a) * off) * CFrame.Angles(0, CampKit.range(0, math.pi), 0),
+				2 * patch.r * CampKit.range(0.7, 0.95),
+				2 * patch.r * CampKit.range(0.5, 0.75),
+				nextTop("trampled", TRAMPLED_TOPS)
+			)
+		end
+	end
+end
+
+local function grass(parent: Instance, place: Place)
+	for _, patch in Layout.GRASS do
+		for _ = 1, patch.count or 4 do
+			local a = CampKit.range(0, 2 * math.pi)
+			local d = patch.r * math.sqrt(CampKit.range(0, 1))
+			local spot = place(patch.x + math.cos(a) * d, patch.z + math.sin(a) * d)
+			local size = CampKit.range(0.9, 1.8)
+			Kit.block(
+				parent,
+				M.LeafyGrass,
+				Vector3.new(size, CampKit.range(0.25, 0.45), size * CampKit.range(0.6, 0.9)),
+				CFrame.new(spot) * CFrame.Angles(0, CampKit.range(0, math.pi), 0),
+				vary(GRASS_COLOR, 0.08),
+				"decor"
+			)
+		end
+	end
+end
+
+-- Lays the camp's trampled earth, lanes, mud, ruts, straw and grass.
 function CampGround.dress(parent: Instance, place: Place)
+	trampled(parent, place)
+	grass(parent, place)
 	footpaths(parent, place)
 	mud(parent, place)
 	ruts(parent, place)
