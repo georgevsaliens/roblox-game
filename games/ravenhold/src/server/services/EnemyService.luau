@@ -7,14 +7,17 @@
 -- gate it batters the doors; once they break it goes through the courtyard
 -- for the princess. Ladder squads take a road around a corner tower, climb a
 -- ladder they raise against a side wall, drop into the courtyard and go for
--- the princess. Rams only ever go for the gate.
+-- the princess. Rams only ever go for the gate. Archers stop to shoot only
+-- at a defender they have a clear shot at, and their arrows can miss.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
+local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Enemies = require(ReplicatedStorage.Shared.config.Enemies)
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -29,6 +32,9 @@ local State = require(script.Parent.Parent.State)
 
 local TICK = 0.1
 local ARROW_SPEED = 110 -- studs per second
+local BOW_HEIGHT = 1.5 -- arrows leave this far above the root
+local SCAN_INTERVAL = 0.5 -- an archer with no clear shot looks for another this often
+local MISS_OVERSHOOT = 6 -- a missed arrow flies this far past its mark looking for ground
 local MELEE_WINDUP = 0.25 -- seconds from swing to hit
 local LEASH = 1.8 -- drop a target this many times the aggro range away
 local WAYPOINT_RADIUS = 4
@@ -52,6 +58,7 @@ type Invader = {
 	mode: Mode,
 	target: CombatService.Unit?,
 	nextAttack: number,
+	nextScan: number, -- archers: when to look again for a target in sight
 	spread: Vector3,
 	progressAt: number,
 	progressPos: Vector3,
@@ -144,6 +151,31 @@ local function canTarget(invader: Invader, target: CombatService.Unit): boolean
 	return sameSide or (GateService.isBroken() and not onWall(to))
 end
 
+-- Raycasts as CombatService.clearShot does: only solid world parts (and the
+-- terrain) stop an arrow, never a fighter or pass-through scenery.
+local shotParams = RaycastParams.new()
+shotParams.CollisionGroup = CollisionGroups.DEBRIS
+shotParams.RespectCanCollide = true
+
+type Candidate = { unit: CombatService.Unit, distance: number }
+
+-- Where a missed arrow strikes: aimed at the ground a few studs beside and
+-- past the target's feet, it stops at the first wall or ground on the way.
+local function missPoint(from: Vector3, target: CombatService.Unit): Vector3
+	local root = target.root
+	local torso = root.Position
+	local ox, oz = Aim.missOffset(torso.X - from.X, torso.Z - from.Z, math.random(), math.random(), math.random())
+	local feet = torso.Y - target.humanoid.HipHeight - root.Size.Y / 2
+	local mark = Vector3.new(torso.X + ox, feet, torso.Z + oz)
+	local offset = mark - from
+	local length = offset.Magnitude
+	if length < 1 then
+		return mark
+	end
+	local hit = workspace:Raycast(from, offset * ((length + MISS_OVERSHOOT) / length), shotParams)
+	return if hit then hit.Position else mark
+end
+
 local function attackDefender(invader: Invader, target: CombatService.Unit)
 	local def = invader.def
 	invader.nextAttack = os.clock() + def.cooldown * (0.85 + math.random() * 0.3)
@@ -151,13 +183,19 @@ local function attackDefender(invader: Invader, target: CombatService.Unit)
 	Npc.swing(invader.npc)
 	local damage = if target.player then def.damage * knightDamage else def.damage
 	if def.ranged then
-		local from = invader.unit.root.Position + Vector3.new(0, 1.5, 0)
-		local to = target.root.Position + Vector3.new(0, 0.5, 0)
-		local duration = (to - from).Magnitude / ARROW_SPEED
-		Remotes.Projectile:FireAllClients("arrow", from, to, duration)
-		task.delay(duration, function()
-			CombatService.damageDefender(target, damage)
-		end)
+		local from = invader.unit.root.Position + Vector3.new(0, BOW_HEIGHT, 0)
+		local torso = target.root.Position
+		local chance = Combat.hitChance(Balance.ENEMY_ARCHER_ACCURACY, flatDistance(from, torso), def.reach)
+		if math.random() < chance then
+			local duration = (torso - from).Magnitude / ARROW_SPEED
+			Remotes.Projectile:FireAllClients("arrow", from, torso, duration)
+			task.delay(duration, function()
+				CombatService.damageDefender(target, damage)
+			end)
+		else
+			local to = missPoint(from, target)
+			Remotes.Projectile:FireAllClients("arrow", from, to, (to - from).Magnitude / ARROW_SPEED)
+		end
 	else
 		task.delay(MELEE_WINDUP, function()
 			if CombatService.alive(invader.unit) and CombatService.alive(target) then
@@ -335,6 +373,7 @@ local function spawnInvader(entry: Waves.Spawn, healthMultiplier: number)
 		mode = if entry.route == "ladder" then "ladder" else "march",
 		target = nil,
 		nextAttack = 0,
+		nextScan = 0,
 		spread = Vector3.new((math.random() - 0.5) * 16, 0, (math.random() - 0.5) * 6),
 		progressAt = os.clock(),
 		progressPos = position,
@@ -418,6 +457,47 @@ local function advance(invader: Invader, position: Vector3)
 	end
 end
 
+-- An archer's target: a defender within its reach that it has a clear shot
+-- at from bow height. It keeps its target while it can still hit it;
+-- otherwise it takes the nearest it can see, looking at most every
+-- SCAN_INTERVAL. With none, it walks on, so it never stands behind a wall.
+local function archerTarget(invader: Invader, position: Vector3, now: number): CombatService.Unit?
+	local reach = invader.def.reach
+	local from = position + Vector3.new(0, BOW_HEIGHT, 0)
+	local function inReach(unit: CombatService.Unit): boolean
+		return flatDistance(position, unit.root.Position) - unit.radius <= reach
+	end
+	local current = invader.target
+	if
+		current
+		and CombatService.alive(current)
+		and inReach(current)
+		and canTarget(invader, current)
+		and CombatService.clearShot(from, current.root.Position)
+	then
+		return current
+	end
+	if now < invader.nextScan then
+		return nil
+	end
+	invader.nextScan = now + SCAN_INTERVAL
+	local candidates: { Candidate } = {}
+	for unit in CombatService.defenders() do
+		if unit ~= current and CombatService.alive(unit) and inReach(unit) and canTarget(invader, unit) then
+			table.insert(candidates, { unit = unit, distance = flatDistance(position, unit.root.Position) })
+		end
+	end
+	table.sort(candidates, function(a: Candidate, b: Candidate)
+		return a.distance < b.distance
+	end)
+	for _, candidate in candidates do
+		if CombatService.clearShot(from, candidate.unit.root.Position) then
+			return candidate.unit
+		end
+	end
+	return nil
+end
+
 local function think(invader: Invader, now: number)
 	local unit = invader.unit
 	local def = invader.def
@@ -442,15 +522,20 @@ local function think(invader: Invader, now: number)
 	unit.humanoid.WalkSpeed = speed
 
 	-- Keep, drop or pick a target.
-	local senses = if def.ranged then def.reach else Balance.AGGRO_RANGE
 	local target = invader.target
-	if target then
+	if def.ranged then
+		target = archerTarget(invader, position, now)
+	elseif target then
 		local distance = flatDistance(position, target.root.Position)
-		if not CombatService.alive(target) or distance > senses * LEASH or not canTarget(invader, target) then
+		if
+			not CombatService.alive(target)
+			or distance > Balance.AGGRO_RANGE * LEASH
+			or not canTarget(invader, target)
+		then
 			target = nil
 		end
 	end
-	if not target and not def.gateOnly then
+	if not target and not def.gateOnly and not def.ranged then
 		local princess = PrincessService.unit()
 		if
 			(invader.mode == "breach" or invader.mode == "inside")
@@ -460,7 +545,7 @@ local function think(invader: Invader, now: number)
 		then
 			target = princess
 		else
-			target = CombatService.nearest(CombatService.defenders(), position, senses, function(candidate)
+			target = CombatService.nearest(CombatService.defenders(), position, Balance.AGGRO_RANGE, function(candidate)
 				return canTarget(invader, candidate)
 			end)
 		end

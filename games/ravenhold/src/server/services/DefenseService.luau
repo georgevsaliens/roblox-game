@@ -5,13 +5,18 @@
 -- PadKind, Built (defence id or "") and Level. Walking up to an empty pad
 -- shows one prompt per defence it can hold (E, and F for a second choice);
 -- on a built pad the prompt upgrades it. The knight who builds a defence is
--- paid for its kills. Ballistas shoot the nearest invader,
--- boiling oil scalds everyone at the gate, caltrops hurt and slow.
+-- paid for its kills. Ballistas shoot the nearest invader they have a clear
+-- shot at (and can miss), boiling oil scalds everyone at the gate, caltrops
+-- hurt and slow.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Aim = require(ReplicatedStorage.Shared.logic.Aim)
+local Balance = require(ReplicatedStorage.Shared.config.Balance)
+local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
+local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Defenses = require(ReplicatedStorage.Shared.config.Defenses)
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -26,6 +31,8 @@ local TICK = 0.1
 local CALTROP_TICK = 0.5
 local BALLISTA_SPEED = 170
 local BALLISTA_SPLASH = 6 -- a bolt also hits invaders this close to where it lands
+local BALLISTA_RETRY = 0.5 -- a ballista with nothing in sight looks again this often
+local MISS_OVERSHOOT = 6 -- a missed bolt flies this far past its mark looking for ground
 local PAD_SIZE = 6
 local KEYS = {
 	{ keyboard = Enum.KeyCode.E, gamepad = Enum.KeyCode.ButtonX },
@@ -47,7 +54,7 @@ type PadState = {
 	level: number,
 	owner: Player?,
 	model: Model?,
-	shooter: BasePart?, -- where shots leave from
+	shooter: BasePart?, -- the loaded bolt's iron head: shots leave from its tip
 	turret: Model?, -- the part of the model that turns to aim
 	nextShot: number,
 	prompts: { ProximityPrompt },
@@ -266,7 +273,7 @@ local function buildBallista(pad: PadState, model: Model, frame: CFrame)
 		"beam",
 		Enum.PartType.Cylinder
 	)
-	part(
+	local boltHead = part(
 		turret,
 		Vector3.new(0.24, 0.24, 0.5),
 		head * CFrame.new(0, 0.4, -3.55) * CFrame.Angles(0, 0, math.rad(45)),
@@ -289,7 +296,7 @@ local function buildBallista(pad: PadState, model: Model, frame: CFrame)
 	turret.PrimaryPart = stock
 	turret.Parent = model
 	pad.turret = turret
-	pad.shooter = stock
+	pad.shooter = boltHead
 	if level >= 2 then
 		-- Spare bolts on a rack at the back.
 		for _, x in { -0.9, 0.9 } do
@@ -431,7 +438,6 @@ local function buildOil(pad: PadState, model: Model, frame: CFrame)
 	steam.Size = 2
 	steam.Parent = pot
 	banner(model, frame * CFrame.new(2.3, 0.3, 2.1), level)
-	pad.shooter = pot
 end
 
 -- Caltrops scattered over the road, each four iron points so one always
@@ -471,7 +477,6 @@ local function buildCaltrops(pad: PadState, model: Model, frame: CFrame)
 			"beam"
 		)
 	end
-	pad.shooter = pad.part
 end
 
 -- An empty pad glows and says BUILD with its cheapest price when something can
@@ -626,6 +631,77 @@ local function aimTurret(pad: PadState, target: Vector3)
 	end
 end
 
+-- Raycasts as CombatService.clearShot does: only solid world parts (and the
+-- terrain) stop a bolt, never a fighter or pass-through scenery.
+local shotParams = RaycastParams.new()
+shotParams.CollisionGroup = CollisionGroups.DEBRIS
+shotParams.RespectCanCollide = true
+
+type Candidate = { unit: CombatService.Unit, distance: number }
+
+-- Where the loaded bolt's tip would be with the turret turned toward `target`.
+-- The bolt reaches out over the parapet, so shots leave from its tip; the
+-- second value is the bolt's back end, over the turret's pivot.
+local function boltTip(pad: PadState, target: Vector3): (Vector3, Vector3)
+	local turret = pad.turret
+	local shooter = pad.shooter
+	if not turret or not shooter then
+		local top = pad.position + Vector3.new(0, 4, 0)
+		return top, top
+	end
+	local pivot = turret:GetPivot()
+	local tipLocal = pivot:PointToObjectSpace(shooter.Position) + Vector3.new(0, 0, -shooter.Size.Z / 2)
+	local flat = Vector3.new(target.X, pivot.Position.Y, target.Z)
+	local aim = if (flat - pivot.Position).Magnitude > 0.5 then CFrame.lookAt(pivot.Position, flat) else pivot
+	return aim * tipLocal, aim * Vector3.new(0, tipLocal.Y, 0)
+end
+
+-- The nearest invader within `range` (on the ground plane) that the ballista
+-- has a clear shot at, where its shot leaves from, and how far away it is. A
+-- merlon in front of the bolt, or a wall between its tip and the invader's
+-- torso, blocks the shot.
+local function ballistaTarget(pad: PadState, range: number): (CombatService.Unit?, Vector3, number)
+	local candidates: { Candidate } = {}
+	for unit in CombatService.enemies() do
+		if CombatService.alive(unit) then
+			local offset = unit.root.Position - pad.position
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude - unit.radius
+			if distance <= range then
+				table.insert(candidates, { unit = unit, distance = distance })
+			end
+		end
+	end
+	table.sort(candidates, function(a: Candidate, b: Candidate)
+		return a.distance < b.distance
+	end)
+	for _, candidate in candidates do
+		local torso = candidate.unit.root.Position
+		local tip, back = boltTip(pad, torso)
+		local boltClear = (tip - back).Magnitude < 0.01 or workspace:Raycast(back, tip - back, shotParams) == nil
+		if boltClear and CombatService.clearShot(tip, torso) then
+			return candidate.unit, tip, candidate.distance
+		end
+	end
+	return nil, pad.position, 0
+end
+
+-- Where a missed bolt lands: aimed at the ground a few studs beside and past
+-- the target's feet, it stops at the first wall or ground on the way.
+local function missPoint(from: Vector3, target: CombatService.Unit): Vector3
+	local root = target.root
+	local torso = root.Position
+	local ox, oz = Aim.missOffset(torso.X - from.X, torso.Z - from.Z, math.random(), math.random(), math.random())
+	local feet = torso.Y - target.humanoid.HipHeight - root.Size.Y / 2
+	local mark = Vector3.new(torso.X + ox, feet, torso.Z + oz)
+	local offset = mark - from
+	local length = offset.Magnitude
+	if length < 1 then
+		return mark
+	end
+	local hit = workspace:Raycast(from, offset * ((length + MISS_OVERSHOOT) / length), shotParams)
+	return if hit then hit.Position else mark
+end
+
 local function fire(pad: PadState, now: number)
 	local defense = pad.built
 	if not defense then
@@ -662,17 +738,21 @@ local function fire(pad: PadState, now: number)
 		end)
 		return
 	end
-	-- Ballistas: shoot the nearest invader in range.
-	local from = if pad.shooter
-		then pad.shooter.Position + Vector3.new(0, 1.2, 0)
-		else pad.position + Vector3.new(0, 4, 0)
-	local target = CombatService.nearest(CombatService.enemies(), from, stats.range)
+	-- Ballistas: shoot the nearest invader in range with a clear shot.
+	local target, from, distance = ballistaTarget(pad, stats.range)
 	if not target then
+		pad.nextShot = now + BALLISTA_RETRY
 		return
 	end
 	pad.nextShot = now + stats.cooldown
 	local to = target.root.Position
 	aimTurret(pad, to)
+	if math.random() >= Combat.hitChance(Balance.BALLISTA_ACCURACY, distance, stats.range) then
+		-- A miss: the bolt buries itself in the ground near the target.
+		local landing = missPoint(from, target)
+		Remotes.Projectile:FireAllClients("ballista", from, landing, (landing - from).Magnitude / BALLISTA_SPEED)
+		return
+	end
 	local duration = (to - from).Magnitude / BALLISTA_SPEED
 	Remotes.Projectile:FireAllClients("ballista", from, to, duration)
 	task.delay(duration, function()
