@@ -1,6 +1,6 @@
 --!strict
 -- Detailed 3D models saved in the place, in ServerStorage.RavenholdAssets
--- (trees, rocks, props, tents: free Creator Store models and generated
+-- (trees, rocks, props: free Creator Store models and generated
 -- meshes). Each template's pivot is upright at its bottom centre. World code clones them and
 -- falls back to its own part-built version when a model is missing, so the
 -- game still builds in a place without them.

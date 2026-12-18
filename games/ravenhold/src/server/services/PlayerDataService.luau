@@ -219,15 +219,20 @@ local function onCharacterAdded(player: Player, character: Model)
 	task.defer(dressCharacter, character, PlayerDataService.armorTier(player))
 end
 
+-- Per-player signal connections, disconnected when the player leaves.
+local connections: { [Player]: { RBXScriptConnection } } = {}
+
 local function onPlayerAdded(player: Player)
 	setFresh(player)
-	player.CharacterAdded:Connect(function(character)
-		onCharacterAdded(player, character)
-	end)
-	-- Again once hats and hair have loaded, so a helm hides them.
-	player.CharacterAppearanceLoaded:Connect(function(character)
-		dressCharacter(character, PlayerDataService.armorTier(player))
-	end)
+	connections[player] = {
+		player.CharacterAdded:Connect(function(character)
+			onCharacterAdded(player, character)
+		end),
+		-- Again once hats and hair have loaded, so a helm hides them.
+		player.CharacterAppearanceLoaded:Connect(function(character)
+			dressCharacter(character, PlayerDataService.armorTier(player))
+		end),
+	}
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)
 	end
@@ -241,6 +246,10 @@ function PlayerDataService.Init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		leftWith[player.UserId] = number(player, StateNames.GOLD)
+		for _, connection in connections[player] or {} do
+			connection:Disconnect()
+		end
+		connections[player] = nil
 	end)
 end
 

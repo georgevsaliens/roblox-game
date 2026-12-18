@@ -4,7 +4,8 @@
 -- of bushes, ferns, fallen logs and stumps that is richest at the forest
 -- edge the knights look at, and mossy rocks. Tree and rock spots come from
 -- WorldPlan, so none stands on a road, the field or a camp; undergrowth keeps
--- off the open ground too, and people pass through all of it.
+-- off the open ground too, and people pass through it (trunks and rocks
+-- collide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

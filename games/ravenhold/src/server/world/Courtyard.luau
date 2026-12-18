@@ -6,8 +6,8 @@
 -- posts; torches and banners on the inner faces of the walls; and the clutter
 -- of a castle on the eve of a siege. Clutter spots come from
 -- WorldPlan.COURTYARD_PROPS (proved clear of the gameplay zones by its spec);
--- the few extra spots here were checked against WorldPlan.courtyardClear and
--- the ladder corridors in the same way. The clusters of daily life at the
+-- the few extra spots here were checked by hand against
+-- WorldPlan.courtyardClear and the ladder corridors. The clusters of daily life at the
 -- wall feet and round the parade ground (CourtyardLife), the extra market
 -- booths (CourtyardMarket) and the flat ground detail (CourtyardGround) stand
 -- in the boxes listed in CourtyardPlan.

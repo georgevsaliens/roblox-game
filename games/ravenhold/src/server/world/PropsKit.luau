@@ -87,7 +87,8 @@ local function spec(
 	}
 end
 
--- A block in a surface. `decor` parts cast no shadow and skip touch and queries.
+-- A block in a surface. `decor` parts cast no shadow and skip touch; they still
+-- collide (see Build.Spec). Props.build makes the whole prop pass-through.
 function Kit.block(
 	parent: Instance,
 	cf: CFrame,

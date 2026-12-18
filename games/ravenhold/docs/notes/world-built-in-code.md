@@ -22,3 +22,8 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   ground box listed in `src/server/world/CourtyardPlan.luau`, checked by hand
   against `WorldPlan.COURTYARD_KEEP_CLEAR` and the buildings. Add new clutter
   as a new box there, clear of the others.
+- **Colliding sheds:** the six lean-tos in `CourtyardSheds.luau` collide and
+  were also checked by hand, with tight margins: the Store is 1 stud from the
+  west ladder drop strip, the Woodshed 2.1 studs from the sally port's
+  keep-clear area, the GuardShelter 4 studs from the breach corridor. Moving a
+  path, ladder or the sally port means re-checking them.

@@ -34,7 +34,9 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   of weathered ridge tents. The terrain is one height map
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
   ranges. Knights show their armour tier, from a gambeson to plumed plate.
-  Props are decoration: nobody collides with them.
+  Courtyard clutter, market stalls and ground detail are pass-through;
+  buildings, sheds, camp gear, field barriers, rocks, the shrine and tree
+  trunks collide.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
   before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the

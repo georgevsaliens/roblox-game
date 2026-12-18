@@ -5,8 +5,9 @@
 -- Each has stone-padded oak posts, a wall plate on the curtain wall, visible
 -- rafters under an overhanging slate or thatch roof, plastered gable ends with
 -- framing, and either an open front or a framed front wall with a door and
--- shuttered windows. Footprints are checked clear of every path, gameplay zone
--- and ladder corridor (see the courtyard notes in the report).
+-- shuttered windows. They collide. Footprints were checked by hand clear of
+-- every path, gameplay zone and ladder corridor; the tight margins are listed
+-- in docs/notes/world-built-in-code.md.
 
 local Build = require(script.Parent.Build)
 local CK = require(script.Parent.CourtyardKit)

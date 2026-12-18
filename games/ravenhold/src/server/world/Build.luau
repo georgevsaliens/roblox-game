@@ -60,7 +60,9 @@ export type Spec = {
 	reflectance: number?,
 	-- false: people and NPCs pass through it. Default true.
 	collide: boolean?,
-	-- Small decoration: casts no shadow and is skipped by Touched and raycasts.
+	-- Small decoration: casts no shadow, no Touched, no queries. It still
+	-- collides unless `collide = false` too (and while it collides, Roblox
+	-- ignores CanQuery, so raycasts still hit it).
 	decor: boolean?,
 }
 
