@@ -144,8 +144,10 @@ function PlayerDataService.addWeapon(player: Player, id: string)
 	player:SetAttribute(StateNames.OWNED_WEAPONS, list)
 end
 
--- Dresses a knight's character for their armour tier: a Ravenhold tabard for
--- everyone, mail from tier 1, steel plate from tier 2, a royal cape at tier 3.
+-- Dresses a knight's character for their armour tier, under a Ravenhold
+-- tabard: a gambeson at tier 0, mail and a coif at tier 1, steel plate and a
+-- bascinet at tier 2, a plumed great helm and a royal cape at tier 3. Hats and
+-- hair are hidden while a helm or coif covers the head.
 local function dressCharacter(character: Model, tier: number)
 	if not character:FindFirstChild("UpperTorso") then
 		return -- not an R15 body; leave it as it is
@@ -155,16 +157,31 @@ local function dressCharacter(character: Model, tier: number)
 			child:Destroy()
 		end
 	end
+	for _, child in character:GetChildren() do
+		local handle = child:FindFirstChild("Handle")
+		if child:IsA("Accessory") and handle and handle:IsA("BasePart") then
+			local onHead = child.AccessoryType == Enum.AccessoryType.Hat
+				or child.AccessoryType == Enum.AccessoryType.Hair
+			handle.Transparency = if onHead and tier >= 1 then 1 else 0
+		end
+	end
 	local C = Gear.COLORS
 	local ok, err = pcall(function()
 		if tier >= 2 then
 			Gear.fullPlate(character, C.STEEL)
 		elseif tier == 1 then
 			Gear.mail(character)
+			Gear.coif(character)
+		else
+			Gear.gambeson(character, C.GAMBESON)
 		end
 		Gear.tabard(character, C.ROYAL_BLUE, C.GOLD)
+		Gear.belt(character)
 		if tier >= 3 then
+			Gear.greatHelm(character, C.STEEL, C.ROYAL_BLUE)
 			Gear.cape(character, C.ROYAL_BLUE, 3.6)
+		elseif tier == 2 then
+			Gear.bascinet(character, C.STEEL, true)
 		end
 	end)
 	if not ok then
@@ -206,6 +223,10 @@ local function onPlayerAdded(player: Player)
 	setFresh(player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
+	end)
+	-- Again once hats and hair have loaded, so a helm hides them.
+	player.CharacterAppearanceLoaded:Connect(function(character)
+		dressCharacter(character, PlayerDataService.armorTier(player))
 	end)
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)

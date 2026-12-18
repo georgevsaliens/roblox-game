@@ -27,7 +27,8 @@ Surfaces.list = {
 	plaster = { material = M.Plaster, variant = "RH_LimePlaster" }, -- timber-framed walls
 	-- Metal, cloth, leather
 	iron = { material = M.CorrodedMetal, variant = "RH_ForgedIron" }, -- bands, hinges, brackets
-	steel = { material = M.Metal, variant = "RH_Steel" }, -- blades, plate armour
+	-- Roblox's own Metal: the generated RH_Steel variant renders near-black.
+	steel = { material = M.Metal, variant = "" }, -- blades, plate armour
 	mail = { material = M.DiamondPlate, variant = "RH_Chainmail" }, -- mail shirts and coifs
 	wool = { material = M.Fabric, variant = "RH_Wool" }, -- banners, tabards, awnings, tents
 	leather = { material = M.Leather, variant = "RH_Leather" }, -- straps, grips, belts
