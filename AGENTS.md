@@ -2,7 +2,8 @@
 
 One repo for many separate Roblox games, written in Luau (not Lua 5.1, not
 JavaScript, not roblox-ts) by two people and their coding agents. Everything a
-session needs to know lives in this repo.
+session needs to know lives in this repo. The humans' guide (setup, sessions,
+pull requests, publishing) is `CONTRIBUTING.md`.
 
 ## Which game
 
@@ -129,7 +130,11 @@ There is no `src/` or `tests/` at the repo root. All of these are inside `<game>
 ## Git
 
 - One branch per task, for one game (`feat/<game name>-<short-name>`, `fix/...`;
-  workshop changes: `chore/<short-name>`). Never commit to `main` directly. The
-  human reviews in Studio, then merges. Delete the branch once it is merged.
+  workshop changes: `chore/<short-name>`), started from an up-to-date `main`
+  (`git switch main && git pull`). Never commit to `main` directly.
+- Work reaches `main` only through a pull request on GitHub
+  (`georgevsaliens/roblox-game`, private). Push the branch and open the pull
+  request when the human asks; CI runs `lune run check` on it. The human reviews in
+  Studio, then merges. Delete the branch once it is merged.
 - Never commit `sourcemap.json`, place files (`*.rbxl`, `*.rbxlx`) or `Packages/`.
 - Never publish the game. Publishing is a human action.

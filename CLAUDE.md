@@ -18,7 +18,7 @@ counter"). You decide how to build it and which subagents to use. Work like this
 3. **Plan.** Write the plan as a few lines in your reply: the systems involved,
    the files you will add or change, and which parts (if any) go to subagents.
    Add or move the task to "In progress" in `<game>/docs/backlog.md`. Create the
-   branch.
+   branch from an up-to-date `main`.
 4. **Build.** Pure rules first (`<game>/src/shared/logic/` with a spec), then the
    wiring: services, remotes, controllers, UI. The post-edit hook lints and
    type-checks every `<game>/src/` file you edit with the Edit or Write tool; fix
@@ -32,7 +32,8 @@ counter"). You decide how to build it and which subagents to use. Work like this
    finds, then re-run the check.
 8. **Record.** Add an entry to `<game>/docs/progress.md` (template at the top of
    the root `docs/progress.md`), update `<game>/docs/backlog.md` and, if the game
-   itself changed, `<game>/docs/game.md`. Commit on the branch.
+   itself changed, `<game>/docs/game.md`. Commit on the branch. If the human asks,
+   push it and open a pull request.
 9. **Report.** End with: what changed (in prose, by system), how to see it in
    Studio step by step, what was verified and what was not, and anything only a
    human can test (feel, multiplayer, phones).

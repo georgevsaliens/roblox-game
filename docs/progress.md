@@ -18,6 +18,35 @@ Verified: <lune run check / playtest scenario and result>
 Not verified: <e.g. multiplayer, phones, feel>
 ```
 
+## 2026-12-17: Ready to share with the cousin (branch `chore/share-repo`)
+
+What changed: the repo is pushed to GitHub (private) so the cousin can build in it,
+not only playtest.
+
+- **Docs for people.** `README.md` is now a short landing page: what the repo is,
+  what is where, and the commands. Everything a person does (setup, a normal
+  session, reviewing, starting a game, sharing with testers) moved to a new
+  `CONTRIBUTING.md`, which adds getting the repo from GitHub, a note for agents
+  other than Claude Code, and "Working together": one branch per task from an
+  up-to-date `main`, merged through a pull request.
+- **Rules.** `AGENTS.md` and `CLAUDE.md` now say to branch from an up-to-date
+  `main` and that work reaches `main` only through a pull request, opened when the
+  human asks. Recorded in `docs/decisions.md`; the testers decision now says the
+  cousin builds and has the repo.
+- **Less to dig through.** The raw research notes behind the two reports in
+  `docs/research/` are gone. They stay in Git history:
+  `git show ffebc2d:docs/research/notes/` lists them.
+- **Studio tool permissions.** `.claude/settings.json` allowed a Studio MCP tool
+  called `skill` that no longer exists; it now allows `list_roblox_skills`,
+  `get_roblox_skill` and `get_best_practices`, which Studio tells every agent to
+  call first.
+
+How to see it: open github.com/georgevsaliens/roblox-game while signed in as
+George. The front page shows the README; `CONTRIBUTING.md` sits beside it.
+
+Verified: `lune run check` passes. No code changed.
+Not verified: that the cousin can follow `CONTRIBUTING.md` from a fresh machine.
+
 ## 2026-12-16: One repo for every game (branch `chore/many-games`)
 
 What changed: the repo used to be one game. Now each game is a folder in `games/`

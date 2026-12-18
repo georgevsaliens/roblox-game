@@ -54,7 +54,7 @@ only `studio-playtester` starts or stops play.
 
 `.mcp.json` registers Roblox's built-in Studio MCP server as `Roblox_Studio`
 with the macOS path, so every Mac clone gets it. A Windows user overrides it
-locally under the same name (see README). `.claude/settings.json` denies
+locally under the same name (see CONTRIBUTING.md). `.claude/settings.json` denies
 `multi_edit` (Studio's script editor tool) so agents can only edit scripts as
 files.
 
@@ -67,14 +67,14 @@ any agent can read them offline.
 
 ## 2026-12-16: Testers play a published build; they do not get the repo
 
-People who only playtest and give ideas (for now, George's cousin) are added as
-early testers of a game's private published place; they do not get the GitHub repo.
+People who only playtest and give ideas are added as early testers of a game's private published place; they do not get the GitHub repo.
 They need only an age-checked Roblox account and the Roblox app; the code stays
 private and nothing on their machine needs setting up. Plain Play access does not
 work until the game has a content rating (Roblox's early-testers announcement, read
 2026-12-17).
-Someone who starts building gets the repo and the full README setup instead.
-Steps: README, "Sharing a game with testers".
+Someone who starts building gets the repo and the setup in `CONTRIBUTING.md`
+instead (George's cousin, from 2026-12-17).
+Steps: `CONTRIBUTING.md`, "Sharing a game with testers".
 
 ## 2026-12-16: selene knows Luau's newer `math` functions
 
@@ -101,6 +101,14 @@ for a new game. (Until this date the repo held only Bullseye Bay, at its root.)
 
 The costs: a branch covers the whole repo, so two chats working at once need a
 worktree each, and anyone given the repo sees every game.
+
+## 2026-12-17: Work reaches `main` through pull requests on GitHub
+
+Two people now work in one repo on separate machines. Merging on GitHub keeps a
+single `main` that both pull, and CI runs `lune run check` on every change before
+it lands. (Until now branches were merged locally and nothing was pushed.) Tasks
+still live in `backlog.md` files, not GitHub Issues (2026-12-14). Steps:
+`CONTRIBUTING.md`, "Working together".
 
 ## Deferred until needed
 

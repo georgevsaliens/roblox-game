@@ -5,7 +5,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## In progress
 
-- [ ] Share the game with cousin: published privately as "First Game Test" (https://www.roblox.com/games/93495668449364). George added the cousin and one more person, but the link does not open for them (2026-12-17). The game is unrated, so they must be on the Early testers list, not just have Play access; README "Sharing a game with testers" has the checklist [George]
+- [ ] Share the game with cousin: published privately as "First Game Test" (https://www.roblox.com/games/93495668449364). George added the cousin and one more person, but the link does not open for them (2026-12-17). The game is unrated, so they must be on the Early testers list, not just have Play access; `CONTRIBUTING.md`, "Sharing a game with testers" has the checklist [George]
 
 ## Next
 

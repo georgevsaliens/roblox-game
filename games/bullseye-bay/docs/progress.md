@@ -17,7 +17,7 @@ https://www.roblox.com/games/93495668449364). `default.project.json` now has
 any other place that happens to be open.
 
 How to see it: open the link while signed in as George and press Play. Anyone
-else needs access first (README "Sharing a game with testers").
+else needs access first (`CONTRIBUTING.md`, "Sharing a game with testers").
 
 Verified: before publishing, Studio held exactly `main`'s 52 scripts and no
 others. After publishing, Studio reports place 93495668449364 with the same 52

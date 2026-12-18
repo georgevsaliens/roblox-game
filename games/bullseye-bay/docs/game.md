@@ -126,7 +126,7 @@ forward in the air to land on top.
 
 The private test copy is published as "First Game Test" on George's account:
 https://www.roblox.com/games/93495668449364 (only people given access can join;
-see README "Sharing a game with testers").
+see `CONTRIBUTING.md`, "Sharing a game with testers").
 
 1. Run `rojo serve games/bullseye-bay` in a terminal at the repo root. In Studio,
    open First Game Test (or your own copy of it), then Rojo panel > Connect.
