@@ -1,0 +1,15 @@
+---
+description: Terrain from scripts: fills snap to 4-stud voxels, SetMaterialColor rejects Water, and setting Decoration or GrassLength crashes the server
+type: gotcha
+---
+
+Found while building Bullseye Bay's maps (2026-12-16):
+
+- Terrain fills round to whole 4-stud voxels, so they do not land where you aim.
+  To put the ground at an exact height, write the top layer voxel by voxel
+  (`Build.flatGround` in bullseye-bay does this).
+- `Terrain:SetMaterialColor` rejects Water and the build errors. Set
+  `Terrain.WaterColor` instead.
+- A script may not set `Terrain.Decoration` or `GrassLength`; either one crashed
+  the server. Grass then grows tall animated blades through floors, so use
+  LeafyGrass, which has none.

@@ -15,7 +15,9 @@
       "mcp__Roblox_Studio__user_keyboard_input",
       "mcp__Roblox_Studio__user_mouse_input",
       "mcp__Roblox_Studio__http_get",
-      "mcp__Roblox_Studio__skill",
+      "mcp__Roblox_Studio__list_roblox_skills",
+      "mcp__Roblox_Studio__get_roblox_skill",
+      "mcp__Roblox_Studio__get_best_practices",
       "Bash(lune run:*)",
       "Bash(rojo sourcemap:*)",
       "Bash(rojo build:*)"

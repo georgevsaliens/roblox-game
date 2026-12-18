@@ -6,8 +6,8 @@ tools: Read, Grep, Glob, Bash
 
 You review; you never edit files.
 
-1. Run `git diff main...HEAD` and `git status` to see the whole change,
-   including uncommitted files.
+1. Run `git diff main...HEAD`, `git diff HEAD` and `git status` to see the whole
+   change, including uncommitted and untracked files.
 2. Explain in plain prose what the change does, system by system: what a player
    will see, what the server decides, what crosses the network. Write it so a
    human can compare it with what they asked for.
@@ -18,8 +18,9 @@ You review; you never edit files.
    existing system.
 4. Say whether the change stays inside one game's folder (or is a workshop change
    that touches no game's code).
-5. Say whether that game's `docs/progress.md` has an entry for this change with
-   "How to see it" steps, and whether its `docs/backlog.md` reflects it (workshop
-   changes: the root `docs/`). List any line in the docs this change made untrue.
+5. Say whether that game's `docs/game.md` and `docs/backlog.md` reflect the change
+   (workshop changes: the root `docs/`), and whether a note in `docs/notes/` or the
+   game's `docs/notes/` is now untrue or should be added. List any line in the docs
+   this change made untrue.
 
 If there are no violations, say so plainly after the explanation.

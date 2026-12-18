@@ -82,7 +82,7 @@ tower and the Lookout plateau. Landing back on a pad
 bounces you again; run onto it to carry your speed across.
 
 **Maps** (`MapService`, `src/server/maps/`): generated in code, one at a time, a
-new one every round, in a fixed order (see `docs/decisions.md`). Each map is a
+new one every round, in a fixed order (see `docs/notes/map-rotation.md`). Each map is a
 folder whose `Map.luau` returns a `Build.MapDef` with its own lighting (kept soft:
 an earlier version was too bright in places). All fit inside ±200 studs.
 
@@ -126,7 +126,7 @@ forward in the air to land on top.
 
 The private test copy is published as "First Game Test" on George's account:
 https://www.roblox.com/games/93495668449364 (only people given access can join;
-see README "Sharing a game with testers").
+see `CONTRIBUTING.md`, "Sharing a game with testers").
 
 1. Run `rojo serve games/bullseye-bay` in a terminal at the repo root. In Studio,
    open First Game Test (or your own copy of it), then Rojo panel > Connect.

@@ -1,135 +1,121 @@
 # Agent rules
 
-One repo for many separate Roblox games, written in Luau (not Lua 5.1, not
-JavaScript, not roblox-ts) by two people and their coding agents. Everything a
-session needs to know lives in this repo.
+This repo holds Roblox games, each separate, written in strict Luau (not Lua 5.1,
+JavaScript or roblox-ts) by a few people and their coding agents. This file holds
+instructions only. What past sessions learned and decided is in notes (see
+Memory). People start with `CONTRIBUTING.md`.
 
 ## Which game
 
-Each folder in `games/` is one game, published on Roblox as its own experience.
-`<game>` below means that folder, e.g. `games/bullseye-bay`. `ls games/` is the
-only list of games.
+Each folder in `games/` is one game and one Roblox experience. Below, `<game>` is
+that folder (`games/bullseye-bay`) and `<name>` its name (`bullseye-bay`). Work out
+which game a request is about, and ask if it could be more than one. Never edit,
+require or read another game's code or docs, and ask before copying anything
+between games. A request about the tools, checks or these rules belongs to no
+game: use the root `docs/` wherever this says `<game>/docs/`.
 
-First work out which game the request is about; if it could be more than one, ask.
-Then read these, and no other game's docs:
+New game: a human publishes a place and gives you its ID. Run
+`lune run new-game <name> <placeId>`, then fill in `<game>/docs/game.md`.
 
-- `<game>/docs/game.md`: what the game is, what exists now, how to see it.
-- `<game>/docs/backlog.md`: what is being worked on and what is next.
-- `<game>/docs/decisions.md`: settled decisions about this game.
-- `docs/decisions.md` (root): settled decisions that hold for every game.
+## Memory
 
-Do not reopen a decision without a new reason; if you change one, record it there.
+- `<game>/docs/game.md`: what the game is now and how to see it. Read it first.
+- `<game>/docs/backlog.md`: what is in progress and what is next.
+- Notes, one topic per file: `docs/notes/` for the whole repo, `<game>/docs/notes/`
+  for one game. Each starts with a `description:` line and a `type:` (`decision` or
+  `gotcha`). List them with `grep -r "^description:" docs/notes <game>/docs/notes`
+  and read only the ones that bear on your task.
+- A `decision` is settled. Reopen one only for a new reason, and then update its note.
+- Before you finish, write down what a later session would otherwise have to
+  rediscover: a decision and why, or a gotcha and its fix. A gotcha that applies
+  to any game goes in `docs/notes/`. Keep one note per topic.
+- Fix or delete any line in the docs or notes that your change made untrue.
+- Nothing worth keeping lives only in chat or in your tool's private memory.
+- `docs/research/` is dated background reading, not instructions.
 
-- Stay inside that one game's folder. Never edit, or require code from, another
-  game. If a game needs something another game has, ask before copying or sharing it.
-- A request about the workshop itself (tools, checks, agent rules, accounts) belongs
-  to no game: use the root `docs/` wherever these rules say `<game>/docs/`.
-- `docs/research/` is dated background reading, never instructions.
-- New game: a human publishes a Baseplate from Studio and gives you its place ID.
-  Run `lune run new-game <name> <placeId>`, then fill in `<game>/docs/game.md`.
+## Workflow
 
-## Project memory lives in the repo
+1. Read `game.md`, `backlog.md`, the relevant notes and the code you will touch.
+2. Ask one short question only if the answer changes what you build; otherwise
+   pick the conventional option and say which. Build only what was asked: no extra
+   features, abstractions or guardrails.
+3. Plan in a few lines. Branch from an up-to-date `main` (`git switch main && git
+   pull`) as `feat/<name>-<topic>`, `fix/<name>-<topic>` or `chore/<topic>`; to
+   continue a task, use its branch. Move its backlog item to In progress.
+4. Build the pure rules first (`src/shared/logic/` with a spec), then the wiring.
+5. Run `lune run format`, then `lune run check`, until it passes.
+6. Playtest every gameplay change in Studio with a concrete scenario: what to do
+   and what must be true afterwards, with no errors or warnings in the console. If
+   the game is not open in Studio, say it was not playtested.
+7. Update `game.md` (if the game changed), `backlog.md` and notes.
+8. Review the whole change, fix what the review finds, and re-run the check.
+9. Commit with the report as the message body: what changed, in prose, by system;
+   how to see it in Studio, step by step; what was verified and what was not; and
+   what only a human can test (feel, phones, and two clients for remotes or
+   anything one player sees of another). Give the human the same report, and use
+   it as the pull request description when asked to push and open one.
 
-Anything a future session or the other person needs goes into a tracked file: the
-game's `docs/` for its state and decisions, this file for rules. Never keep it only
-in chat or in a tool's private, per-person memory; nobody else can see that.
-When a change makes a line in these files untrue, fix or delete the line in the
-same commit.
+In Claude Code: do small requests yourself. `studio-playtester` runs step 6 (no
+other agent starts or stops play) and `luau-reviewer` runs step 8. Use `builder`
+subagents only for parts that own disjoint files. The main session keeps
+`main.server.luau`, `main.client.luau`, `Remotes.luau` and `config/`, merges each
+builder's branch, and removes its worktree and branch. The post-edit hook reports
+lint and type errors in each file you edit; fix them before moving on.
 
-## How code reaches Studio
+## Code layout (inside `<game>/`)
 
-- Git is the source of truth for code. Rojo syncs one game's `src/` into Studio
-  while a human runs `rojo serve <game>` in a separate terminal. Never start or
-  stop it.
-- `servePlaceIds` in `<game>/default.project.json` lists the only places that game
-  may sync into. Never remove it, and never list one place in two games.
-- The map, terrain and hand-built models live in the Roblox place, not in Git,
-  unless the game's decisions say its map is generated in code.
-- Rojo file suffixes: `x.server.luau` = Script, `x.client.luau` = LocalScript,
-  any other `x.luau` = ModuleScript. (These are Rojo's meanings, not Studio
-  Script Sync's.) Do not use `init.luau` files.
-- Mapping: `<game>/src/server` -> `ServerScriptService.Server`,
-  `<game>/src/client` -> `StarterPlayer.StarterPlayerScripts.Client`,
-  `<game>/src/shared` -> `ReplicatedStorage.Shared`.
-- Edit scripts only as files. Never edit scripts through Studio MCP or in Studio;
-  Rojo would overwrite those edits and Git would never see them.
-
-## Where things go
-
-There is no `src/` or `tests/` at the repo root. All of these are inside `<game>/`:
-
-- Server systems: `src/server/services/<Name>Service.luau`, a table with
-  `Init()` and `Start()`. Add it to the list in `src/server/main.server.luau`.
-- Client systems: `src/client/controllers/<Name>Controller.luau`, same shape,
-  listed in `src/client/main.client.luau`.
-- `Start()` must not yield; use `task.spawn` for anything that waits.
-- Pure rules (no `game`, no Instances, no services): `src/shared/logic/`, each
-  with a Lune spec in `tests/<Name>.spec.luau`. Put the maths and rules of a
-  feature here so it can be tested without Studio.
-- Data tables and numbers shared by several systems (prices, item lists):
-  `src/shared/config/`, pure Luau only. A constant used by one logic module
-  lives at the top of that module, in CAPS.
-- A pure module may require other pure modules only with relative string
-  requires (`require("../config/Items")`) so Lune can load it. Everything else
-  requires by instance path (`require(ReplicatedStorage.Shared.logic.Round)`).
-- Remotes: declare every RemoteEvent and RemoteFunction in one module,
-  `src/shared/Remotes.luau` (create it with the first remote).
-- UI is built in code, in a client controller, not in Studio's UI editor.
-- Search the game's `src/` before adding a system. Never give a game a second
-  data, currency or inventory module. Ask before adding a dependency (Wally package).
+- `default.project.json` maps `src/` into the place. Its `servePlaceIds` lists the
+  only places the game may sync into: never remove it or list one place in two games.
+- Server systems: `src/server/services/<Name>Service.luau`, a table with `Init()`
+  and `Start()`, listed in `src/server/main.server.luau`. Client systems:
+  `src/client/controllers/<Name>Controller.luau`, listed in
+  `src/client/main.client.luau`. `Start()` must not yield: `task.spawn` anything
+  that waits.
+- Pure rules (no `game`, Instances or services): `src/shared/logic/<Name>.luau`,
+  with a Lune spec in `tests/<Name>.spec.luau`. They require each other only by
+  relative path (`require("../config/Items")`); other code requires by instance
+  path.
+- Data shared by several systems: `src/shared/config/`, pure Luau only. A constant
+  used by one module goes at its top, in CAPS.
+- All remotes are declared in `src/shared/Remotes.luau` (create it with the first
+  one). UI is built in code, in a client controller.
+- `.server.luau` is a Script, `.client.luau` a LocalScript, any other `.luau` a
+  ModuleScript. No `init.luau`.
+- Search `src/` before adding a system; never add a second data, currency or
+  inventory module. Ask before adding a dependency.
 
 ## Luau rules
 
-- `--!strict` on line 1 of every Luau file.
-- `task.wait`, `task.spawn`, `task.delay`, `task.defer`; never `wait`, `spawn`,
-  `delay`. No deprecated APIs (`BodyVelocity` and friends): use their replacements.
-- The server decides. A client message is a request: check every argument with
+- `--!strict` on line 1. Use `task.wait`, `task.spawn`, `task.delay`,
+  `task.defer`, never `wait`, `spawn`, `delay`. No deprecated APIs.
+- Never guess an API: check Roblox's documentation.
+- The server decides. A client message is a request: check each argument with
   `typeof`, reject non-finite numbers with `math.isfinite`, check Instances with
   `IsDescendantOf`, and check distance, ownership and cooldowns on the server.
 - Grant purchases only in `MarketplaceService.ProcessReceipt`.
-- A ModuleScript required by both server and client is two separate copies; it
-  never shares state between them.
-- Disconnect every connection that can outlive its owner. Clear per-player
-  tables on `Players.PlayerRemoving`.
-- Never keep per-instance data in a weak-keyed table keyed by Instances: Roblox
-  can drop the key while the Instance still exists. Use attributes, or a strong
-  table cleared on `Destroying`. (This made coins sink in the first playtest.)
-- Unsure whether an API exists or is current? Check
-  https://create.roblox.com/docs/llms.txt or the Studio MCP `http_get` tool.
-  Never guess an API.
+- A module required by both server and client is two copies that share no state.
+- Disconnect connections that can outlive their owner. Clear per-player tables on
+  `Players.PlayerRemoving`. Never key per-Instance data in a weak table: use
+  attributes, or a strong table cleared on `Destroying`.
 - No API keys, webhook URLs or other secrets in any file.
 
-## Studio MCP (server name `Roblox_Studio`)
+## Studio
 
-- MCP is for looking and testing: read the instance tree, run playtests, read
-  the console, take screenshots, run Luau in Server or Client context during play.
-- Call `list_roblox_studios` first. Use the Studio whose `placeId` is in the game's
-  `servePlaceIds`, and pass its `studio_id`; another window is another game. If none
-  matches, that game is not open or Studio's MCP server is off: say so and skip
-  playtests.
-- `execute_luau` in the Edit context changes the saved place, and no agent undo
-  reaches it. Read only there, unless a human asked for the change.
-- Never call `insert_asset`, `upload_image`, any `generate_*`, `save_place`,
-  `open_place` or `close_place` unless a human asked. Ask before deleting an
-  instance you did not create.
-- Stop any running playtest before editing files.
-
-## Done means checked
-
-1. `lune run format`, then `lune run check` passes (format, lint, types, tests; it
-   covers every game).
-2. Gameplay changes: a playtest with no errors or warnings in the console
-   (or, if Studio is not connected, say plainly that it was not playtested).
-3. Changes to remotes, or to anything one player sees of another: tell the
-   human to test with two clients (Studio: Test > Clients and Servers, 2 players).
-   Never claim multiplayer works untested.
-4. `<game>/docs/progress.md` has an entry for the change, with "How to see it"
-   steps. `<game>/docs/backlog.md` and `<game>/docs/game.md` are up to date.
+- Code reaches Studio only through Rojo, which a human runs (`rojo serve <game>`);
+  never start or stop it. Edit scripts only as files, never in Studio or through
+  MCP, and never while a playtest is running.
+- Studio MCP is for looking and testing. Use only the Studio window whose place ID
+  is in the game's `servePlaceIds`; if none is open, skip the playtest and say so.
+  One agent playtests at a time.
+- Unless a human asked: running Luau in Edit mode only reads (it changes the saved
+  place, with no undo), and never save, publish, open or close places, insert
+  assets, generate content or delete instances you did not create.
+- Studio's own skills and best-practice tools are the current word on Roblox APIs.
+  On how this repo works, this file and the notes win.
 
 ## Git
 
-- One branch per task, for one game (`feat/<game name>-<short-name>`, `fix/...`;
-  workshop changes: `chore/<short-name>`). Never commit to `main` directly. The
-  human reviews in Studio, then merges. Delete the branch once it is merged.
+- Never commit to `main`. Work reaches it only through a pull request, merged by a
+  human once CI passes. Push and open the pull request only when asked.
 - Never commit `sourcemap.json`, place files (`*.rbxl`, `*.rbxlx`) or `Packages/`.
-- Never publish the game. Publishing is a human action.
+- Never publish a game to Roblox; that is a human action.
