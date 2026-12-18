@@ -27,10 +27,13 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
 - **Look:** realistic rather than blocky. Surfaces use PBR materials, and
   trees, rocks and props are detailed models (both saved in the place; see
-  `docs/notes/graphics-assets.md`). The curtain walls have timber hoardings and
-  arrow slits, the towers slate cone roofs and flags, and the gatehouse oak
-  doors that scorch and splinter as the gate loses health, then burst into
-  debris when it breaks. The keep is a Norman great tower with corner turrets,
+  `docs/notes/graphics-assets.md`). The curtain walls stand on sloped plinths
+  with machicolated parapets on corbels, arrow loops and a wide embrasure at
+  every ballista pad; round corner towers (slate cones on the south pair, open
+  battlements on the north), a D-shaped tower on each side wall, and a
+  gatehouse of two D-shaped towers over a pointed arch, murder holes and a
+  raised portcullis. Its oak doors scorch and splinter as the gate loses
+  health, then burst into debris when it breaks. The keep is a Norman great tower with corner turrets,
   a forebuilding with a stone stair to an iron-strapped oak door, and a slate
   roof behind its battlements. The courtyard has two-storey barracks and
   bakehouse (stone below, jettied timber framing above), a stone smithy, lean-to
@@ -44,9 +47,9 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   ranges. Knights show their armour tier, from a gambeson to plumed plate.
   Courtyard clutter, market stalls and ground detail are pass-through;
   buildings, sheds, camp tents, field walls, rocks, the shrine and tree
-  trunks collide (the rest of the camps is pass-through). On the castle, walls, towers, parapets, merlons, buttresses,
-  plinths and stair rails collide; corbels, string courses, hoardings and the
-  portcullis are pass-through.
+  trunks collide (the rest of the camps is pass-through). On the castle, walls,
+  towers, parapets, merlons, plinths, embrasure ledges and stair rails collide;
+  corbels, string courses, loop reveals and the portcullis are pass-through.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
   before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
@@ -61,8 +64,9 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   knights softer in waves 1 and 2.
 - **Knights (players):** click to swing. With a mouse the knight always faces
   the cursor (the camera still orbits with right-drag), a melee swing hits up to
-  its target count in an arc in front, and an arrow flies toward the cursor,
-  stopping at the first invader or wall it meets. On touch and gamepad a swing
+  its target count in an arc in front (or, with nothing there, the nearest
+  invader in reach), and an arrow flies toward the cursor, stopping at the first
+  invader or wall it meets. On touch and gamepad a swing
   turns to the nearest invader in reach and a bow aims itself. A
   knight who falls sees "You fell!" and a countdown to the respawn.
   Kills give gold and XP; levels raise damage and health. Weapons: Arming Sword
@@ -80,9 +84,10 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   gate, Caltrops on the road. Each upgrades to level 3. Ranged shots (ballista
   bolts, invader arrows, the knight's bow) need a clear line, so walls stop
   them; ballista bolts and invader arrows also miss more often the farther they
-  fly. Arrows leave from the shoulder and invaders aim at the head and
-  shoulders, so a knight on the wall walk can shoot out between the merlons and
-  be shot at there.
+  fly. A knight's arrow leaves from the shoulder, leaning out over a parapet
+  in front, so from the wall walk a knight shoots down at the field between the
+  merlons. Invader archers aim at the head and shoulders, so they can hit a
+  knight on the wall walk from farther out (about 55 studs and more).
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.

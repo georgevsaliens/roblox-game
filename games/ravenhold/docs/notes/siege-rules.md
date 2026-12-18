@@ -20,8 +20,10 @@ Decided while building the first version (2026-12-18). Numbers live in
   player test lost wave 1 when all 8 raiders reached the knight together and
   killed them in about 3 s.
 - **Swings aim themselves:** a melee swing with nothing in its arc goes at the
-  nearest invader in reach, and the client turns the knight to face it, because
-  young players click at enemies beside them.
+  nearest invader in reach, because young players click at enemies beside them.
+  On touch and gamepad the client turns the knight to face it; with a mouse the
+  knight keeps facing the cursor and the swing still lands (kept on purpose in
+  round 3, though it can hit an invader behind the knight).
 - **Rejoining** in the same run gives back the gold a knight left with, not a
   fresh purse, so leaving cannot refill gold.
 - **Between waves:** the princess heals 30% and the gate mends 30% of its maximum

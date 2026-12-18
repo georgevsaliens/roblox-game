@@ -39,14 +39,6 @@ return {
 		assert(Aim.groundPoint(0, 10, 0, 0, -1, 0, 20) == nil)
 	end,
 
-	["aim points must be finite and near"] = function()
-		assert(Aim.validPoint(10, 0, 10, 0, 0, 0, 1000))
-		assert(not Aim.validPoint(2000, 0, 0, 0, 0, 0, 1000))
-		assert(not Aim.validPoint(0 / 0, 0, 0, 0, 0, 0, 1000))
-		assert(not Aim.validPoint(math.huge, 0, 0, 0, 0, 0, 1000))
-		assert(not Aim.validPoint(0, -math.huge, 0, 0, 0, 0, 1000))
-	end,
-
 	["a line finds how near it passes a point"] = function()
 		-- Along +X from the origin, 100 long; a point 3 to the side at x = 40.
 		local t, distance = Aim.alongLine(0, 0, 0, 1, 0, 0, 100, 40, 3, 0)

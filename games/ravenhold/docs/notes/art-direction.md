@@ -37,7 +37,10 @@ Seen in the round-2 screenshots:
   - Crenels are 2.5–3 studs wide, with sills 3 studs above the walk (Y 25 on
     the curtain). Arrows leave a knight's shoulder (root + 1.5, about Y 26.5)
     and invaders aim there, so a higher sill stops every shot from the walk;
-    the playtest found a 24.8 sill already caught shots from the hand.
+    the playtest found a 24.8 sill already caught shots from the hand. Even at
+    25 the corbelled parapet (0.9 to 3 studs out) blocks shots at the near
+    field, so WeaponService leans the arrow 5 studs out over it (see
+    ranged-and-aim.md).
   - Walls are 7–10 studs thick.
   - Towers rise at least one storey (12+ studs) above the wall walk, and their
     roofs are steep: about twice as tall as they are wide.

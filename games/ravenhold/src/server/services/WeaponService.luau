@@ -23,8 +23,8 @@ local AIM_CONE = math.rad(40) -- ranged weapons prefer invaders within this angl
 local NEAR_FALLBACK = 60 -- otherwise they shoot the nearest invader this close
 local SAME_LEVEL = 8 -- melee reaches invaders within this height
 local NO_TARGET_TOAST_INTERVAL = 3
-local MAX_AIM_DISTANCE = 1000 -- an aim point farther than this from the knight is refused
 local DRAW_HEIGHT = 1.5 -- arrows leave this far above the root (the shoulder)
+local LEAN = 5 -- or this far out, leaning over a parapet right in front
 local ARROW_WIDTH = 2.5 -- an aimed arrow hits an invader its line passes this near (plus the body)
 
 local WeaponService = {}
@@ -111,9 +111,31 @@ local function aimPoint(unit: CombatService.Unit): Vector3
 	return unit.root.Position + Vector3.new(0, 0.5, 0)
 end
 
+-- Where an arrow toward `toward` leaves: the shoulder or, when something
+-- solid stands right in front on that line but the way straight ahead at
+-- shoulder height is open (a crenel, with the parapet below it), LEAN studs out
+-- over it. From the wall walk this is what lets a knight shoot down at the field.
+local function shotOrigin(root: BasePart, toward: Vector3): Vector3
+	local shoulder = root.Position + Vector3.new(0, DRAW_HEIGHT, 0)
+	local offset = toward - shoulder
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	if flat.Magnitude < 0.1 then
+		return shoulder
+	end
+	local lean = flat.Unit * LEAN
+	if CombatService.shotHit(shoulder, offset.Unit * LEAN) and not CombatService.shotHit(shoulder, lean) then
+		return shoulder + lean
+	end
+	return shoulder
+end
+
 -- The invader a bow aims itself at: the one most nearly ahead, then the
--- nearest, skipping any with no clear line from `from` (the bow).
-local function pickRangedTarget(root: BasePart, from: Vector3, reach: number): CombatService.Unit?
+-- nearest, skipping any with no clear line from where the arrow would leave.
+local function pickRangedTarget(root: BasePart, reach: number): CombatService.Unit?
+	local function clear(unit: CombatService.Unit): boolean
+		local mark = aimPoint(unit)
+		return CombatService.clearShot(shotOrigin(root, mark), mark)
+	end
 	local origin = root.Position
 	local look = root.CFrame.LookVector
 	local flatLook = Vector3.new(look.X, 0, look.Z)
@@ -133,7 +155,7 @@ local function pickRangedTarget(root: BasePart, from: Vector3, reach: number): C
 				if angle <= AIM_CONE then
 					-- Prefer what is straight ahead, then what is close.
 					local score = angle * 60 + distance
-					if score < bestScore and CombatService.clearShot(from, aimPoint(unit)) then
+					if score < bestScore and clear(unit) then
 						best = unit
 						bestScore = score
 					end
@@ -144,9 +166,7 @@ local function pickRangedTarget(root: BasePart, from: Vector3, reach: number): C
 	if best then
 		return best
 	end
-	local nearest = CombatService.nearest(CombatService.enemies(), origin, NEAR_FALLBACK, function(unit)
-		return CombatService.clearShot(from, aimPoint(unit))
-	end)
+	local nearest = CombatService.nearest(CombatService.enemies(), origin, NEAR_FALLBACK, clear)
 	return nearest
 end
 
@@ -181,18 +201,17 @@ end
 
 -- Shoots toward `aim`, or with no aim at the invader the bow picks itself.
 local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, aim: Vector3?)
-	-- From the shoulder, where a bow is drawn, not the hand: from the wall walk
-	-- that clears the crenel sills.
-	local from = root.Position + Vector3.new(0, DRAW_HEIGHT, 0)
+	local from: Vector3
 	local target: CombatService.Unit?
 	local to: Vector3
 	if aim then
+		from = shotOrigin(root, aim)
 		target, to = traceShot(from, aim, weapon.reach)
 		if to == from then
 			return
 		end
 	else
-		target = pickRangedTarget(root, from, weapon.reach)
+		target = pickRangedTarget(root, weapon.reach)
 		if not target then
 			local now = os.clock()
 			if now - (lastNoTarget[player] or 0) > NO_TARGET_TOAST_INTERVAL then
@@ -202,6 +221,7 @@ local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart
 			return
 		end
 		to = aimPoint(target)
+		from = shotOrigin(root, to)
 	end
 	local speed = if weapon.id == "crossbow" then 170 else 140
 	local duration = (to - from).Magnitude / speed
@@ -258,6 +278,11 @@ local function onShoot(player: Player, aim: unknown)
 	if aim ~= nil and typeof(aim) ~= "Vector3" then
 		return
 	end
+	-- Only the direction counts (an arrow flies the weapon's reach at most), so
+	-- any finite point will do, however far.
+	if typeof(aim) == "Vector3" and not (math.isfinite(aim.X) and math.isfinite(aim.Y) and math.isfinite(aim.Z)) then
+		return
+	end
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	local weapon = if tool then weaponOf(tool) else nil
@@ -268,14 +293,7 @@ local function onShoot(player: Player, aim: unknown)
 	if not root then
 		return
 	end
-	local point: Vector3? = if typeof(aim) == "Vector3" then aim else nil
-	if point then
-		local o = root.Position
-		if not Aim.validPoint(point.X, point.Y, point.Z, o.X, o.Y, o.Z, MAX_AIM_DISTANCE) then
-			return
-		end
-	end
-	rangedShot(player, weapon, root, point)
+	rangedShot(player, weapon, root, if typeof(aim) == "Vector3" then aim else nil)
 end
 
 local function makeTool(player: Player, weapon: Weapons.Weapon): Tool

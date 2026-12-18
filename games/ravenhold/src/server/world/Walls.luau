@@ -278,7 +278,7 @@ end
 -- Torches in iron sconces on the parapet's walk side, clear of the pads.
 local function walkTorches(model: Model)
 	local y = TOP + 1.8
-	for _, x in { -44, -27, 28, 43 } do
+	for _, x in { -44, -36, 36, 43 } do
 		Kit.sconce(model, Kit.frame(walkSide(NORTH_OUT), x, y))
 	end
 	for _, x in { -32, 32 } do

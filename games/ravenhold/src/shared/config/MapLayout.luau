@@ -135,8 +135,8 @@ MapLayout.LADDERS = {
 -- DefenseService creates the pads; WorldService keeps these spots clear.
 MapLayout.PADS = {
 	{ id = "N1", kind = "wall", position = p(-52, 22, -49) },
-	{ id = "N2", kind = "wall", position = p(-20, 22, -49) },
-	{ id = "N3", kind = "wall", position = p(20, 22, -49) },
+	{ id = "N2", kind = "wall", position = p(-26, 22, -49) }, -- clear of the gatehouse towers (x +-9..19.5),
+	{ id = "N3", kind = "wall", position = p(26, 22, -49) }, -- so a ballista here sees the road
 	{ id = "N4", kind = "wall", position = p(52, 22, -49) },
 	{ id = "W1", kind = "wall", position = p(-69, 22, -24) },
 	{ id = "W2", kind = "wall", position = p(-69, 22, 24) },

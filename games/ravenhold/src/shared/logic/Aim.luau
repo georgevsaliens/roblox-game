@@ -1,7 +1,7 @@
 --!strict
 -- Aiming: which way the knight turns to face the mouse's point, how fast,
--- where the mouse ray meets the ground, whether a client's aim point is
--- acceptable, how near a line passes a target, and where a missed shot lands.
+-- where the mouse ray meets the ground, how near a line passes a target, and
+-- where a missed shot lands.
 -- Pure: numbers only, no game or Instances.
 
 local Aim = {}
@@ -42,24 +42,6 @@ function Aim.groundPoint(
 		return nil, nil, nil
 	end
 	return ox + dx * t, planeY, oz + dz * t
-end
-
--- Whether an aim point from a client is usable: finite, and within
--- `maxDistance` of the knight at (ox, oy, oz).
-function Aim.validPoint(
-	x: number,
-	y: number,
-	z: number,
-	ox: number,
-	oy: number,
-	oz: number,
-	maxDistance: number
-): boolean
-	if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)) then
-		return false
-	end
-	local dx, dy, dz = x - ox, y - oy, z - oz
-	return dx * dx + dy * dy + dz * dz <= maxDistance * maxDistance
 end
 
 -- How far along a line from (ox, oy, oz) in the unit direction (ux, uy, uz),
