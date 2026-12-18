@@ -1,13 +1,17 @@
 --!strict
 -- Knights' weapons. Every owned weapon is a Tool in the backpack, given again
--- on each respawn, with the best melee weapon in hand. Swings are decided
--- here on Tool.Activated: a melee weapon hits up to `maxTargets` invaders in
--- an arc in front of the knight; a bow or crossbow aims itself at the invader
--- the knight faces (or the nearest one) so nobody has to aim precisely.
+-- on each respawn, with the best melee weapon in hand. A melee swing is
+-- decided here on Tool.Activated: it hits up to `maxTargets` invaders in an arc
+-- in front of the knight (the client turns the knight to face the mouse
+-- cursor). A bow or crossbow fires on Remotes.Shoot: with an aim point (the
+-- mouse) the arrow flies along that line; without one (touch, gamepad) it aims
+-- itself at the invader the knight faces, or the nearest one with a clear shot.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Aim = require(ReplicatedStorage.Shared.logic.Aim)
+local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
@@ -20,6 +24,8 @@ local AIM_CONE = math.rad(40) -- ranged weapons prefer invaders within this angl
 local NEAR_FALLBACK = 60 -- otherwise they shoot the nearest invader this close
 local SAME_LEVEL = 8 -- melee reaches invaders within this height
 local NO_TARGET_TOAST_INTERVAL = 3
+local MAX_AIM_DISTANCE = 1000 -- an aim point farther than this from the knight is refused
+local ARROW_WIDTH = 2.5 -- an aimed arrow hits an invader its line passes this near (plus the body)
 
 local WeaponService = {}
 
@@ -30,6 +36,13 @@ end
 
 local lastSwing: { [Player]: number } = {}
 local lastNoTarget: { [Player]: number } = {}
+
+-- The same rule as CombatService.clearShot: raycasting as Debris skips every
+-- fighter and body, and RespectCanCollide skips pass-through scenery, so only
+-- what a knight would bump into stops an arrow.
+local shotParams = RaycastParams.new()
+shotParams.CollisionGroup = CollisionGroups.DEBRIS
+shotParams.RespectCanCollide = true
 
 -- The invaders a melee swing from `origin` toward `look` reaches, nearest first.
 local function meleeHits(
@@ -101,7 +114,13 @@ local function meleeSwing(player: Player, weapon: Weapons.Weapon, root: BasePart
 	end
 end
 
-local function pickRangedTarget(root: BasePart, reach: number): CombatService.Unit?
+local function aimPoint(unit: CombatService.Unit): Vector3
+	return unit.root.Position + Vector3.new(0, 0.5, 0)
+end
+
+-- The invader a bow aims itself at: the one most nearly ahead, then the
+-- nearest, skipping any with no clear line from `from` (the bow).
+local function pickRangedTarget(root: BasePart, from: Vector3, reach: number): CombatService.Unit?
 	local origin = root.Position
 	local look = root.CFrame.LookVector
 	local flatLook = Vector3.new(look.X, 0, look.Z)
@@ -121,7 +140,7 @@ local function pickRangedTarget(root: BasePart, reach: number): CombatService.Un
 				if angle <= AIM_CONE then
 					-- Prefer what is straight ahead, then what is close.
 					local score = angle * 60 + distance
-					if score < bestScore then
+					if score < bestScore and CombatService.clearShot(from, aimPoint(unit)) then
 						best = unit
 						bestScore = score
 					end
@@ -132,57 +151,137 @@ local function pickRangedTarget(root: BasePart, reach: number): CombatService.Un
 	if best then
 		return best
 	end
-	local nearest = CombatService.nearest(CombatService.enemies(), origin, NEAR_FALLBACK)
+	local nearest = CombatService.nearest(CombatService.enemies(), origin, NEAR_FALLBACK, function(unit)
+		return CombatService.clearShot(from, aimPoint(unit))
+	end)
 	return nearest
 end
 
-local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, tool: Tool)
-	local target = pickRangedTarget(root, weapon.reach)
-	if not target then
-		local now = os.clock()
-		if now - (lastNoTarget[player] or 0) > NO_TARGET_TOAST_INTERVAL then
-			lastNoTarget[player] = now
-			Remotes.Notify:FireClient(player, StateNames.Notify.TOAST, "No invader in range")
-		end
-		return
+-- Where an arrow from `from` toward `aim` stops, within `reach`: the first
+-- invader its line passes near, else the first solid part of the world, else
+-- full reach. Returns the invader hit, if any, and the stopping point.
+local function traceShot(from: Vector3, aim: Vector3, reach: number): (CombatService.Unit?, Vector3)
+	local offset = aim - from
+	if offset.Magnitude < 0.1 then
+		return nil, from
 	end
+	local direction = offset.Unit
+	local length = reach
+	local wall = workspace:Raycast(from, direction * reach, shotParams)
+	if wall then
+		length = wall.Distance
+	end
+	local hit: CombatService.Unit? = nil
+	for unit in CombatService.enemies() do
+		if CombatService.alive(unit) then
+			local p = unit.root.Position
+			local t, distance =
+				Aim.alongLine(from.X, from.Y, from.Z, direction.X, direction.Y, direction.Z, length, p.X, p.Y, p.Z)
+			if t > 0 and t < length and distance <= ARROW_WIDTH + unit.radius then
+				hit = unit
+				length = t
+			end
+		end
+	end
+	return hit, from + direction * length
+end
+
+-- Shoots toward `aim`, or with no aim at the invader the bow picks itself.
+local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, tool: Tool, aim: Vector3?)
 	local handle = tool:FindFirstChild("Handle")
 	local from = if handle and handle:IsA("BasePart") then handle.Position else root.Position + Vector3.new(0, 1.5, 0)
-	local to = target.root.Position + Vector3.new(0, 0.5, 0)
+	local target: CombatService.Unit?
+	local to: Vector3
+	if aim then
+		target, to = traceShot(from, aim, weapon.reach)
+		if to == from then
+			return
+		end
+	else
+		target = pickRangedTarget(root, from, weapon.reach)
+		if not target then
+			local now = os.clock()
+			if now - (lastNoTarget[player] or 0) > NO_TARGET_TOAST_INTERVAL then
+				lastNoTarget[player] = now
+				Remotes.Notify:FireClient(player, StateNames.Notify.TOAST, "No invader in range")
+			end
+			return
+		end
+		to = aimPoint(target)
+	end
 	local speed = if weapon.id == "crossbow" then 170 else 140
 	local duration = (to - from).Magnitude / speed
 	Remotes.Projectile:FireAllClients(if weapon.id == "crossbow" then "bolt" else "arrow", from, to, duration)
+	if not target then
+		return
+	end
+	local struck: CombatService.Unit = target
 	local level = PlayerDataService.level(player)
 	task.delay(duration, function()
-		CombatService.damageEnemy(target, weapon.damage, weapon.armorPierce, player, nil, level, from, weapon.knockback)
+		CombatService.damageEnemy(struck, weapon.damage, weapon.armorPierce, player, nil, level, from, weapon.knockback)
 	end)
 end
 
-local function onActivated(player: Player, tool: Tool)
+local function weaponOf(tool: Tool): Weapons.Weapon?
 	local id = tool:GetAttribute("WeaponId")
-	local weapon = if type(id) == "string" then byId[id] else nil
-	if not weapon then
-		return
-	end
+	return if type(id) == "string" then byId[id] else nil
+end
+
+-- The knight's root if they are alive and holding `tool`, and their weapon is
+-- off cooldown (which this starts again).
+local function ready(player: Player, tool: Tool, weapon: Weapons.Weapon): BasePart?
 	local character = player.Character
 	if not character or tool.Parent ~= character then
-		return
+		return nil
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
-		return
+		return nil
 	end
 	local now = os.clock()
 	if now - (lastSwing[player] or 0) < weapon.cooldown * 0.9 then
-		return
+		return nil
 	end
 	lastSwing[player] = now
-	if weapon.kind == "ranged" then
-		rangedShot(player, weapon, root, tool)
-	else
+	return root
+end
+
+-- Melee only: bows and crossbows fire on Remotes.Shoot, which carries the aim.
+local function onActivated(player: Player, tool: Tool)
+	local weapon = weaponOf(tool)
+	if not weapon or weapon.kind ~= "melee" then
+		return
+	end
+	local root = ready(player, tool, weapon)
+	if root then
 		meleeSwing(player, weapon, root)
 	end
+end
+
+-- A request to shoot the bow or crossbow in hand, toward `aim` or (nil) auto-aimed.
+local function onShoot(player: Player, aim: unknown)
+	if aim ~= nil and typeof(aim) ~= "Vector3" then
+		return
+	end
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local weapon = if tool then weaponOf(tool) else nil
+	if not tool or not weapon or weapon.kind ~= "ranged" then
+		return
+	end
+	local root = ready(player, tool, weapon)
+	if not root then
+		return
+	end
+	local point: Vector3? = if typeof(aim) == "Vector3" then aim else nil
+	if point then
+		local o = root.Position
+		if not Aim.validPoint(point.X, point.Y, point.Z, o.X, o.Y, o.Z, MAX_AIM_DISTANCE) then
+			return
+		end
+	end
+	rangedShot(player, weapon, root, tool, point)
 end
 
 local function makeTool(player: Player, weapon: Weapons.Weapon): Tool
@@ -258,6 +357,7 @@ local function onPlayerAdded(player: Player)
 end
 
 function WeaponService.Init()
+	Remotes.Shoot.OnServerEvent:Connect(onShoot)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
