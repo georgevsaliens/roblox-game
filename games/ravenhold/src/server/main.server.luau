@@ -3,9 +3,28 @@
 -- Every service is listed here. Init runs for all of them first, then Start.
 -- Start must not yield: spawn a thread for anything that waits.
 
+local folder = script.Parent.services
+
 type Service = { Init: () -> (), Start: () -> () }
 
-local services: { Service } = {}
+-- Order matters: collision groups before the world uses them, the world
+-- before anything stands in it, player data and combat before the systems
+-- that pay rewards and deal damage, and GameService last because it runs
+-- the siege with all of them.
+local services: { Service } = {
+	require(folder.CollisionService),
+	require(folder.WorldService),
+	require(folder.PlayerDataService),
+	require(folder.CombatService),
+	require(folder.GateService),
+	require(folder.PrincessService),
+	require(folder.EnemyService),
+	require(folder.TroopService),
+	require(folder.DefenseService),
+	require(folder.WeaponService),
+	require(folder.ShopService),
+	require(folder.GameService),
+}
 
 for _, service in services do
 	service.Init()

@@ -3,9 +3,20 @@
 -- Every controller is listed here. Init runs for all of them first, then Start.
 -- Start must not yield: spawn a thread for anything that waits.
 
+local folder = script.Parent.controllers
+
 type Controller = { Init: () -> (), Start: () -> () }
 
-local controllers: { Controller } = {}
+-- Shop needs Notify, Tutorial needs Shop, Weapon needs Effects.
+local controllers: { Controller } = {
+	require(folder.NotifyController),
+	require(folder.HudController),
+	require(folder.ShopController),
+	require(folder.TutorialController),
+	require(folder.SummaryController),
+	require(folder.EffectsController),
+	require(folder.WeaponController),
+}
 
 for _, controller in controllers do
 	controller.Init()
