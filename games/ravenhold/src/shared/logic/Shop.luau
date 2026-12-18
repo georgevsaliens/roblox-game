@@ -13,7 +13,7 @@ local Weapons = require("../config/Weapons")
 export type Category = "weapon" | "armor" | "troop"
 export type Buyer = {
 	gold: number,
-	wave: number, -- the wave being fought, or about to be fought in a Prepare break
+	wave: number, -- GameState.Wave: the wave being fought or prepared for (0 counts as 1)
 	ownedWeapons: { [string]: boolean },
 	armorTier: number,
 	meleeTroops: number,
@@ -87,22 +87,13 @@ function Shop.check(category: string, id: string, buyer: Buyer): (boolean, strin
 		return false, "Unknown item", 0
 	end
 
-	if unlockWave > buyer.wave then
+	if unlockWave > math.max(buyer.wave, 1) then
 		return false, `{name} unlocks at wave {unlockWave}`, 0
 	end
 	if buyer.gold < price then
 		return false, `Not enough gold ({price} needed)`, 0
 	end
 	return true, `Bought {name}!`, price
-end
-
--- Parses Player.OwnedWeapons ("a,b,c") into a set.
-function Shop.parseOwned(text: string): { [string]: boolean }
-	local owned: { [string]: boolean } = {}
-	for id in string.gmatch(text, "[^,]+") do
-		owned[id] = true
-	end
-	return owned
 end
 
 return Shop

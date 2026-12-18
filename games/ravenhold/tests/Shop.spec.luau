@@ -54,9 +54,7 @@ return {
 		assert(not (Shop.check("weapon", "laser", buyer())))
 	end,
 
-	["owned list parses from the attribute text"] = function()
-		local owned = Shop.parseOwned("arming_sword,longbow")
-		assert(owned.arming_sword and owned.longbow and not owned.halberd)
-		assert(next(Shop.parseOwned("")) == nil)
+	["wave 0 counts as wave 1"] = function()
+		assert((Shop.check("troop", "militia", buyer({ wave = 0 }))))
 	end,
 }
