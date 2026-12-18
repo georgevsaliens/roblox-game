@@ -44,7 +44,8 @@ not only playtest.
 How to see it: open github.com/georgevsaliens/roblox-game while signed in as
 George. The front page shows the README; `CONTRIBUTING.md` sits beside it.
 
-Verified: `lune run check` passes. No code changed.
+Verified: `lune run check` passes. No code changed. CI ran for the first time and
+passed on both pull requests (#1 `chore/many-games`, #2 this branch).
 Not verified: that the cousin can follow `CONTRIBUTING.md` from a fresh machine.
 
 ## 2026-12-16: One repo for every game (branch `chore/many-games`)
