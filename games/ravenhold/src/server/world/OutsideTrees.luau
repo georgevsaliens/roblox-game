@@ -10,6 +10,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Valley = require(ReplicatedStorage.Shared.logic.Valley)
 local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Build = require(script.Parent.Build)
 local Kit = require(script.Parent.OutsideKit)
@@ -310,14 +311,14 @@ function OutsideTrees.build(map: Instance)
 	local forest = Build.model("Forest", map)
 	local floor = Build.model("Undergrowth", map)
 	for _, spot in WorldPlan.treeSpots() do
-		if not Kit.farmland(spot.x, spot.z) then
+		if not Kit.farmland(spot.x, spot.z) and not Valley.reserved(spot.x, spot.z) then
 			tree(forest, spot)
 			undergrowth(floor, spot)
 		end
 	end
 	local rocks = Build.model("Rocks", map)
 	for _, spot in WorldPlan.rockSpots() do
-		if Kit.farmland(spot.x, spot.z) then
+		if Kit.farmland(spot.x, spot.z) or Valley.reserved(spot.x, spot.z) then
 			continue
 		end
 		local size = spot.size * 1.6

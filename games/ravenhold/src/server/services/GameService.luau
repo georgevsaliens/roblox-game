@@ -28,7 +28,7 @@ local Phases = StateNames.Phases
 local PRINCESS_HEAL_BETWEEN_WAVES = 0.3
 local GATE_MEND_BETWEEN_WAVES = 0.3
 local CLEARED_PAUSE = 4
-local FIRST_CLOCK = 13.5 -- early afternoon at wave 1
+local FIRST_CLOCK = 15.2 -- mid-afternoon at wave 1
 local LAST_CLOCK = 18.3 -- the sun setting at wave 20
 local CLOCK_TWEEN_SECONDS = 8
 

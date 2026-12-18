@@ -1410,9 +1410,9 @@ end
 -- and a broken wattle fence in the east corner by the wrecked cart.
 local function fieldBounds(parent: Instance)
 	local model = Build.model("FieldBounds", parent)
-	boundary(model, "wall", { { -129, -123 }, { -129, -56 } }, { 30 })
+	boundary(model, "wall", { { -129, -112 }, { -129, -56 } }, { 30 })
 	boundary(model, "wall", { { -129, -104 }, { -100, -104 } }, { 14 })
-	boundary(model, "hedge", { { 129, -123 }, { 129, -56 } })
+	boundary(model, "hedge", { { 129, -112 }, { 129, -56 } })
 	boundary(model, "wattle", { { 128, -107 }, { 103, -107 } }, nil, 0.45)
 	burntHut(model, CFrame.new(-114, Ground.heightAt(-114, -114), -114) * CFrame.Angles(0, math.rad(8), 0))
 	burntHaystack(model, -101, -118)

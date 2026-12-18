@@ -489,13 +489,13 @@ local function refreshMarker(pad: PadState, cheapest: number?)
 			for _, defense in defensesFor(pad.kind) do
 				soonest = math.min(soonest, defense.unlockWave)
 			end
-			label.Text = if cheapest then `⚒ BUILD · {cheapest}g` else `🔒 WAVE {soonest}`
+			label.Text = if cheapest then `BUILD · {cheapest}g` else `WAVE {soonest}`
 			label.TextColor3 = if canBuild then GOLD else Color3.fromRGB(190, 180, 160)
 		end
 	end
 	for _, child in pad.part:GetChildren() do
 		if child:IsA("BasePart") and child.Name == "Glow" then
-			child.Transparency = if pad.built == nil and canBuild then 0.15 else 1
+			child.Transparency = if pad.built == nil and canBuild then 0.48 else 1
 		end
 	end
 end
@@ -787,8 +787,8 @@ local function makePad(info: MapLayout.Pad): PadState
 		glow.CastShadow = false
 		glow.Material = Enum.Material.Neon
 		glow.Color = GOLD
-		glow.Size = Vector3.new(PAD_SIZE, 0.12, 0.3)
-		glow.CFrame = slab.CFrame * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0.2, PAD_SIZE / 2 - 0.15)
+		glow.Size = Vector3.new(PAD_SIZE, 0.09, 0.15)
+		glow.CFrame = slab.CFrame * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0.2, PAD_SIZE / 2 - 0.075)
 		glow.Parent = slab
 	end
 	local promptPoint = Instance.new("Attachment")
@@ -799,14 +799,14 @@ local function makePad(info: MapLayout.Pad): PadState
 	marker.Name = "Marker"
 	-- Sized in pixels so it stays small up close, and hidden far away so the
 	-- pads across the castle do not clutter the screen.
-	marker.Size = UDim2.fromOffset(150, 34)
+	marker.Size = UDim2.fromOffset(124, 24)
 	marker.StudsOffset = Vector3.new(0, 5.5, 0)
-	marker.MaxDistance = 55
+	marker.MaxDistance = 38
 	marker.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = "⚒ BUILD"
+	label.Text = "BUILD"
 	label.TextColor3 = GOLD
 	label.TextStrokeTransparency = 0.3
 	label.TextScaled = true

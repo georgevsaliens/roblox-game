@@ -8,7 +8,7 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 17,700 parts after the desktop camera and castle pass, under the 20,000 budget in
+- **Why:** the map is large and generated (about 19,500 parts after the valley redesign, under the 20,000 budget in
   `art-direction.md`, plus
   the terrain height map that `Ground.luau` writes), and the
   gameplay rules (roads, pads, posts, the breach route) read the same layout
@@ -49,3 +49,10 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   (apart from a few hedgerow oaks placed by `OutsideField`), so the fields,
   walls and hedges read as open country. Change the band there, not in the tree
   or field code.
+
+- **Exploration routes.** Keep the siege corridors flat. Valley.height shapes
+  the abbey hill, mill bank and waterfall outside the combat roads. Valley.reserved
+  keeps the main tree and rock scatter away from the walks. Test the trail,
+  footbridge and boardwalk with a radius-two, no-jump path. For the two keep
+  stairs use actual knight movement too. Studio found no generic no-jump path
+  for those stairs even though the knight walked up both.

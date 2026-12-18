@@ -508,7 +508,7 @@ local function settle(soldier: Soldier, now: number)
 	soldier.progressAt = now
 end
 
-type Assignments = { [CombatService.Unit]: number }
+type Assignments = { [CombatService.Unit]: Follow.Enemy }
 
 local function meleeDuel(owner: Player, knight: BasePart): Follow.Duel?
 	local character = owner.Character
@@ -526,30 +526,60 @@ local function meleeDuel(owner: Player, knight: BasePart): Follow.Duel?
 	}
 end
 
+local function nearby(centre: Vector3, assigned: Assignments): Assignments
+	local enemies: Assignments = {}
+	for enemy, state in assigned do
+		local at = enemy.root.Position
+		if
+			CombatService.alive(enemy)
+			and math.abs(at.Y - centre.Y) <= SAME_LEVEL
+			and flatDistance(centre, at) - enemy.radius <= GUARD_RADIUS
+		then
+			enemies[enemy] = state
+		end
+	end
+	return enemies
+end
+
+-- Share duel reservations and a common flank direction across all owners.
+local function assignDuels(): Assignments
+	local assigned: Assignments = {}
+	for enemy in CombatService.enemies() do
+		if CombatService.alive(enemy) and not enemy.root.Anchored then
+			assigned[enemy] = { position = point(enemy.root.Position), radius = enemy.radius, assigned = 0 }
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local knight = ownerRoot(player)
+		if knight then
+			local duel = meleeDuel(player, knight)
+			if duel then
+				local opponent = Follow.opponent(nearby(knight.Position, assigned), duel)
+				if opponent then
+					local state = assigned[opponent]
+					state.dueling = true
+					state.flankOrigin = state.flankOrigin or duel.position
+				end
+			end
+		end
+	end
+	return assigned
+end
+
 local function chooseTarget(soldier: Soldier, knight: BasePart?, assigned: Assignments): CombatService.Unit?
 	local position = soldier.unit.root.Position
 	if knight and flatDistance(position, knight.Position) > LEASH then
 		return nil
 	end
 	local centre = if knight then knight.Position else position
-	local enemies: { [CombatService.Unit]: Follow.Enemy } = {}
-	for enemy in CombatService.enemies() do
-		if CombatService.alive(enemy) and not enemy.root.Anchored then
-			local at = enemy.root.Position
-			if math.abs(at.Y - centre.Y) <= SAME_LEVEL and flatDistance(centre, at) - enemy.radius <= GUARD_RADIUS then
-				enemies[enemy] = { position = point(at), radius = enemy.radius, assigned = assigned[enemy] or 0 }
-			end
-		end
-	end
-	local duel = if knight then meleeDuel(soldier.owner, knight) else nil
-	return Follow.target(enemies, point(position), duel)
+	return Follow.target(nearby(centre, assigned), point(position))
 end
 
 -- Step clear of the knight and other helpers when there is safe footing.
 -- Leave the original pursuit and pathfinding alone on narrow or blocked ground.
-local function flankPlace(soldier: Soldier, knight: BasePart, enemy: CombatService.Unit, index: number): Vector3?
+local function flankPlace(soldier: Soldier, origin: Follow.Point, enemy: CombatService.Unit, index: number): Vector3?
 	local at = enemy.root.Position
-	local back = Vector3.new(knight.Position.X - at.X, 0, knight.Position.Z - at.Z)
+	local back = Vector3.new(origin.x - at.X, 0, origin.z - at.Z)
 	if back.Magnitude < 0.1 then
 		return nil
 	end
@@ -575,8 +605,11 @@ local function think(soldier: Soldier, now: number, assigned: Assignments)
 	local knight = ownerRoot(soldier.owner)
 	local target = chooseTarget(soldier, knight, assigned)
 	if target then
-		local index = assigned[target] or 0
-		assigned[target] = index + 1
+		local state = assigned[target]
+		local index = state.assigned
+		state.assigned += 1
+		local origin = state.flankOrigin or point(if knight then knight.Position else position)
+		state.flankOrigin = origin
 		local enemyAt = target.root.Position
 		local distance = flatDistance(position, enemyAt) - target.radius
 		local inReach = distance <= def.reach and math.abs(enemyAt.Y - position.Y) <= REACH_RISE
@@ -587,8 +620,11 @@ local function think(soldier: Soldier, now: number, assigned: Assignments)
 			strike(soldier, target)
 		else
 			local flank: Vector3? = nil
-			if knight and (index > 0 or flatDistance(knight.Position, enemyAt) <= def.reach + target.radius) then
-				flank = flankPlace(soldier, knight, target, index)
+			if
+				knight
+				and (state.dueling or index > 0 or flatDistance(knight.Position, enemyAt) <= def.reach + target.radius)
+			then
+				flank = flankPlace(soldier, origin, target, index)
 			end
 			if inReach and (not flank or flatDistance(position, flank) <= 2) then
 				settle(soldier, now)
@@ -670,7 +706,10 @@ function TroopService.Start()
 		end
 		elapsed = 0
 		local now = os.clock()
-		local assigned: Assignments = {}
+		if next(soldiers) == nil then
+			return
+		end
+		local assigned = assignDuels()
 		for soldier in soldiers do
 			if CombatService.alive(soldier.unit) then
 				local ok, err = pcall(think, soldier, now, assigned)

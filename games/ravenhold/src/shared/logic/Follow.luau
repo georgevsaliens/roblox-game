@@ -42,6 +42,8 @@ export type Enemy = {
 	position: Point,
 	radius: number,
 	assigned: number,
+	dueling: boolean?,
+	flankOrigin: Point?,
 }
 
 export type Duel = {
@@ -57,7 +59,7 @@ end
 
 -- Estimate the knight's next melee hit: nearest in the swing, otherwise
 -- nearest in reach. Leave only that one opponent for the knight.
-local function opponent<T>(enemies: { [T]: Enemy }, duel: Duel): T?
+function Follow.opponent<T>(enemies: { [T]: Enemy }, duel: Duel): T?
 	local origin, look = duel.position, duel.look
 	local front: T? = nil
 	local nearest: T? = nil
@@ -82,22 +84,22 @@ local function opponent<T>(enemies: { [T]: Enemy }, duel: Duel): T?
 	return front or nearest
 end
 
--- Cover other invaders evenly, breaking ties by distance from this soldier.
--- With nobody else left, help the knight.
-function Follow.target<T>(enemies: { [T]: Enemy }, position: Point, duel: Duel?): T?
-	local reserved = if duel then opponent(enemies, duel) else nil
+-- Spread across unoccupied enemies first. When all are dueling,
+-- distribute help across those fights using the same distance tie-break.
+function Follow.target<T>(enemies: { [T]: Enemy }, position: Point): T?
 	local best: T? = nil
-	local fewest, closest = math.huge, math.huge
+	local busy, fewest, closest = true, math.huge, math.huge
 	for id, enemy in enemies do
-		if id ~= reserved then
-			local distance = flat(position, enemy.position) - enemy.radius
-			if enemy.assigned < fewest or (enemy.assigned == fewest and distance < closest) then
-				best = id
-				fewest, closest = enemy.assigned, distance
-			end
+		local dueling = enemy.dueling == true
+		local distance = flat(position, enemy.position) - enemy.radius
+		if
+			(busy and not dueling)
+			or (busy == dueling and (enemy.assigned < fewest or (enemy.assigned == fewest and distance < closest)))
+		then
+			best, busy, fewest, closest = id, dueling, enemy.assigned, distance
 		end
 	end
-	return best or reserved
+	return best
 end
 
 -- Approach from alternating flanks, leaving the line back to the knight

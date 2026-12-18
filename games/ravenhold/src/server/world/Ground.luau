@@ -17,8 +17,8 @@
 -- earth tones with turf between, barer toward the middle; mud, gravel and
 -- stones at the water, banks of earth breaking up into turf; rock on steep
 -- slopes. The water stands at WATER_Y, low enough under the bridge deck that
--- its arches read (Bridge.luau springs them just under it); BridgeRiver keeps
--- its own copy of the level for the reeds and driftwood.
+-- its arches read (Bridge.luau springs them just under it); BridgeRiver reads
+-- this level for the reeds and driftwood.
 -- Gotchas (docs/notes/terrain-scripting.md): never set Terrain.Decoration or
 -- GrassLength, SetMaterialColor rejects Water, and LeafyGrass grows no blades
 -- (Grass is used only on meadows and in the forest, away from the roads, the
@@ -27,6 +27,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
+local Valley = require(ReplicatedStorage.Shared.logic.Valley)
 local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 
 local M = Enum.Material
@@ -48,13 +49,14 @@ local MAX_HEIGHT = 340
 local YIELD_SECONDS = 1 / 30
 
 local WATER_Y = -5
+Ground.WATER_Y = WATER_Y
 local RIVER_BED_Y = -13
 local RIVER_CENTRE_Z = (MapLayout.RIVER.minZ + MapLayout.RIVER.maxZ) / 2
 local RIVER_HALF = (MapLayout.RIVER.maxZ - MapLayout.RIVER.minZ) / 2
 -- The flat bed; the banks slope up over the last 7 studs, so the water's
 -- edge (about 15.3 from the centre line) meets the bridge's abutments.
 local RIVER_FLAT_HALF = RIVER_HALF - 7
-local RIVER_BEND_X = MapLayout.RIVER.maxX -- straight inside the river box
+local RIVER_BEND_X = 310 -- clear of the cultivated banks
 
 -- How far beyond the open ground the hills start to rise.
 local FLAT_MARGIN = 8
@@ -93,10 +95,10 @@ local function ridged(x: number, z: number, scale: number, seed: number): number
 end
 
 -- The river's centre line: straight across the map, then bending north beyond
--- the river box so its ends are hidden behind the mountains.
+-- the farms so its ends are hidden behind the mountains.
 local function riverZ(x: number): number
 	local beyond = math.max(math.abs(x) - RIVER_BEND_X, 0)
-	return RIVER_CENTRE_Z - beyond * beyond / 420
+	return RIVER_CENTRE_Z - beyond * beyond / 1500 + math.sin(beyond / 57) * math.min(beyond / 6, 26)
 end
 
 -- Forested hills: 0 up to FLAT_MARGIN from the open ground, rising over
@@ -119,6 +121,16 @@ local function hillHeight(x: number, z: number, open: number): number
 		local base = math.floor(k)
 		local stepped = (base + smoothstep(smoothstep(k - base))) * TERRACE
 		h += (stepped - h) * crag
+	end
+	-- Three broken ridgelines behind the castle, with gaps out to the snow.
+	local crags = math.max(
+		0,
+		1 - ((x - 266) / 137) ^ 2 - ((z - 32) / 144) ^ 2,
+		1 - ((x + 270) / 128) ^ 2 - ((z - 32) / 153) ^ 2,
+		1 - ((x + 46) / 206) ^ 2 - ((z - 244) / 103) ^ 2
+	)
+	if crags > 0 then
+		h += smoothstep(crags * 1.45) * (64 + 54 * ridged(x, z, 118, 11.7) + 42 * fbm(x, z, 56, 4.4, 3))
 	end
 	return math.max(h * blend, 0)
 end
@@ -143,12 +155,12 @@ local function mountainHeight(x: number, z: number): number
 	if d < 500 then
 		return 0
 	end
-	local foot = smoothstep((d - 500) / 260) * 36
+	local foot = smoothstep((d - 500) / 260) * 54
 	local nearMask = smoothstep((fbm(x, z, 320, 11.3, 2) + 0.12) / 0.3)
 	local nearBand = smoothstep((d - 590) / 90) * (1 - smoothstep((d - 730) / 80))
 	local near = nearBand * nearMask * (36 + 64 * ridged(x, z, 150, 12.9) ^ 1.5)
-	local far = smoothstep((d - 760) / 150) * (100 + 150 * ridged(x, z, 210, 14.1) ^ 2 + 50 * fbm(x, z, 170, 15.7, 3))
-	local detail = fbm(x, z, 45, 17.9, 2) * 14 * smoothstep((d - 560) / 200)
+	local far = smoothstep((d - 760) / 150) * (85 + 112 * ridged(x, z, 290, 14.1) ^ 1.4 + 115 * fbm(x, z, 245, 15.7, 4))
+	local detail = fbm(x, z, 55, 17.9, 3) * 27 * smoothstep((d - 560) / 200)
 	local valley = 0.12 + 0.88 * smoothstep((math.abs(z - riverZ(x)) - 36) / 230)
 	return math.max((foot + near + far + detail) * valley, 0)
 end
@@ -157,6 +169,7 @@ end
 -- all open ground except the river channel, which dips to the bed.
 local function heightFrom(x: number, z: number, open: number): number
 	local land = math.min(hillHeight(x, z, open) + meadowHeight(x, z, open) + mountainHeight(x, z), MAX_HEIGHT)
+	land = Valley.height(x, z, open, land)
 	local dz = math.abs(z - riverZ(x))
 	if dz < RIVER_HALF then
 		local bank
@@ -193,8 +206,8 @@ local function near(x: number, z: number, point: MapLayout.Point, radius: number
 end
 
 -- Grass (with blades) grows only this far from road centre lines and the walls.
-local GRASS_ROAD = 26
-local GRASS_WALL = WorldPlan.CASTLE_APRON + 10
+local GRASS_ROAD = 19
+local GRASS_WALL = 10
 local CAMPS = { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east }
 local GATE_APRON = { x = MapLayout.GATE_FRONT.x, y = 0, z = MapLayout.GATE_FRONT.z - 4 }
 
@@ -262,6 +275,9 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 		end
 	end
 
+	if Valley.onPath(x, z) then
+		return if fine > 0.24 then M.Mud else M.Ground
+	end
 	-- Roads: packed earth with dry gravelly stretches down the middle and
 	-- damp hollows, the edges fraying into turf.
 	local edge = 6.5 + patch * 4
@@ -400,7 +416,9 @@ local function writeChunk(terrain: Terrain, x0: number, z0: number, x1: number, 
 			local material = materialAt(x, z, h, opens[ix][iz], roads[ix][iz], slope)
 			for iy = 1, ny do
 				local y0 = bottomY + (iy - 1) * VOXEL
-				local fill = math.clamp((h - y0) / VOXEL, 0, 1)
+				-- Smooth terrain puts the surface half a cell above the
+				-- occupancy boundary. A half-filled top cell meets Y=0.
+				local fill = math.clamp((h - y0) / VOXEL - 0.5, 0, 1)
 				local water = math.clamp((WATER_Y - y0) / VOXEL, 0, 1)
 				mx[iy][iz] = if fill > 0 then material else M.Air
 				sx[iy][iz] = fill
@@ -422,8 +440,8 @@ end
 -- as wet gravel at the water and dry dust on roads and in camps, cool grey
 -- rock.
 local COLOURS = {
-	[M.LeafyGrass] = Color3.fromRGB(96, 106, 66),
-	[M.Grass] = Color3.fromRGB(104, 112, 70),
+	[M.LeafyGrass] = Color3.fromRGB(90, 102, 64),
+	[M.Grass] = Color3.fromRGB(93, 105, 63),
 	[M.Ground] = Color3.fromRGB(108, 96, 79),
 	[M.Mud] = Color3.fromRGB(90, 80, 67),
 	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),

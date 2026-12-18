@@ -10,6 +10,8 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Next
 
+- [ ] Check militia following up both keep stairs and two knights fighting side by side with hired troops. Solo player traversal passed, but generic no-jump paths did not find both stairs.
+
 - [ ] Physical mouse check of shoulder camera sensitivity, zoom and bow aim, including close to a wall
 - [ ] Trace the pre-existing Studio asset type mismatch for 203785492, also present before the camera and castle pass
 
@@ -25,6 +27,8 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
 
 ## Done
+
+- [x] Redesign the valley, open the great hall, rebuild the square and spread soldiers across fights
 
 - [x] [Codex] Castle, lighting, bridge, fields and camps. Desktop mouse look, UI cursor release, V vote and quieter HUD. Studio and two reviews completed.
 

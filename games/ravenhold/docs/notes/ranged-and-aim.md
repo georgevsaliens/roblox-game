@@ -40,3 +40,11 @@ type: decision
   soldier, ten a second. A soldier waiting for a path walks straight; one
   that makes no progress across the ground for 4 s (jumping in place does not
   count) or falls 120 studs behind reappears beside the knight.
+
+- **Sharing melee targets.** At each soldier tick reserve one likely opponent
+  per living knight with a melee weapon, including knights without hires.
+  Pick the least assigned nearby enemy outside those duels, then break ties
+  by distance. If everyone is dueling, split assistance the same way. Measure
+  flank slots from one shared direction per enemy so different owners cannot
+  rotate their soldiers onto the same spot. Recheck ground and line of sight
+  before taking a flank.

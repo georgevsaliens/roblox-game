@@ -6,6 +6,8 @@
 -- proves none lands on a road, the field, a camp's spawn circle or another
 -- gameplay spot; the extra pieces check the same rules where they are placed.
 
+local Abbey = require(script.Parent.Abbey)
+local RiverWalk = require(script.Parent.RiverWalk)
 local OutsideCamp = require(script.Parent.OutsideCamp)
 local OutsideField = require(script.Parent.OutsideField)
 local OutsideTrees = require(script.Parent.OutsideTrees)
@@ -18,6 +20,8 @@ function Outside.build(map: Folder)
 	OutsideCamp.build(map, "east")
 	task.wait()
 	OutsideTrees.build(map)
+	Abbey.build(map)
+	RiverWalk.build(map)
 end
 
 return Outside

@@ -64,7 +64,7 @@ local function chandelier(m: Model)
 		Kit.drum(m, at(p + v(0, 0.55, 0)), 1, 0.16, T.linen, "plaster", "Wax")
 		local wick = Kit.glow(m, at(p + v(0, 1.26, 0)), v(0.15, 0.42, 0.15), Build.rgb(255, 204, 125), "Flame")
 		if i % 4 == 0 then
-			Build.light(wick, 19, 1.65, Build.rgb(255, 211, 158))
+			Build.light(wick, 14, 0.85, Build.rgb(255, 211, 158))
 		end
 	end
 end

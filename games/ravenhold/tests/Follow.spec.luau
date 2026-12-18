@@ -34,31 +34,49 @@ local function enemy(x: number, z: number, assigned: number): Follow.Enemy
 	return { position = p(x, 3, z), radius = 1, assigned = assigned }
 end
 
+local function target(enemies: { Follow.Enemy }, position: Follow.Point, swing: Follow.Duel?): number?
+	local reserved = if swing then Follow.opponent(enemies, swing) else nil
+	for i, candidate in enemies do
+		candidate.dueling = i == reserved
+	end
+	return Follow.target(enemies, position)
+end
+
 return {
+	["protect both knights' duels and split assistance once every enemy is engaged"] = function()
+		local enemies = { enemy(0, -5, 0), enemy(10, -5, 0), enemy(20, -5, 1) }
+		enemies[1].dueling = true
+		enemies[2].dueling = true
+		assert(Follow.target(enemies, duel.position) == 3)
+		enemies[3].dueling = true
+		assert(Follow.target(enemies, duel.position) == 1)
+		enemies[1].assigned += 1
+		assert(Follow.target(enemies, duel.position) == 2)
+	end,
 	["leave the knight's swing alone even if another enemy is closer to the knight"] = function()
 		local enemies = { enemy(0, -9, 0), enemy(0, 4, 2) }
-		assert(Follow.target(enemies, p(0, 3, -8), duel) == 2)
-		assert(Follow.target(enemies, p(0, 3, -8), nil) == 1)
+		assert(target(enemies, p(0, 3, -8), duel) == 2)
+		assert(target(enemies, p(0, 3, -8), nil) == 1)
 	end,
 	["reserve the nearest fallback only within melee reach and assist when alone"] = function()
 		local enemies = { enemy(0, 4, 0), enemy(0, 10, 0) }
-		assert(Follow.target(enemies, duel.position, duel) == 2)
+		assert(target(enemies, duel.position, duel) == 2)
 		enemies[1] = enemy(0, -12, 0)
-		assert(Follow.target(enemies, duel.position, duel) == 2)
-		assert(Follow.target({ enemy(0, -4, 0) }, duel.position, duel) == 1)
-		assert(Follow.target({}, duel.position, duel) == nil)
+		assert(target(enemies, duel.position, duel) == 2)
+		assert(target({ enemy(0, -4, 0) }, duel.position, duel) == 1)
+		assert(target({}, duel.position, duel) == nil)
 	end,
 	["the first swing hit uses full distance on uneven ground"] = function()
 		local enemies = { enemy(0, -4, 0), enemy(0, -5, 0) }
 		enemies[1].position.y += 5
-		assert(Follow.target(enemies, duel.position, duel) == 1)
+		assert(target(enemies, duel.position, duel) == 1)
 	end,
 	["split up first then choose the nearest to the soldier"] = function()
 		local enemies = { enemy(0, -4, 0), enemy(10, -12, 0), enemy(-10, -12, 0) }
 		local soldier = p(-4, 3, 2)
-		assert(Follow.target(enemies, soldier, duel) == 3)
+		assert(target(enemies, soldier, duel) == 3)
 		enemies[3].assigned += 1
-		assert(Follow.target(enemies, soldier, duel) == 2)
+		assert(target(enemies, soldier, duel) == 2)
 	end,
 	["helpers approach opposite sides and have distinct places"] = function()
 		assert(Follow.flank(0) == -Follow.flank(1))

@@ -19,9 +19,9 @@ local rgb = Build.rgb
 
 local RIVER = MapLayout.RIVER
 local CENTRE_Z = (RIVER.minZ + RIVER.maxZ) / 2
-local WATER_Y = -2
+local WATER_Y = Ground.WATER_Y
 -- Reeds grow from 2 studs deep up to just above the waterline: this band of
--- distance from the river's centre line (the water's edge is at about 16.2).
+-- distance from the river's centre line (the water's edge is at about 15.3).
 local REED_NEAR, REED_FAR = 14.6, 17.4
 local REED_REACH = 220 -- how far along the river from the bridge (|x|)
 local BRIDGE_CLEAR = 15.5 -- no reeds against the bridge or its wing walls

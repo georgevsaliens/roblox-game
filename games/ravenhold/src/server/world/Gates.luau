@@ -550,6 +550,51 @@ local function rearArch(model: Model)
 	end
 end
 
+-- The horn loft bridges the inner towers. Its steep slate roof and
+-- louvred lantern mark the gate from both roads, above the archers' walk.
+local function hornLoft(model: Model)
+	local z = HALL_FRONT + 4.5
+	local cf = CFrame.new(0, HEAD, z)
+	Kit.block(model, "Loft", v(17, 12, 8), cf * CFrame.new(0, 5.8, 0), "ashlar", K.stone, "trim")
+	for _, side in { -1, 1 } do
+		local face = cf * CFrame.Angles(0, if side == 1 then math.pi else 0, 0) * CFrame.new(0, 0, -4)
+		for _, x in { -5.5, 0, 5.5 } do
+			Kit.window(model, face * CFrame.new(x, 8, 0), 2.2, 3.1)
+		end
+		Kit.block(model, "Bressummer", v(18.4, 0.7, 0.9), face * CFrame.new(0, 11.8, -0.25), "beam", K.beam, "trim")
+		for x = -8, 8, 4 do
+			Kit.rod(model, "Knee", face * v(x, 10, 0), face * v(x, 12, -1.25), 0.33, "beam", K.beam, false, "trim")
+		end
+	end
+	local ridge = HEAD + 24
+	for _, side in { -1, 1 } do
+		local eave = v(0, HEAD + 12, z + side * 5.6)
+		local top = v(0, ridge, z)
+		Kit.block(
+			model,
+			"Slate",
+			v(19, 0.6, (top - eave).Magnitude),
+			CFrame.lookAt((top + eave) / 2, top),
+			"slateRoof",
+			K.slate,
+			"trim"
+		)
+		for _, sx in { -1, 1 } do
+			local frame = CFrame.new(8.7 * sx, HEAD + 18, z + side * 2.8)
+				* CFrame.Angles(0, if side == 1 then math.pi else 0, 0)
+			Kit.wedge(model, "Gable", v(0.55, 12, 5.6), frame, "ashlar", K.stone, "trim")
+		end
+	end
+	Kit.block(model, "Ridge", v(19.2, 0.6, 0.65), CFrame.new(0, ridge, z), "iron", K.lead, "trim")
+	Kit.column(model, "Lantern", 0, z, ridge - 5, ridge + 3.5, 2.15, "planks", K.beam, "trim")
+	for i = 0, 7 do
+		local frame = CFrame.new(0, ridge + 5, z) * CFrame.Angles(0, i * math.pi / 4, 0)
+		Kit.block(model, "Post", v(0.32, 4, 0.32), frame * CFrame.new(0, 0, -1.95), "beam", K.beam, "trim")
+	end
+	Kit.cone(model, v(0, ridge + 7, z), 3.25, 12, 8, "slateRoof", K.slate)
+	Props.flag(model, v(0, ridge + 18.8, z), 8, 7, "ravenhold")
+end
+
 local function gatehouse(map: Folder)
 	local model = Build.model("Gatehouse", map)
 	for _, side in { -1, 1 } do
@@ -562,6 +607,7 @@ local function gatehouse(map: Folder)
 	portcullis(model)
 	arms(model)
 	hallParapet(model)
+	hornLoft(model)
 	rearArch(model)
 end
 

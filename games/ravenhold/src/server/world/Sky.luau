@@ -1,6 +1,6 @@
 --!strict
 -- The light over the siege: a mild, slightly hazy temperate day. GameService
--- tweens Lighting.ClockTime from 13.5 at wave 1 to 18.3 at wave 20; this sets
+-- tweens Lighting.ClockTime from 15.2 at wave 1 to 18.3 at wave 20; this sets
 -- the look and follows the clock, blending every setting between a DAY and a
 -- DUSK key, so the last waves are a soft, readable evening rather than an
 -- orange glow.
@@ -33,23 +33,23 @@ type Key = {
 	saturation: number,
 }
 
--- Early afternoon: neutral daylight, a pale grey-blue sky, shadows that read
+-- Mid-afternoon: neutral daylight, a pale grey-blue sky, shadows that read
 -- but are never black. EnvironmentDiffuseScale adds the sky's own light, so the
 -- ambient colours stay low.
 local DAY: Key = {
 	brightness = 2.6,
 	exposure = 0,
 	ambient = Color3.fromRGB(52, 55, 61),
-	outdoorAmbient = Color3.fromRGB(116, 122, 131),
+	outdoorAmbient = Color3.fromRGB(115, 126, 142),
 	sunTint = Color3.fromRGB(10, 6, 2),
 	airColour = Color3.fromRGB(196, 204, 212),
 	airDecay = Color3.fromRGB(150, 156, 164),
-	density = 0.345,
-	haze = 2.05,
+	density = 0.33,
+	haze = 2.42,
 	glare = 0,
-	grade = Color3.fromRGB(255, 251, 244),
-	contrast = 0.06,
-	saturation = -0.18,
+	grade = Color3.fromRGB(255, 246, 232),
+	contrast = 0.075,
+	saturation = -0.2,
 }
 
 -- Evening: a lower, warmer sun and a soft warm-grey haze, lifted a little so
@@ -71,7 +71,7 @@ local DUSK: Key = {
 }
 
 -- The look is DAY until this clock and DUSK from the last wave's clock on.
-local WARM_FROM = 14.5
+local WARM_FROM = 15.4
 local WARM_TO = 18.3
 
 -- The effect of this class under `parent`, reusing one already there.
@@ -109,14 +109,14 @@ local function follow(atmosphere: Atmosphere, grade: ColorCorrectionEffect)
 end
 
 function Sky.build()
-	Lighting.ClockTime = 13.5 -- GameService's first-wave clock
+	Lighting.ClockTime = 15.2 -- GameService's first-wave clock
 	-- Light the north-facing gate and hall from the road side of the castle.
 	Lighting.GeographicLatitude = -12
 	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.4
+	Lighting.ShadowSoftness = 0.28
 
 	-- Keep any skybox textures the place has; a new Sky has Roblox's default.
 	-- A small sun disc: a large one reads as a cartoon sun through the haze.
@@ -152,8 +152,8 @@ function Sky.build()
 	-- Broken white-grey cumulus. Terrain:Clear() leaves the Terrain's children.
 	local clouds = effect(workspace.Terrain, "Clouds") :: Clouds
 	clouds.Enabled = true
-	clouds.Cover = 0.62
-	clouds.Density = 0.62
+	clouds.Cover = 0.7
+	clouds.Density = 0.66
 	clouds.Color = Color3.fromRGB(228, 228, 228)
 
 	follow(atmosphere, grade)
