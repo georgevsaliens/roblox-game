@@ -126,9 +126,7 @@ local function catalogue(): { Item }
 			id = troop.id,
 			name = troop.name,
 			blurb = troop.blurb,
-			stats = `❤️ {troop.health} health · ⚔️ {troop.damage} damage · {if troop.role == "ranged"
-				then "Ranged"
-				else "Melee"}`,
+			stats = `❤️ {troop.health} health · ⚔️ {troop.damage} damage`,
 			price = troop.price,
 			unlockWave = troop.unlockWave,
 		})
@@ -157,8 +155,7 @@ local function refresh()
 
 	if currentTab == "troop" then
 		local melee = math.floor(stateNumber(StateNames.MELEE_TROOPS, 0))
-		local ranged = math.floor(stateNumber(StateNames.RANGED_TROOPS, 0))
-		subheader.Text = `Melee {melee}/{Balance.MAX_MELEE_TROOPS} · Crossbowmen {ranged}/{Balance.MAX_RANGED_TROOPS}`
+		subheader.Text = `Soldiers {melee}/{Balance.MAX_MELEE_TROOPS} · They follow you into battle`
 	elseif currentTab == "armor" then
 		local wearing = Armor[1].name
 		for _, armor in Armor do
@@ -573,7 +570,7 @@ function ShopController.Start()
 	task.spawn(function()
 		local gameState = State.waitForFolder()
 		folder = gameState
-		State.watch(gameState, { StateNames.WAVE, StateNames.MELEE_TROOPS, StateNames.RANGED_TROOPS }, refresh)
+		State.watch(gameState, { StateNames.WAVE, StateNames.MELEE_TROOPS }, refresh)
 		refresh()
 	end)
 end

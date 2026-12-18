@@ -9,7 +9,6 @@ local function buyer(overrides: { [string]: any }?): Shop.Buyer
 		ownedWeapons = { arming_sword = true },
 		armorTier = 0,
 		meleeTroops = 0,
-		rangedTroops = 0,
 	}
 	for key, value in overrides or {} do
 		(b :: any)[key] = value
@@ -43,10 +42,9 @@ return {
 		assert(not (Shop.check("armor", "mail", buyer({ armorTier = 2 }))))
 	end,
 
-	["troops stop at the number of posts"] = function()
+	["troops stop at the soldier limit"] = function()
 		assert((Shop.check("troop", "militia", buyer())))
 		assert(not (Shop.check("troop", "militia", buyer({ meleeTroops = Balance.MAX_MELEE_TROOPS }))))
-		assert(not (Shop.check("troop", "crossbowman", buyer({ rangedTroops = Balance.MAX_RANGED_TROOPS }))))
 	end,
 
 	["unknown categories and ids are refused"] = function()

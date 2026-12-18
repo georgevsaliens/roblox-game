@@ -34,8 +34,12 @@ Balance.WAVE_CLEAR_GOLD_PER_WAVE = 8
 Balance.WAVE_CLEAR_XP_PER_WAVE = 10
 
 -- Troops
-Balance.MAX_MELEE_TROOPS = 12 -- one per MapLayout.MELEE_POSTS
-Balance.MAX_RANGED_TROOPS = 8 -- one per MapLayout.RANGED_POSTS
+Balance.MAX_MELEE_TROOPS = 12 -- hired soldiers alive at once, across all knights
+
+-- Ranged attacks can miss (logic/Combat.hitChance): this is the chance a shot
+-- lands at point-blank range, falling to half of it at the shooter's full range.
+Balance.ENEMY_ARCHER_ACCURACY = 0.75
+Balance.BALLISTA_ACCURACY = 0.8
 
 -- The horde
 Balance.ENEMY_HEALTH_PER_WAVE = 0.06 -- +6% health per wave after the first

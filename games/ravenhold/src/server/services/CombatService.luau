@@ -130,6 +130,24 @@ function CombatService.alive(unit: Unit): boolean
 	return not unit.dead and unit.humanoid.Health > 0 and unit.model.Parent ~= nil
 end
 
+-- Whether a shot from `from` to `to` has a clear line: nothing solid of the
+-- world (walls, towers, the gate, rocks) in between. Raycasting as Debris
+-- skips every fighter and every body, and RespectCanCollide skips the
+-- pass-through scenery, so only what a knight would bump into blocks a shot.
+local shotParams = RaycastParams.new()
+shotParams.CollisionGroup = CollisionGroups.DEBRIS
+shotParams.RespectCanCollide = true
+
+function CombatService.clearShot(from: Vector3, to: Vector3): boolean
+	local offset = to - from
+	local length = offset.Magnitude
+	if length < 1 then
+		return true
+	end
+	-- Stop a stud short so the target's own feet or the ground under it never count.
+	return workspace:Raycast(from, offset * ((length - 1) / length), shotParams) == nil
+end
+
 -- The nearest living unit of a set within `range` of a point (measured on the
 -- ground plane, minus the unit's radius), optionally filtered.
 function CombatService.nearest(

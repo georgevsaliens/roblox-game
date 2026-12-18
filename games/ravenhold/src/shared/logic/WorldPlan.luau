@@ -346,21 +346,12 @@ function WorldPlan.fieldClear(x: number, z: number, radius: number): boolean
 	local function near(point: Point, half: number): boolean
 		return overlaps(x, z, radius, around(point, half))
 	end
-	for _, post in MapLayout.MELEE_POSTS do
-		if near(post, 2) then
-			return false
-		end
-	end
 	for _, pad in MapLayout.PADS do
 		if near(pad.position, 3) then
 			return false
 		end
 	end
-	if
-		near(MapLayout.TROOP_SPAWN_OUTSIDE, 5)
-		or near(MapLayout.SALLY_PORT_OUTSIDE, 5)
-		or near(MapLayout.GATE_FRONT, 10)
-	then
+	if near(MapLayout.SALLY_PORT_OUTSIDE, 5) or near(MapLayout.GATE_FRONT, 10) then
 		return false
 	end
 	return WorldPlan.distanceToBox(x, z, MapLayout.WALL) > radius + 12

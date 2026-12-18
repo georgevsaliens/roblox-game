@@ -276,20 +276,6 @@ looks.man_at_arms = {
 	end,
 }
 
--- A padded coat, the chevron tabard, a steel kettle hat and a bolt pouch (31 parts).
-looks.crossbowman = {
-	scale = 1,
-	dress = function(rig, skin)
-		Gear.outfit(rig, skin, C.GAMBESON, C.GAMBESON, Color3.fromRGB(70, 62, 54), C.DARK_LEATHER)
-		Gear.gambeson(rig, C.GAMBESON)
-		Gear.tabard(rig, C.ROYAL_BLUE, C.GOLD)
-		Gear.pouch(rig, C.DARK_LEATHER)
-		Gear.boots(rig, C.DARK_LEATHER)
-		Gear.helmet(rig, C.STEEL, true)
-		WeaponModels.attach(rig, "crossbow")
-	end,
-}
-
 -- Bright steel plate, the chevron tabard with a gold hem, a great helm with a
 -- blue plume, a kite shield (59 parts).
 looks.royal_knight = {
@@ -302,20 +288,6 @@ looks.royal_knight = {
 		Gear.scabbard(rig)
 		Gear.shield(rig, "kite", C.ROYAL_BLUE, C.GOLD)
 		WeaponModels.attach(rig, "longsword")
-	end,
-}
-
--- A blue hood over a padded coat, bracers and a quiver (25 parts).
-looks.post_archer = {
-	scale = 1,
-	dress = function(rig, skin)
-		Gear.outfit(rig, skin, C.GAMBESON, C.LEATHER, Color3.fromRGB(70, 62, 54), C.DARK_LEATHER)
-		Gear.gambeson(rig, C.GAMBESON)
-		Gear.belt(rig)
-		Gear.bracers(rig, C.DARK_LEATHER)
-		Gear.quiver(rig)
-		Gear.hood(rig, C.ROYAL_BLUE)
-		WeaponModels.attach(rig, "longbow")
 	end,
 }
 

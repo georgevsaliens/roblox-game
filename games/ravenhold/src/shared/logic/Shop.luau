@@ -3,7 +3,7 @@
 --
 -- The server calls Shop.check with the knight's state before taking gold.
 -- Weapons are bought once and kept for the run. Armour replaces the worn set
--- and only goes up. Troops are hired up to the number of posts.
+-- and only goes up. Troops are hired up to Balance.MAX_MELEE_TROOPS alive.
 
 local Armor = require("../config/Armor")
 local Balance = require("../config/Balance")
@@ -17,7 +17,6 @@ export type Buyer = {
 	ownedWeapons: { [string]: boolean },
 	armorTier: number,
 	meleeTroops: number,
-	rangedTroops: number,
 }
 
 local Shop = {}
@@ -76,11 +75,8 @@ function Shop.check(category: string, id: string, buyer: Buyer): (boolean, strin
 		if not troop then
 			return false, "Unknown troop", 0
 		end
-		if troop.role == "melee" and buyer.meleeTroops >= Balance.MAX_MELEE_TROOPS then
-			return false, "No room for more soldiers outside the gate", 0
-		end
-		if troop.role == "ranged" and buyer.rangedTroops >= Balance.MAX_RANGED_TROOPS then
-			return false, "Every wall post is already manned", 0
+		if buyer.meleeTroops >= Balance.MAX_MELEE_TROOPS then
+			return false, "The castle can feed no more soldiers", 0
 		end
 		name, price, unlockWave = troop.name, troop.price, troop.unlockWave
 	else

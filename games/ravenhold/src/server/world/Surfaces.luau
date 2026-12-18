@@ -6,6 +6,16 @@
 --
 --   Surfaces.apply(part, "ashlar")
 --   Build.part(parent, { ..., material = s.material, variant = s.variant })
+--
+-- Every variant was compared side by side with Roblox's own materials in a
+-- playtest (December 2026). The generated ashlar, flagstone, oak beam, slate
+-- roof and dirt textures read as cartoons (moss painted in, black outlines, a
+-- blue tint, orange pebbles), so those surfaces use Roblox's own materials
+-- (an empty variant). Part colours multiply the texture; colours that looked
+-- right in that test: rubble masonry rgb(150, 144, 134), Cobblestone
+-- (128, 124, 116), a Slate or RoofShingles roof (84, 86, 90), Wood (90, 70, 52),
+-- Ground (112, 96, 76). Roblox's Limestone and Plaster render near white even
+-- at rgb(160, 154, 142), so they need darker colours still.
 
 export type Surface = { material: Enum.Material, variant: string }
 
@@ -15,14 +25,15 @@ local Surfaces = {}
 
 Surfaces.list = {
 	-- Castle masonry
-	ashlar = { material = M.Limestone, variant = "RH_AshlarStone" }, -- dressed wall blocks
-	rubble = { material = M.Cobblestone, variant = "RH_RubbleStone" }, -- rough tower and footing stone
-	flagstone = { material = M.Slate, variant = "RH_Flagstone" }, -- walkways, keep floor, steps
+	ashlar = { material = M.Cobblestone, variant = "RH_RubbleStone" }, -- coursed wall masonry
+	rubble = { material = M.Cobblestone, variant = "" }, -- rough footings, bridge piers, small stone
+	flagstone = { material = M.Slate, variant = "" }, -- walkways, keep floor, steps, copings
 	cobbles = { material = M.Pebble, variant = "RH_Cobbles" }, -- courtyard and road paving
 	-- Timber and roofs
 	planks = { material = M.WoodPlanks, variant = "RH_OakPlanks" }, -- doors, floors, hoardings
-	beam = { material = M.Wood, variant = "RH_OakBeam" }, -- posts, frames, beams
-	slateRoof = { material = M.RoofShingles, variant = "RH_SlateRoof" }, -- tower and keep roofs
+	beam = { material = M.Wood, variant = "" }, -- posts, frames, beams
+	slateRoof = { material = M.RoofShingles, variant = "" }, -- tower and keep roofs
+	-- Garish yellow strands in close-up: keep thatch small, dark and far off.
 	thatch = { material = M.Grass, variant = "RH_Thatch" }, -- stall and hut roofs
 	plaster = { material = M.Plaster, variant = "RH_LimePlaster" }, -- timber-framed walls
 	-- Metal, cloth, leather
@@ -33,7 +44,7 @@ Surfaces.list = {
 	wool = { material = M.Fabric, variant = "RH_Wool" }, -- banners, tabards, awnings, tents
 	leather = { material = M.Leather, variant = "RH_Leather" }, -- straps, grips, belts
 	-- Ground and nature
-	dirt = { material = M.Ground, variant = "RH_Dirt" }, -- paths and camp ground on parts
+	dirt = { material = M.Ground, variant = "" }, -- paths and camp ground on parts
 	rock = { material = M.Rock, variant = "RH_MossyRock" }, -- boulders and cliffs
 	bark = { material = M.Wood, variant = "RH_Bark" }, -- tree trunks and logs
 } :: { [string]: Surface }

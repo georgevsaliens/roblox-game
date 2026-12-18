@@ -63,11 +63,14 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   (free), Flanged Mace, Longbow, Longsword, Bearded Axe, Arbalest, Halberd, War
   Hammer, Ravenhold Greatsword. Armour: Gambeson (free), Mail Hauberk, Plate
   Harness, Royal Guard Plate, each shown on the knight.
-- **Soldiers** (shop): Militia Spearman, Man-at-Arms and Royal Knight guard posts
-  outside the gate; Crossbowmen man the walls.
+- **Soldiers** (shop): Militia Spearman, Man-at-Arms and Royal Knight, all on
+  foot. Each follows the knight who hired them in a loose band and fights any
+  invader near that knight; while the knight is dead they hold where they stand.
 - **Defences** (glowing pads labelled "BUILD" with the cheapest price, or the
-  wave they open at; press E or F): Archer Post and Ballista on the walls,
-  Boiling Oil over the gate, Caltrops on the field. Each upgrades to level 3.
+  wave they open at; press E): Ballista on the walls, Boiling Oil over the
+  gate, Caltrops on the road. Each upgrades to level 3. Ranged shots (ballista
+  bolts, invader arrows) need a clear line, so walls stop them, and they miss
+  more often the farther they fly.
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
@@ -93,8 +96,8 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
    replaced the retired `Technology` setting; keep PrioritizeLightingQuality on).
 3. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
-4. Follow the tutorial card: go out through the sally port and fight, build an
-   Archer Post on a wall pad, open the SHOP and hire a soldier.
+4. Follow the tutorial card: go out through the sally port and fight, lay
+   Caltrops on a road pad, open the SHOP and hire a soldier.
 
 ## Testing shortcuts (Studio only)
 

@@ -21,6 +21,15 @@ return {
 		assert(crit and critAmount == 160, `{critAmount}`)
 	end,
 
+	["ranged shots miss more often the farther they fly"] = function()
+		assert(Combat.hitChance(0.8, 0, 100) == 0.8)
+		assert(math.abs(Combat.hitChance(0.8, 50, 100) - 0.6) < 1e-9)
+		assert(math.abs(Combat.hitChance(0.8, 100, 100) - 0.4) < 1e-9)
+		assert(math.abs(Combat.hitChance(0.8, 300, 100) - 0.4) < 1e-9)
+		assert(Combat.hitChance(1.5, 0, 100) == 1)
+		assert(math.abs(Combat.hitChance(0.8, 10, 0) - 0.4) < 1e-9)
+	end,
+
 	["damage is never below 1"] = function()
 		assert(Combat.damage(0.1, 1, 0.95, 0, 0.5) == 1)
 		assert(Combat.mitigate(1, 0.9) == 1)

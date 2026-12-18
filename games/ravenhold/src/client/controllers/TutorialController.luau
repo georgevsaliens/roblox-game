@@ -119,14 +119,14 @@ local function anyPadBuilt(): boolean
 	return false
 end
 
--- The empty wall pad nearest the knight (or nearest the spawn while dead).
-local function nearestEmptyWallPad(): Vector3?
+-- The empty road pad nearest the knight (or nearest the spawn while dead).
+local function nearestEmptyFieldPad(): Vector3?
 	local from = rootPart()
 	local origin = if from then from.Position else point(MapLayout.PLAYER_SPAWN)
 	local best: Vector3? = nil
 	local bestDistance = math.huge
 	for _, pad in buildPads() do
-		if State.string(pad, "PadKind", "") == "wall" and State.string(pad, "Built", "") == "" then
+		if State.string(pad, "PadKind", "") == "field" and State.string(pad, "Built", "") == "" then
 			local distance = (pad.Position - origin).Magnitude
 			if distance < bestDistance then
 				bestDistance = distance
@@ -154,13 +154,13 @@ local function objectiveFor(step: Tutorial.Step): Objective
 	elseif step == "build" then
 		return {
 			title = "Build a defence",
-			body = `Climb the stairs onto the wall. Stand on a glowing pad and {InputWords.interact(kind)} to build an Archer Post.`,
-			target = nearestEmptyWallPad(),
+			body = `Follow the beam to a glowing pad on the road and {InputWords.interact(kind)} to lay Caltrops. They slow and wound invaders.`,
+			target = nearestEmptyFieldPad(),
 		}
 	end
 	return {
 		title = "Hire soldiers",
-		body = "Open the SHOP and hire a Militia Spearman to fight beside you.",
+		body = "Open the SHOP and hire a Militia Spearman. Soldiers follow you and fight beside you.",
 	}
 end
 

@@ -3,8 +3,8 @@
 -- them. Level 1 costs levels[1].price to build; each later level is an upgrade
 -- costing that level's price.
 --
--- archer_post and ballista shoot the nearest enemy within `range`
--- (ballista bolts hit up to `pierce` enemies in a line).
+-- ballista shoots the nearest enemy it can see within `range` (its bolts hit
+-- up to `pierce` enemies in a line, and can miss: Balance.BALLISTA_ACCURACY).
 -- oil pours on every enemy within `radius` of the gate every `cooldown` seconds.
 -- caltrops hurt (`damage` per second) and slow (`slow`, 0 to 1) every enemy
 -- within `radius`.
@@ -29,18 +29,6 @@ export type Defense = {
 }
 
 local Defenses: { Defense } = {
-	{
-		id = "archer_post",
-		name = "Archer Post",
-		padKind = "wall",
-		blurb = "A loyal archer who shoots the nearest invader.",
-		unlockWave = 1,
-		levels = {
-			{ price = 120, damage = 16, cooldown = 1.5, range = 110, radius = 0, pierce = 1, slow = 0 },
-			{ price = 160, damage = 24, cooldown = 1.3, range = 120, radius = 0, pierce = 1, slow = 0 },
-			{ price = 260, damage = 36, cooldown = 1.0, range = 130, radius = 0, pierce = 1, slow = 0 },
-		},
-	},
 	{
 		id = "ballista",
 		name = "Ballista",
@@ -70,7 +58,7 @@ local Defenses: { Defense } = {
 		name = "Caltrops",
 		padKind = "field",
 		blurb = "Iron spikes on the road. Slow and wound the invaders.",
-		unlockWave = 2,
+		unlockWave = 1,
 		levels = {
 			{ price = 70, damage = 6, cooldown = 0, range = 0, radius = 9, pierce = 0, slow = 0.35 },
 			{ price = 110, damage = 10, cooldown = 0, range = 0, radius = 10, pierce = 0, slow = 0.45 },

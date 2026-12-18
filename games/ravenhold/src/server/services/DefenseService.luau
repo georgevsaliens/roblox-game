@@ -5,7 +5,7 @@
 -- PadKind, Built (defence id or "") and Level. Walking up to an empty pad
 -- shows one prompt per defence it can hold (E, and F for a second choice);
 -- on a built pad the prompt upgrades it. The knight who builds a defence is
--- paid for its kills. Archer posts and ballistas shoot the nearest invader,
+-- paid for its kills. Ballistas shoot the nearest invader,
 -- boiling oil scalds everyone at the gate, caltrops hurt and slow.
 
 local Players = game:GetService("Players")
@@ -19,13 +19,11 @@ local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local CombatService = require(script.Parent.CombatService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local Gear = require(script.Parent.Parent.npc.Gear)
-local Rigs = require(script.Parent.Parent.npc.Rigs)
 local Surfaces = require(script.Parent.Parent.world.Surfaces)
 local State = require(script.Parent.Parent.State)
 
 local TICK = 0.1
 local CALTROP_TICK = 0.5
-local ARROW_SPEED = 130
 local BALLISTA_SPEED = 170
 local BALLISTA_SPLASH = 6 -- a bolt also hits invaders this close to where it lands
 local PAD_SIZE = 6
@@ -179,151 +177,6 @@ local function banner(parent: Instance, base: CFrame, level: number)
 	end
 	if level >= 3 then
 		chevron(parent, flag * CFrame.new(0, 0, -0.05), 0.5, 0.9, 0.16, C.GOLD)
-	end
-end
-
--- A timber tower: four posts on the wall walk with braces, a plank deck at
--- head height that knights walk under, a plank breastwork with a painted
--- pavise and a ladder. Level 2 adds cross braces, side walls and an arrow
--- barrel; level 3 a slate roof and a brazier. The archer stands on the deck.
-local function buildArcherPost(pad: PadState, model: Model, frame: CFrame)
-	local level = pad.level
-	local deck = 6 -- centre of the deck planks
-	local floor = deck + 0.15
-	local roofed = level >= 3
-	local postTop = if roofed then deck + 4.4 else deck + 1.35
-	local c = 2.35 -- the posts' distance from the middle
-	for _, x in { -c, c } do
-		for _, z in { -c, c } do
-			part(model, Vector3.new(0.45, postTop, 0.45), frame * CFrame.new(x, postTop / 2, z), WOOD, "beam")
-		end
-	end
-	part(model, Vector3.new(5.4, 0.3, 5.4), frame * CFrame.new(0, deck, 0), WOOD, "planks")
-	for _, z in { -c, c } do
-		part(model, Vector3.new(5.4, 0.4, 0.35), frame * CFrame.new(0, deck - 0.35, z), DARK_WOOD, "beam")
-	end
-	-- Braces on the sides, crossed from level 2, and one across the front.
-	for _, x in { -c, c } do
-		beam(model, frame, Vector3.new(x, 0.5, -c), Vector3.new(x, deck - 0.55, c), 0.3, DARK_WOOD, "beam")
-		if level >= 2 then
-			beam(model, frame, Vector3.new(x, 0.5, c), Vector3.new(x, deck - 0.55, -c), 0.3, DARK_WOOD, "beam")
-		end
-	end
-	if level >= 2 then
-		beam(model, frame, Vector3.new(-c, 0.5, -c), Vector3.new(c, deck - 0.55, -c), 0.3, DARK_WOOD, "beam")
-	end
-	-- The breastwork in front, with a pavise painted in Ravenhold's colours.
-	part(model, Vector3.new(4.3, 1.2, 0.2), frame * CFrame.new(0, floor + 0.6, -c), WOOD, "planks")
-	local pavise = frame * CFrame.new(0, floor + 0.95, -c - 0.2)
-	part(model, Vector3.new(1.5, 1.9, 0.18), pavise, C.ROYAL_BLUE, "planks")
-	part(model, Vector3.new(0.32, 1.9, 0.04), pavise * CFrame.new(0, 0, -0.1), C.GOLD, "wool")
-	-- Side rails, or plank walls from level 2.
-	for _, x in { -c, c } do
-		if level >= 2 then
-			part(model, Vector3.new(0.2, 1.2, 4.3), frame * CFrame.new(x, floor + 0.6, 0), WOOD, "planks")
-		else
-			part(model, Vector3.new(0.2, 0.2, 4.3), frame * CFrame.new(x, floor + 1.1, 0), DARK_WOOD, "beam")
-		end
-	end
-	-- A ladder up the back.
-	for _, x in { 0.75, 1.55 } do
-		part(
-			model,
-			Vector3.new(0.16, floor + 0.5, 0.16),
-			frame * CFrame.new(x, (floor + 0.5) / 2, c + 0.3),
-			DARK_WOOD,
-			"beam"
-		)
-	end
-	for i = 1, 5 do
-		part(model, Vector3.new(0.8, 0.1, 0.1), frame * CFrame.new(1.15, 1.1 * i - 0.1, c + 0.3), DARK_WOOD, "beam")
-	end
-	if level >= 2 then
-		-- A barrel of arrows in the back corner.
-		part(
-			model,
-			Vector3.new(0.9, 0.7, 0.7),
-			frame * CFrame.new(1.7, floor + 0.45, 1.6) * UPRIGHT,
-			WOOD,
-			"planks",
-			Enum.PartType.Cylinder
-		)
-		part(
-			model,
-			Vector3.new(0.35, 0.5, 0.5),
-			frame * CFrame.new(1.7, floor + 1.05, 1.6) * UPRIGHT,
-			C.WHITE,
-			Enum.Material.Fabric,
-			Enum.PartType.Cylinder
-		)
-	end
-	if roofed then
-		-- A gabled slate roof on two plates, the ridge running side to side.
-		local eave = postTop - 0.1
-		local rise, run = 1.6, c + 0.55
-		local slope = math.sqrt(rise * rise + run * run)
-		local pitch = math.atan2(rise, run)
-		for _, z in { -c, c } do
-			part(model, Vector3.new(5.4, 0.4, 0.4), frame * CFrame.new(0, postTop, z), DARK_WOOD, "beam")
-		end
-		for _, sign in { -1, 1 } do
-			part(
-				model,
-				Vector3.new(6.0, 0.2, slope + 0.1),
-				frame * CFrame.new(0, eave + rise / 2, sign * run / 2) * CFrame.Angles(sign * pitch, 0, 0),
-				Color3.fromRGB(120, 118, 116),
-				"slateRoof"
-			)
-			part(
-				model,
-				Vector3.new(0.3, rise, 0.3),
-				frame * CFrame.new(sign * c, eave + rise / 2, 0),
-				DARK_WOOD,
-				"beam"
-			)
-		end
-		part(model, Vector3.new(6.2, 0.3, 0.3), frame * CFrame.new(0, eave + rise, 0), DARK_WOOD, "beam")
-		banner(model, frame * CFrame.new(2.6, eave + rise, 0), level)
-		-- A brazier on the deck for fire arrows.
-		local brazier = part(
-			model,
-			Vector3.new(0.6, 1.0, 1.0),
-			frame * CFrame.new(-1.7, floor + 0.9, 1.6) * UPRIGHT,
-			IRON,
-			"iron",
-			Enum.PartType.Cylinder
-		)
-		part(model, Vector3.new(0.15, 0.6, 0.15), frame * CFrame.new(-1.7, floor + 0.3, 1.6), IRON, "iron")
-		local fire = Instance.new("Fire")
-		fire.Size = 3
-		fire.Heat = 6
-		fire.Parent = brazier
-		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 150, 70)
-		light.Range = 12
-		light.Brightness = 1.5
-		light.Parent = brazier
-	else
-		banner(model, frame * CFrame.new(-1.9, floor, 1.9), level)
-	end
-	-- The archer himself, standing on the deck behind the breastwork.
-	if Rigs.isReady() then
-		local rig = Rigs.make("post_archer")
-		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
-		local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		local height = humanoid.HipHeight + root.Size.Y / 2
-		rig:PivotTo(frame * CFrame.new(0, floor + height, 0.4))
-		root.Anchored = true
-		for _, descendant in rig:GetDescendants() do
-			if descendant:IsA("BasePart") then
-				descendant.CanCollide = false
-				descendant.CanQuery = false
-			end
-		end
-		rig.Parent = model
-		pad.turret = rig
-		pad.shooter = root
 	end
 end
 
@@ -659,9 +512,7 @@ local function rebuildModel(pad: PadState)
 	local model = Instance.new("Model")
 	model.Name = defense.name
 	local frame = CFrame.lookAt(pad.position, pad.position + pad.facing)
-	if defense.id == "archer_post" then
-		buildArcherPost(pad, model, frame)
-	elseif defense.id == "ballista" then
+	if defense.id == "ballista" then
 		buildBallista(pad, model, frame)
 	elseif defense.id == "boiling_oil" then
 		buildOil(pad, model, frame)
@@ -811,7 +662,7 @@ local function fire(pad: PadState, now: number)
 		end)
 		return
 	end
-	-- Archer posts and ballistas: shoot the nearest invader in range.
+	-- Ballistas: shoot the nearest invader in range.
 	local from = if pad.shooter
 		then pad.shooter.Position + Vector3.new(0, 1.2, 0)
 		else pad.position + Vector3.new(0, 4, 0)
@@ -822,22 +673,11 @@ local function fire(pad: PadState, now: number)
 	pad.nextShot = now + stats.cooldown
 	local to = target.root.Position
 	aimTurret(pad, to)
-	local isBallista = id == "ballista"
-	local speed = if isBallista then BALLISTA_SPEED else ARROW_SPEED
-	local duration = (to - from).Magnitude / speed
-	Remotes.Projectile:FireAllClients(if isBallista then "ballista" else "arrow", from, to, duration)
+	local duration = (to - from).Magnitude / BALLISTA_SPEED
+	Remotes.Projectile:FireAllClients("ballista", from, to, duration)
 	task.delay(duration, function()
-		CombatService.damageEnemy(
-			target,
-			stats.damage,
-			if isBallista then 0.5 else 0,
-			nil,
-			pad.owner,
-			1,
-			from,
-			if isBallista then 20 else 0
-		)
-		if isBallista and stats.pierce > 1 then
+		CombatService.damageEnemy(target, stats.damage, 0.5, nil, pad.owner, 1, from, 20)
+		if stats.pierce > 1 then
 			local others = CombatService.within(CombatService.enemies(), to, BALLISTA_SPLASH)
 			local hits = 1
 			for _, other in others do

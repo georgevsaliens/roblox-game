@@ -54,6 +54,9 @@ export type Summary = { won: boolean, wave: number, players: { SummaryPlayer } }
 return {
 	-- client -> server: (category: "weapon" | "armor" | "troop", id: string) -> (ok: boolean, message: string)
 	BuyItem = func("BuyItem"),
+	-- client -> server: (aim: Vector3?) shoot the bow or crossbow in hand toward a
+	-- world point (the one under the mouse); nil means auto-aim (touch screens)
+	Shoot = event("Shoot"),
 	-- client -> server: () vote to start the next wave now, during Prepare
 	VoteSkip = event("VoteSkip"),
 	-- server -> client: (kind: string, text: string), kinds in StateNames.Notify

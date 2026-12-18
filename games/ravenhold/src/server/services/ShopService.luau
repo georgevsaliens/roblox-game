@@ -30,15 +30,14 @@ local function buy(player: Player, category: unknown, id: unknown): (boolean, st
 	end
 	lastPurchase[player] = now
 
-	local melee, ranged = TroopService.counts()
+	local troops = TroopService.count()
 	local wave = State:GetAttribute(StateNames.WAVE)
 	local buyer: Shop.Buyer = {
 		gold = PlayerDataService.gold(player),
 		wave = if type(wave) == "number" then wave else 0,
 		ownedWeapons = PlayerDataService.ownedWeapons(player),
 		armorTier = PlayerDataService.armorTier(player),
-		meleeTroops = melee,
-		rangedTroops = ranged,
+		meleeTroops = troops,
 	}
 	local ok, message, price = Shop.check(category, id, buyer)
 	if not ok then

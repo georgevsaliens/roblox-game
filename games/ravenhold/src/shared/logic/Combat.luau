@@ -61,6 +61,14 @@ function Combat.inArc(
 	return cosAngle >= math.cos(math.rad(arc / 2))
 end
 
+-- The chance (0 to 1) that a ranged shot lands. `accuracy` is the chance at
+-- point-blank range; it falls in a straight line to half of that at `range`
+-- studs, and stays there beyond. Roll math.random() below it to hit.
+function Combat.hitChance(accuracy: number, distance: number, range: number): number
+	local far = if range > 0 then math.clamp(distance / range, 0, 1) else 1
+	return math.clamp(accuracy, 0, 1) * (1 - 0.5 * far)
+end
+
 -- Knockback speed after the target's armour (heavier armour, less shove).
 function Combat.knockback(base: number, armor: number): number
 	return base * (1 - 0.6 * math.clamp(armor, 0, 1))

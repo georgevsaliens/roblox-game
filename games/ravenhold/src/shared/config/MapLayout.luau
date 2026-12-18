@@ -130,7 +130,7 @@ MapLayout.LADDERS = {
 	east = { id = "east", base = p(80, 0, 0), top = p(68, 22, 0), drop = p(50, 0, 0) },
 } :: { [string]: Ladder }
 
--- Build pads. "wall" pads take an Archer Post or a Ballista, the "gate" pad over
+-- Build pads. "wall" pads take a Ballista, the "gate" pad over
 -- the gate takes Boiling Oil, "field" pads on the road take Caltrops.
 -- DefenseService creates the pads; WorldService keeps these spots clear.
 MapLayout.PADS = {
@@ -148,33 +148,5 @@ MapLayout.PADS = {
 	{ id = "F3", kind = "field", position = p(-16, 0, -90) },
 	{ id = "F4", kind = "field", position = p(16, 0, -90) },
 } :: { Pad }
-
--- Hired troops. Melee troops march out of the sally port and hold the line in
--- front of the gate; crossbowmen stand on the north walkway.
-MapLayout.TROOP_SPAWN_OUTSIDE = p(-34, 0, -62)
-MapLayout.MELEE_POSTS = {
-	p(-10, 0, -66),
-	p(10, 0, -66),
-	p(-4, 0, -70),
-	p(4, 0, -70),
-	p(-16, 0, -72),
-	p(16, 0, -72),
-	p(-9, 0, -77),
-	p(9, 0, -77),
-	p(0, 0, -82),
-	p(-20, 0, -82),
-	p(20, 0, -82),
-	p(0, 0, -74),
-}
-MapLayout.RANGED_POSTS = {
-	p(-60, 22, -47),
-	p(-36, 22, -47),
-	p(-8, 22, -47),
-	p(8, 22, -47),
-	p(36, 22, -47),
-	p(60, 22, -47),
-	p(-69, 22, -40),
-	p(69, 22, -40),
-}
 
 return MapLayout

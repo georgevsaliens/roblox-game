@@ -237,17 +237,12 @@ local function turf(x: number, z: number): boolean
 	local function near(point: MapLayout.Point, radius: number): boolean
 		return math.abs(point.x - x) < radius and math.abs(point.z - z) < radius
 	end
-	for _, post in MapLayout.MELEE_POSTS do
-		if near(post, 3) then
-			return false
-		end
-	end
 	for _, pad in MapLayout.PADS do
 		if near(pad.position, 4) then
 			return false
 		end
 	end
-	return not (near(MapLayout.SALLY_PORT_OUTSIDE, 6) or near(MapLayout.TROOP_SPAWN_OUTSIDE, 5))
+	return not near(MapLayout.SALLY_PORT_OUTSIDE, 6)
 end
 
 -- An arrow that flew along `travel` (a flat unit vector) and stuck in the ground.
