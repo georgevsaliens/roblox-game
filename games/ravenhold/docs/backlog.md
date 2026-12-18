@@ -6,7 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] First version on `feat/ravenhold-core`: playtests by agents, fixes, Creator Hub title, description and thumbnail, pull request
-- [ ] Graphics pass on `feat/ravenhold-core`: PBR materials and models saved in the place (see `docs/notes/graphics-assets.md`). Merged and screenshot-checked: terrain and lighting, characters/weapons/defences, keep/courtyard/props, outside and bridge, visible armour tiers, worn courtyard ground, denser forest. Still to merge: walls and gates (`t3/ravenhold-castle-walls-gates`), round-2 war camps, round-2 courtyard life. Then a final screenshot pass, thumbnail, review and PR
+- [ ] Graphics pass on `feat/ravenhold-core`: PBR materials and models saved in the place (see `docs/notes/graphics-assets.md`). Merged and screenshot-checked: terrain and lighting, characters/weapons/defences, keep/courtyard/props, outside and bridge, visible armour tiers, worn courtyard ground, denser forest, courtyard life, walls/towers/gatehouse with a gate that breaks into debris. Still to merge: round-2 war camps. Then a final screenshot pass, thumbnail, review and PR
 
 ## Next
 

@@ -8,7 +8,7 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 9,500 parts in 3.4 s, plus
+- **Why:** the map is large and generated (about 12,800 parts in 3.6 s, plus
   the terrain height map that `Ground.luau` writes), and the
   gameplay rules (roads, pads, posts, the breach route) read the same layout
   table, so building both from one table keeps them in step and reviewable as
