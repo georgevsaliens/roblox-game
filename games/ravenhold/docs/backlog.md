@@ -6,6 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] First version on `feat/ravenhold-core`: playtests by agents, fixes, Creator Hub title, description and thumbnail, pull request
+- [ ] Graphics pass on `feat/ravenhold-core`: 17 generated PBR materials (saved in the place's `MaterialService.RavenholdMaterials`), generated models in `ServerStorage.RavenholdAssets`, and five builder branches (terrain and lighting; walls and gates; keep, courtyard and props; outside and bridge; characters, weapons and defences) merged, screenshot-checked and fixed
 
 ## Next
 
