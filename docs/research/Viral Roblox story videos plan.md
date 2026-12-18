@@ -1,5 +1,11 @@
 # Automate the filming, never the premise
 
+> **A proposal from 2026-12-14, not approved and not started** (see
+> `docs/backlog.md`). It was written when the repo held one game at its root. If it
+> goes ahead, it lives inside one game folder, and every path below (`src/`,
+> `tests/`, `docs/video/`, `docs/progress.md`, `video/`) means a path inside that
+> folder. `AGENTS.md` wins wherever this differs.
+
 Yes: we can make viral-style short story videos from our own Roblox game, and owning the place helps rather than hinders. The late-2026 wave is animation-first: posed avatars on custom sets, a deadpan scripted voice-over, word-by-word captions and a deliberately clunky look that keeps the production bar low. Its biggest single hit, @larpniverse's "In This Town Everybody Goes Out Partying Except Me" (13 Nov 2026), passed 36M views in six days and about 109M by 12 December, but most of its reach after mid-November came from other people performing its sound, not from the story. The leading account, Gneef, peaked in mid-to-late October, and commercial AI generators now mass-produce the "In this town" wrapper, so copying the template is both saturated and exactly what YouTube's inauthentic-content rule penalises across a whole channel. The plan therefore automates the craft (camera, timing, voice, captions, mix and export) with a client-side director in Luau and an off-engine Remotion and ffmpeg toolchain, while every premise stays human-approved and different. Pilots should run 30 to 45 seconds, be filmed silent in our own place with hand-built avatars, use stock (never cloned) voices and library or CC0 music, and be written for a general audience aged 13 and up. Three facts must be settled before anything else is built: what Studio MCP's `video_capture` actually outputs, how to get a 9:16 frame on this Mac's only monitor (which is 1440 pixels tall, with OBS not installed), and how to burn in captions when this Mac's ffmpeg has no libass and no drawtext.
 
 ## The biggest hit spread as a sound, and the format peaked in October
@@ -212,7 +218,7 @@ Project memory goes in `docs/video/`:
 - `do-not-reuse.md`: the list described in the copying section above;
 - one folder per episode.
 
-Scene files go in a new folder, `src/shared/scenes/`. Recording that folder, and the `video/` folder described below, in `docs/decisions.md` and in AGENTS.md's "Where things go" is part of the first build. Scene files are pure Luau and load the schema with relative string requires, so Lune can load and validate every scene during `lune run check`.
+Scene files go in a new folder, `src/shared/scenes/`. Recording that folder, and the `video/` folder described below, in that game's `docs/decisions.md` is part of the first build. Scene files are pure Luau and load the schema with relative string requires, so Lune can load and validate every scene during `lune run check`.
 
 The pure rules go in `src/shared/logic/`, with specs in `tests/`:
 
@@ -222,7 +228,7 @@ The pure rules go in `src/shared/logic/`, with specs in `tests/`:
 - `ShotMath` does dolly, orbit, Dutch roll, seeded-noise shake and easing on plain numbers, so Lune can test it without Roblox types.
 - `ScriptLint` counts words and checks words per second, hook length and banned phrases.
 
-Off-engine code lives in a top-level `video/` folder. It has its own `package.json` (Remotion and `@remotion/captions`) and its own `pyproject.toml` (uv, with Kokoro, `stable-ts[mlx]` and a small ElevenLabs client). Because `lune run check` only touches `src`, `tests` and `.lune`, the two toolchains do not collide. Rendered media goes in `video/out/`, which is added to `.gitignore` along with `video/node_modules/` and `video/.venv/`.
+Off-engine code lives in a `video/` folder. It has its own `package.json` (Remotion and `@remotion/captions`) and its own `pyproject.toml` (uv, with Kokoro, `stable-ts[mlx]` and a small ElevenLabs client). `lune run check` only touches Luau files, so the two toolchains do not collide. Rendered media goes in `video/out/`, which is added to a `.gitignore` in that game's folder along with `video/node_modules/` and `video/.venv/`.
 
 Sets live in the place, not in Git, as `Workspace.Sets.<Name>`. Each has a `Marks` folder of invisible anchored parts whose CFrames give actors their positions and facings. Prebuilt actor rigs live in the place under `ReplicatedStorage.Cast`, outside the Rojo-managed `Shared` folder, so Rojo leaves them alone.
 
@@ -433,7 +439,7 @@ Around each post, they:
 
 A session needs only an approved premise and the playbook, so the prompt can be this short:
 
-> Make video `last-bus` end to end. The premise is approved in docs/video/ideas.md. Follow docs/video/playbook.md on branch feat/video-last-bus. Stop for my approval after the script and after the draft cut.
+> Make video `last-bus` end to end. The premise is approved in docs/video/ideas.md. The game is games/<name>. Follow its docs/video/playbook.md on branch feat/<name>-video-last-bus. Stop for my approval after the script and after the draft cut.
 
 The session then works through the pipeline:
 
@@ -441,7 +447,7 @@ The session then works through the pipeline:
 2. Write `brief.md`, then the scene's `lines`, and run `lune run check` so `ScriptLint` runs.
 3. Print the screenplay and stop for approval.
 4. Generate the voice and timing, stage the shots, and run the check again.
-5. Hand the studio-playtester a concrete scenario: "start play, start video capture, set TakeScene to LastBus, wait for TakeDone, stop capture, stop play; report the file paths, the status and the console".
+5. Hand the studio-playtester the game's place IDs and a concrete scenario: "start play, start video capture, set TakeScene to LastBus, wait for TakeDone, stop capture, stop play; report the file paths, the status and the console".
 6. Run the edit and export, fill in G1 to G7 in `review.md`, and stop for the draft-cut review.
 7. Commit the scene, the timing module and the episode docs on the branch, never the media.
 
@@ -453,7 +459,7 @@ One video is a single-system job, so the session works alone. Builders are for t
 
 | Step | What gets built | Who | Done when |
 |---|---|---|---|
-| 1. Capture spike | Add `video_capture` to the playtester's tools and settings; record a 20 s and a 90 s take of the existing coin demo with a visible BillboardGui; compare a Device Simulator portrait view with a 16:9 crop | Main session, then studio-playtester | ffprobe results (codec, resolution, fps, audio, duration limit, UI layers, frame pacing) are written into `docs/video/playbook.md` |
+| 1. Capture spike | Add `video_capture` to the playtester's tools and settings; record a 20 s and a 90 s take of an existing game with a visible BillboardGui; compare a Device Simulator portrait view with a 16:9 crop | Main session, then studio-playtester | ffprobe results (codec, resolution, fps, audio, duration limit, UI layers, frame pacing) are written into `docs/video/playbook.md` |
 | 2. Pure rules | `SceneSchema`, `Cues`, `Timeline`, `ShotMath`, `ScriptLint` and their specs | One builder | `lune run check` passes |
 | 3. Minimal director | `DirectorController` and a 15 s, one-actor, three-shot test scene on a bare set, with slate and sync flash | Main session, which owns `main.client.luau` | The playtester returns a completed take with `TakeDone` set and a clean console |
 | 4. Off-engine skeleton | `video/` with Kokoro voice, alignment, timing writer, flash trim, Remotion captions, ffmpeg mix and export | A second builder, in parallel with step 3 | Pilot #0 (20 s, never posted) passes G4 to G7 |
@@ -510,11 +516,11 @@ Step 7 covers three things, built only once the pilots justify them:
 
 ### Three next actions
 
-Each of these can be done today with nothing done first:
+Once the plan is approved and has a game folder, each of these can be done with nothing done first:
 
 1. **Give the playtester video capture.** Add `mcp__Roblox_Studio__video_capture` to the tools line of `.claude/agents/studio-playtester.md` and to the allow list in `.claude/settings.json`, so the capture spike can run.
 2. **Start the do-not-reuse list.** Create `docs/video/do-not-reuse.md` with the partying-town lines, Gneef's premises and Virlo's hooks named in this report.
-3. **Decide on the new folders.** The humans approve or reject `src/shared/scenes/` and the Node and Python toolchain in `video/`, and record the decision in `docs/decisions.md`.
+3. **Decide on the new folders.** The humans approve or reject `src/shared/scenes/` and the Node and Python toolchain in `video/`, and record the decision in that game's `docs/decisions.md`.
 
 ## Conclusion
 
