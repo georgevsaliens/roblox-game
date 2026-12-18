@@ -1,0 +1,41 @@
+# Backlog: ravenhold
+
+Each item is either done or not. Put an owner in brackets when someone takes it.
+Agents move items between sections as they work; humans reorder "Next".
+
+## In progress
+
+- [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
+- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Also merged: walls and gatehouse redesign (crenel sills at walk + 3, embrasures at the pads; N2 and N3 moved to x +-26); fixed the world failing to build (Sky wrote LightingStyle); review fixes (any finite aim point, arrows lean over parapets, faster path worker). Fixed world views checked in Studio. Left: close-ups of the soldier and invader and a playtest of the bow and archers on the wall walk.
+
+## Next
+
+- [ ] Check militia following up both keep stairs and two knights fighting side by side with hired troops. Solo player traversal passed, but generic no-jump paths did not find both stairs.
+
+- [ ] Physical mouse check of shoulder camera sensitivity, zoom and bow aim, including close to a wall
+- [ ] Trace the pre-existing Studio asset type mismatch for 203785492, also present before the camera and castle pass
+
+- [ ] A human listens to every sound and the music and swaps any that sound wrong (IDs at the top of `EffectsController.luau`)
+- [ ] A human plays on a phone: tutorial card, top bars and shop on a small screen
+- [ ] Two-client test: horde scaling, shared wave rewards, skip votes, late-join catch-up gold
+- [ ] Gamepad test: X builds or repairs, B is the second pad option and gate reinforce, Y opens the shop
+- [ ] Build-pad labels in a client controller (they are made on the server now), so they can say BUILD only when the knight can afford it
+
+## Later (when the game needs it)
+
+- [ ] Save progress between sessions (DataStore) if players ask for it
+- [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
+
+## Done
+
+- [x] Redesign the valley, open the great hall, rebuild the square and spread soldiers across fights
+
+- [x] [Codex] Castle, lighting, bridge, fields and camps. Desktop mouse look, UI cursor release, V vote and quieter HUD. Studio and two reviews completed.
+
+- [x] Write the concept in `docs/game.md`
+- [x] Pure rules with specs: waves, combat, progression, shop
+- [x] World built in code
+- [x] Server systems: waves, invaders, troops, defences, gate, princess, weapons, shop
+- [x] Client UI (HUD, shop, notices, tutorial, end screen), effects and swings
+- [x] Agent playtests, fixes, Creator Hub title, description and thumbnail
+- [x] Graphics pass: PBR materials and saved models (see `docs/notes/graphics-assets.md`), sky and terrain, characters and armour tiers, keep and courtyard, castle walls and a gate that breaks into debris, outside world and bridge, forest, war camps

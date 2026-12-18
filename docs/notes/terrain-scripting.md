@@ -13,3 +13,16 @@ Found while building Bullseye Bay's maps (2026-12-16):
 - A script may not set `Terrain.Decoration` or `GrassLength`; either one crashed
   the server. Grass then grows tall animated blades through floors, so use
   LeafyGrass, which has none.
+- Pebble and Granite are part materials only, not terrain materials (Ravenhold,
+  2026-12-18).
+- Terrain water can be written as the `LiquidOccupancy` channel through
+  `Terrain:WriteVoxelChannels`.
+- `Terrain:Clear()` keeps a `Clouds` object parented to Terrain (seen in a
+  Ravenhold playtest, 2026-12-18), so a world builder can clear and rebuild the
+  terrain without recreating the clouds.
+
+- Ravenhold's flat solid columns written with WriteVoxelChannels at resolution
+  4 measured two studs high when the top cell ending at Y=0 was full. Using
+  `math.clamp((height - cellBottom) / 4 - 0.5, 0, 1)` for SolidOccupancy
+  brought the surface to about -0.016. Raycast against Terrain alone to
+  check it. Buried path details and foundations were the visible symptom.
