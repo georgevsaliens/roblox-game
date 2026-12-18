@@ -27,7 +27,10 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
 - **Look:** realistic rather than blocky. Surfaces use PBR materials, and
   trees, rocks and props are detailed models (both saved in the place; see
-  `docs/notes/graphics-assets.md`). The keep has turrets, mossy ashlar and lit
+  `docs/notes/graphics-assets.md`). The curtain walls have timber hoardings and
+  arrow slits, the towers slate cone roofs and flags, and the gatehouse oak
+  doors that scorch and splinter as the gate loses health, then burst into
+  debris when it breaks. The keep has turrets, mossy ashlar and lit
   windows. The courtyard has timber-framed barracks, a smithy, lean-to sheds, a
   market, scaffolding and clutter along the walls on worn cobbles. Outside are a
   dense pine and oak forest, a four-arch stone bridge with reeds, and war camps
