@@ -4,8 +4,8 @@
 -- Lighting.ClockTime from 13.5 to 18.3; this sets the look and follows the
 -- clock, blending every setting between a DAY and a DUSK key so the air, the
 -- sunlight and the grade warm together as the sun sinks.
--- Lighting.Technology cannot be set from scripts (RobloxScriptSecurity): set it
--- to Future in Studio's Lighting properties. The settings also suit ShadowMap.
+-- The place sets Lighting.LightingStyle to Realistic (Studio's Lighting
+-- properties; it replaced the retired Technology setting).
 
 local Lighting = game:GetService("Lighting")
 

@@ -89,7 +89,8 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
 
 1. Run `rojo serve games/ravenhold` in a terminal at the repo root. In Studio,
    open this game's place, then Rojo panel > Connect.
-2. Set `Lighting.Technology` to Future in Studio once (scripts can't).
+2. In Studio, set `Lighting.LightingStyle` to Realistic once and save (it
+   replaced the retired `Technology` setting; keep PrioritizeLightingQuality on).
 3. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
 4. Follow the tutorial card: go out through the sally port and fight, build an
