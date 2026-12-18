@@ -13,6 +13,7 @@ local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local Surfaces = require(script.Parent.Parent.world.Surfaces)
 local State = require(script.Parent.Parent.State)
 
 local DOOR_Z = MapLayout.WALL.minZ + 1.6 -- the doors sit near the outer face of the wall
@@ -24,10 +25,11 @@ local DEBRIS_SECONDS = 8
 local REPAIR_POINT = Vector3.new(0, 5, MapLayout.WALL.minZ + MapLayout.WALL_THICKNESS + 1)
 local MAX_USE_DISTANCE = 20 -- the prompts reach 14 studs; allow for lag
 
-local OAK = Color3.fromRGB(104, 72, 44)
-local CHARRED = Color3.fromRGB(40, 30, 24)
-local IRON = Color3.fromRGB(70, 70, 76)
-local STEEL = Color3.fromRGB(150, 154, 160)
+-- Light tints: the textured surfaces (world/Surfaces) carry the colour.
+local OAK = Color3.fromRGB(190, 162, 130)
+local CHARRED = Color3.fromRGB(46, 38, 32)
+local IRON = Color3.fromRGB(150, 146, 140)
+local STEEL = Color3.fromRGB(196, 200, 206)
 
 local GateService = {}
 
@@ -59,18 +61,38 @@ local function phase(): string
 	return if type(value) == "string" then value else ""
 end
 
-local function makePart(parent: Instance, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material): Part
+-- A door part with a surface from world/Surfaces. Details (fittings and
+-- battle damage) don't block characters, since the door's footprint is its
+-- planks, bands and studs, but as Debris they still fall onto the ground
+-- with the rest when the gate bursts.
+local function makePart(
+	parent: Instance,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	surface: string,
+	detail: boolean?
+): Part
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.Size = size
 	part.CFrame = cframe
 	part.Color = color
-	part.Material = material
+	Surfaces.apply(part, surface)
+	if detail then
+		part.CollisionGroup = CollisionGroups.DEBRIS
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+	end
 	part.Parent = parent
 	return part
 end
 
--- Builds the two doors, with iron bands and studs that grow with the tier.
+-- Builds the two doors: oak planks with iron strap hinges and studs on the
+-- outer face, ledges and braces on the courtyard face, more bands as the
+-- tier rises (steel at tier 2, with edge straps and kick plates once
+-- reinforced), and hidden battle damage that refreshLook reveals.
 local function buildDoors()
 	if model then
 		model:Destroy()
@@ -83,11 +105,27 @@ local function buildDoors()
 	local leafWidth = width / 2
 	local plankWidth = leafWidth / PLANKS_PER_LEAF
 	local bandColor = if tier() >= 2 then STEEL else IRON
+	local bandSurface = if tier() >= 2 then "steel" else "iron"
 	local bands = 3 + tier()
+	local front = DOOR_Z - DOOR_THICKNESS / 2 -- the face the invaders batter
+	local back = DOOR_Z + DOOR_THICKNESS / 2 -- the courtyard face
+	local rng = Random.new(1215) -- the same scars every time the gate is built
+	local raw = Color3.fromRGB(232, 208, 172)
+	local dark = Color3.fromRGB(26, 20, 16)
+
+	-- Battle damage, hidden until refreshLook shows it: stage 1 from a
+	-- quarter lost, stage 2 from half, stage 3 from three quarters.
+	local function scar(stage: number, size: Vector3, cframe: CFrame, color: Color3, surface: string)
+		local part = makePart(doors, size, cframe, color, surface, true)
+		part.Name = `Battered{stage}`
+		part.Transparency = 1
+	end
+
 	for _, side in { -1, 1 } do
 		local leafCenterX = side * leafWidth / 2
+		local leftX = leafCenterX - leafWidth / 2
 		for i = 1, PLANKS_PER_LEAF do
-			local x = leafCenterX - leafWidth / 2 + plankWidth * (i - 0.5)
+			local x = leftX + plankWidth * (i - 0.5)
 			local shade = 0.9 + 0.2 * math.random()
 			local color = Color3.new(OAK.R * shade, OAK.G * shade, OAK.B * shade)
 			local plank = makePart(
@@ -95,41 +133,199 @@ local function buildDoors()
 				Vector3.new(plankWidth - 0.06, height, DOOR_THICKNESS),
 				CFrame.new(x, height / 2, DOOR_Z),
 				color,
-				Enum.Material.WoodPlanks
+				"planks"
 			)
 			local entry: { part: BasePart, color: Color3 } = { part = plank, color = color }
 			table.insert(planks, entry)
 		end
+
+		-- Strap hinges: a band with studs, a lozenge boss at the meeting
+		-- edge and a hinge knuckle on the courtyard face at the outer edge.
+		local bandYs: { number } = {}
 		for b = 1, bands do
 			local y = height * b / (bands + 1)
+			table.insert(bandYs, y)
 			makePart(
 				doors,
 				Vector3.new(leafWidth - 0.3, 0.7, DOOR_THICKNESS + 0.25),
 				CFrame.new(leafCenterX, y, DOOR_Z),
 				bandColor,
-				Enum.Material.Metal
+				bandSurface
 			)
 			for s = 1, 4 do
 				local stud = makePart(
 					doors,
 					Vector3.new(0.45, 0.45, 0.45),
-					CFrame.new(leafCenterX - leafWidth / 2 + leafWidth * s / 5, y, DOOR_Z - DOOR_THICKNESS / 2 - 0.15),
+					CFrame.new(leftX + leafWidth * s / 5, y, front - 0.15),
 					bandColor,
-					Enum.Material.Metal
+					bandSurface
 				)
 				stud.Shape = Enum.PartType.Ball
 				stud.CastShadow = false
 			end
+			makePart(
+				doors,
+				Vector3.new(0.9, 0.9, 0.14),
+				CFrame.new(side * 0.75, y, front - 0.08) * CFrame.Angles(0, 0, math.pi / 4),
+				bandColor,
+				bandSurface,
+				true
+			)
+			makePart(
+				doors,
+				Vector3.new(1.1, 0.42, 0.42),
+				CFrame.new(side * (leafWidth - 0.25), y, back + 0.2) * CFrame.Angles(0, 0, math.pi / 2),
+				bandColor,
+				bandSurface,
+				true
+			).Shape =
+				Enum.PartType.Cylinder
 		end
-		-- A heavy iron ring on the inside of each leaf.
+		-- Nail heads in a row across every plank between the bands.
+		for b = 1, #bandYs - 1 do
+			local y = (bandYs[b] + bandYs[b + 1]) / 2
+			for i = 1, PLANKS_PER_LEAF do
+				makePart(
+					doors,
+					Vector3.new(0.2, 0.2, 0.1),
+					CFrame.new(leftX + plankWidth * (i - 0.5), y, front - 0.04),
+					bandColor,
+					bandSurface,
+					true
+				)
+			end
+		end
+		if tier() >= 1 then
+			-- Reinforced: an edge strap down the meeting edge and a kick plate.
+			makePart(
+				doors,
+				Vector3.new(0.7, height - 0.4, 0.12),
+				CFrame.new(side * 0.45, height / 2, front - 0.05),
+				bandColor,
+				bandSurface,
+				true
+			)
+			makePart(
+				doors,
+				Vector3.new(leafWidth - 0.3, 1.3, 0.1),
+				CFrame.new(leafCenterX, 0.7, front - 0.04),
+				bandColor,
+				bandSurface,
+				true
+			)
+		end
+
+		-- The courtyard face: three ledges with braces rising from the hinge
+		-- side, and the heavy iron ring.
+		local ledgeYs = { 2.2, 9, 13.8 }
+		local ledgeColor = Color3.new(OAK.R * 0.85, OAK.G * 0.85, OAK.B * 0.85)
+		for _, y in ledgeYs do
+			makePart(
+				doors,
+				Vector3.new(leafWidth - 0.8, 1, 0.3),
+				CFrame.new(leafCenterX, y, back + 0.15),
+				ledgeColor,
+				"beam",
+				true
+			)
+		end
+		for l = 1, #ledgeYs - 1 do
+			local from = Vector3.new(side * (leafWidth - 0.9), ledgeYs[l] + 0.5, back + 0.13)
+			local to = Vector3.new(side * 0.9, ledgeYs[l + 1] - 0.5, back + 0.13)
+			local d = to - from
+			makePart(
+				doors,
+				Vector3.new(0.8, d.Magnitude, 0.26),
+				CFrame.new((from + to) / 2) * CFrame.Angles(0, 0, math.atan2(-d.X, d.Y)),
+				ledgeColor,
+				"beam",
+				true
+			)
+		end
 		local ring = makePart(
 			doors,
 			Vector3.new(0.2, 1.2, 1.2),
 			CFrame.new(side * 1.6, height * 0.45, DOOR_Z + DOOR_THICKNESS / 2 + 0.2) * CFrame.Angles(0, math.rad(90), 0),
 			IRON,
-			Enum.Material.Metal
+			"iron"
 		)
 		ring.Shape = Enum.PartType.Cylinder
+
+		-- Stage 1: pale splintered gouges on the outer face.
+		for _ = 1, 5 do
+			scar(
+				1,
+				Vector3.new(rng:NextNumber(0.4, 0.8), rng:NextNumber(0.8, 1.8), 0.06),
+				CFrame.new(leafCenterX + rng:NextNumber(-3.6, 3.6), rng:NextNumber(1.5, 14), front - 0.02)
+					* CFrame.Angles(0, 0, rng:NextNumber(-0.4, 0.4)),
+				raw,
+				"planks"
+			)
+		end
+		-- Stage 2: split joints on both faces, and arrows stuck in the front.
+		for _ = 1, 4 do
+			local x = leftX + plankWidth * rng:NextInteger(1, PLANKS_PER_LEAF - 1)
+			local length = rng:NextNumber(2, 4)
+			scar(
+				2,
+				Vector3.new(0.14, length, 0.05),
+				CFrame.new(x, rng:NextNumber(1 + length / 2, height - 1 - length / 2), front - 0.018),
+				dark,
+				"planks"
+			)
+		end
+		for _ = 1, 3 do
+			local x = leftX + plankWidth * rng:NextInteger(1, PLANKS_PER_LEAF - 1)
+			scar(
+				2,
+				Vector3.new(0.14, rng:NextNumber(1.5, 3), 0.05),
+				CFrame.new(x, rng:NextNumber(3, 13), back + 0.018),
+				dark,
+				"planks"
+			)
+		end
+		for _ = 1, 3 do
+			local shaft = CFrame.new(leafCenterX + rng:NextNumber(-3.5, 3.5), rng:NextNumber(4, 14), front)
+				* CFrame.Angles(rng:NextNumber(-0.35, 0.1), rng:NextNumber(-0.3, 0.3), 0)
+			scar(2, Vector3.new(0.09, 0.09, 1.5), shaft * CFrame.new(0, 0, -0.7), Color3.fromRGB(150, 120, 90), "beam")
+			scar(
+				2,
+				Vector3.new(0.03, 0.22, 0.4),
+				shaft * CFrame.new(0, 0, -1.25),
+				Color3.fromRGB(210, 200, 182),
+				"wool"
+			)
+		end
+		-- Stage 3: scorching low on the front, a broken plank, splinters inside.
+		for _ = 1, 2 do
+			scar(
+				3,
+				Vector3.new(rng:NextNumber(2, 3.5), rng:NextNumber(2, 4), 0.06),
+				CFrame.new(leafCenterX + rng:NextNumber(-2.5, 2.5), rng:NextNumber(1.2, 3), front - 0.005),
+				Color3.fromRGB(22, 18, 15),
+				"planks"
+			)
+		end
+		scar(
+			3,
+			Vector3.new(plankWidth * 0.6, rng:NextNumber(1.4, 2.2), 0.06),
+			CFrame.new(
+				leftX + plankWidth * (rng:NextInteger(1, PLANKS_PER_LEAF) - 0.5),
+				rng:NextNumber(4, 10),
+				front - 0.025
+			),
+			Color3.fromRGB(14, 12, 10),
+			"planks"
+		)
+		for _ = 1, 3 do
+			scar(
+				3,
+				Vector3.new(rng:NextNumber(0.4, 0.8), rng:NextNumber(0.8, 1.6), 0.06),
+				CFrame.new(leafCenterX + rng:NextNumber(-3.6, 3.6), rng:NextNumber(3, 13), back + 0.02),
+				raw,
+				"planks"
+			)
+		end
 	end
 	doors.Parent = workspace
 	model = doors
@@ -139,6 +335,17 @@ local function refreshLook()
 	local damage = 1 - math.clamp(health() / maxHealth(), 0, 1)
 	for _, plank in planks do
 		plank.part.Color = plank.color:Lerp(CHARRED, damage * 0.75)
+	end
+	-- Battle damage appears in stages (see buildDoors): BatteredN from N
+	-- quarters of the gate's health lost.
+	local doors = model
+	if doors then
+		for _, part in doors:GetChildren() do
+			local stage = tonumber(string.match(part.Name, "^Battered(%d)$"))
+			if stage and part:IsA("BasePart") then
+				part.Transparency = if damage >= stage / 4 then 0 else 1
+			end
+		end
 	end
 end
 
