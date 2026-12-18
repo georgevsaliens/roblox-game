@@ -54,6 +54,8 @@ export type Spec = {
 	cframe: CFrame,
 	color: Color3,
 	material: Enum.Material?,
+	-- A MaterialVariant name (see Surfaces); needs the matching base material.
+	variant: string?,
 	transparency: number?,
 	reflectance: number?,
 	-- false: people and NPCs pass through it. Default true.
@@ -69,6 +71,9 @@ local function finish(part: BasePart, spec: Spec, parent: Instance)
 	part.CFrame = spec.cframe
 	part.Color = spec.color
 	part.Material = spec.material or Enum.Material.SmoothPlastic
+	if spec.variant then
+		part.MaterialVariant = spec.variant
+	end
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	if spec.transparency then
