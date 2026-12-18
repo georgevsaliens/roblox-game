@@ -1,7 +1,14 @@
 --!strict
 -- Pieces the castle's walls, towers and gatehouse share (Walls and Gates only):
--- textured blocks, boxes on a wall face, corbels, battlements, arrow slits,
--- windows, torch sconces, moss and soot stains, ivy, and slate roofs.
+-- textured blocks, boxes on a wall face, drum towers built as rings of tall
+-- faces, battered plinths, string courses, corbels, battlements with copings,
+-- arrow loops with splayed reveals, doors, sconces, pointed and round arches,
+-- and slate roofs.
+--
+-- The castle follows docs/notes/art-direction.md: a wall face is one or a few
+-- large textured parts, never a part per stone, and all stone uses the three
+-- close tones in Kit.colors (stone, light for dressings and quoins, dark for
+-- plinths and grime). Detail comes from structure, not colour.
 --
 -- A face frame is a CFrame on a wall face whose -Z (LookVector) points out of
 -- the wall, X runs along the face and Y up. Kit.onFace places a box in such a
@@ -15,26 +22,19 @@ local Kit = {}
 
 local rgb = Build.rgb
 
--- Part colours multiply the surface textures, so they stay light and close to
--- neutral; the textures carry the detail.
+-- Part colours multiply the surface textures. Stone keeps to three tones
+-- within 6% of one base (the "rubble masonry" colour Surfaces recommends).
 Kit.colors = {
-	ashlar = rgb(200, 193, 180),
-	paleAshlar = rgb(216, 209, 194),
-	rubble = rgb(170, 163, 151),
-	flagstone = rgb(186, 180, 168),
-	damp = rgb(122, 119, 108),
-	dampLight = rgb(156, 151, 138),
-	moss = rgb(104, 118, 74),
-	ivy = rgb(50, 72, 38),
-	soot = rgb(28, 25, 23),
-	hole = rgb(17, 15, 14),
-	splay = rgb(46, 42, 38),
-	oak = rgb(196, 172, 144),
-	darkOak = rgb(140, 116, 94),
+	stone = rgb(150, 144, 134), -- wall faces
+	light = rgb(159, 153, 142), -- dressings: copings, quoins, string courses, jambs
+	dark = rgb(141, 135, 126), -- plinths and grime
+	paving = rgb(156, 150, 140), -- flagstones on the walks
+	recess = rgb(46, 43, 40), -- the shadowed inside of loops and putlog holes
+	planks = rgb(140, 132, 124), -- weathered oak boards (the texture carries the brown)
+	beam = rgb(88, 72, 58), -- weathered grey-brown timber
 	iron = rgb(170, 166, 160),
-	slate = rgb(172, 172, 178),
+	slate = rgb(84, 86, 90),
 	lead = rgb(96, 98, 102),
-	glass = rgb(214, 132, 62),
 	flame = rgb(255, 150, 60),
 	fireLight = Build.colors.fireLight,
 }
@@ -98,6 +98,7 @@ function Kit.block(
 	return part
 end
 
+-- A wedge: tall at its back (+Z), sloping down to its front (-Z).
 function Kit.wedge(
 	parent: Instance,
 	name: string,
@@ -252,20 +253,6 @@ function Kit.slab(
 	return Kit.onFace(parent, frame, name, -half, half, y0, y1, out0, out1, look, color, kind)
 end
 
--- Cuts a0..a1 into pieces between minLength and maxLength (the last one takes
--- what is left) and calls fn(from, to) for each.
-function Kit.pieces(a0: number, a1: number, minLength: number, maxLength: number, fn: (number, number) -> ())
-	local at = a0
-	while at < a1 - 0.01 do
-		local piece = Build.random:NextNumber(minLength, maxLength)
-		if a1 - (at + piece) < minLength * 0.6 then
-			piece = a1 - at
-		end
-		fn(at, at + piece)
-		at += piece
-	end
-end
-
 -- Spans of a..b left after removing the holes ({from, to} pairs).
 function Kit.spans(a: number, b: number, holes: { { number } }): { { number } }
 	local sorted = table.clone(holes)
@@ -287,251 +274,302 @@ function Kit.spans(a: number, b: number, holes: { { number } }): { { number } }
 end
 
 ---------------------------------------------------------------------------
+-- Drum towers. A drum is a ring of `sides` tall faces (blocks standing on
+-- the polygon whose apothem is the outer radius), so each face is one big
+-- textured part. Angles are radians from +X toward +Z.
+
+export type Drum = { x: number, z: number, radius: number, sides: number }
+
+-- The direction at `angle`, and the face frame on a drum's face there,
+-- `out` studs beyond the outer radius, -Z pointing out.
+function Kit.dir(angle: number): Vector3
+	return v(math.cos(angle), 0, math.sin(angle))
+end
+
+function Kit.drumFrame(d: Drum, angle: number, y: number, out: number?): CFrame
+	local dir = Kit.dir(angle)
+	local p = v(d.x, y, d.z) + dir * (d.radius + (out or 0))
+	return CFrame.lookAt(p, p + dir)
+end
+
+-- The angle of face i (0-based) of a drum, offset so face 0 is centred on `start`.
+function Kit.faceAngle(d: Drum, i: number, start: number?): number
+	return (start or 0) + i * 2 * math.pi / d.sides
+end
+
+-- One face of a drum's ring: a block from radius r0 to r1 (r1 the apothem),
+-- y0..y1, as wide as the polygon side at r1 plus `grow` (so neighbours meet).
+function Kit.drumFace(
+	parent: Instance,
+	d: Drum,
+	angle: number,
+	r0: number,
+	r1: number,
+	y0: number,
+	y1: number,
+	look: Look?,
+	color: Color3,
+	kind: Kind?,
+	name: string?
+): Part
+	local width = 2 * r1 * math.tan(math.pi / d.sides) + 0.06
+	local dir = Kit.dir(angle)
+	local centre = v(d.x, (y0 + y1) / 2, d.z) + dir * ((r0 + r1) / 2)
+	return Kit.block(
+		parent,
+		name or "Tower",
+		v(width, y1 - y0, r1 - r0),
+		CFrame.lookAt(centre, centre + dir),
+		look,
+		color,
+		kind
+	)
+end
+
+-- A battered (sloping) foot on one drum face: `depth` out at y0, meeting the
+-- face at y1.
+function Kit.drumBatter(parent: Instance, d: Drum, angle: number, y0: number, y1: number, depth: number)
+	local outer = d.radius + depth
+	local width = 2 * outer * math.tan(math.pi / d.sides) + 0.08
+	local frame = Kit.drumFrame(d, angle, (y0 + y1) / 2, depth / 2)
+	Kit.wedge(parent, "Batter", v(width, y1 - y0, depth), frame, "ashlar", Kit.colors.dark)
+end
+
+---------------------------------------------------------------------------
 -- Stonework details.
 
--- A corbel: three stepped stones growing out of the face, the top one reaching
--- `reach`. `frame` is on the face at the corbel's top centre.
+-- A corbel: three stepped stones growing out of the face, the top one
+-- reaching `reach` with its top at the frame's origin.
 function Kit.corbel(parent: Instance, frame: CFrame, reach: number, width: number)
-	local step = 0.55
-	local color = Build.vary(Kit.colors.paleAshlar, 0.04)
+	local step = 0.7
 	for k = 1, 3 do
 		local top = -(3 - k) * step
-		local half = width * (0.36 + 0.05 * k)
-		Kit.onFace(parent, frame, "Corbel", -half, half, top - step, top, -0.2, reach * k / 3, "ashlar", color, "trim")
+		local half = width * (0.38 + 0.04 * k)
+		Kit.onFace(
+			parent,
+			frame,
+			"Corbel",
+			-half,
+			half,
+			top - step,
+			top,
+			-0.2,
+			reach * k / 3,
+			"ashlar",
+			Kit.colors.light,
+			"trim"
+		)
 	end
 end
 
-export type MerlonOptions = {
-	width: number?,
-	gap: number?,
-	height: number?,
-	-- Arrow slits in every other merlon.
-	slits: boolean?,
-	-- Chance of a moss tuft on a merlon's top.
-	moss: number?,
-}
+-- A battered plinth along a face's foot from below the ground up to `top`,
+-- `depth` out at the ground, with a chamfered course on top. Two parts.
+function Kit.plinth(parent: Instance, f: Face, a0: number, a1: number, top: number, depth: number)
+	local height = top + 1
+	local frame = Kit.frame(f, (a0 + a1) / 2, -1 + height / 2, depth / 2)
+	Kit.wedge(parent, "Plinth", v(math.abs(a1 - a0), height, depth), frame, "ashlar", Kit.colors.dark)
+	Kit.slab(parent, f, "PlinthCourse", a0, a1, top - 0.15, top + 0.35, -0.1, 0.32, "ashlar", Kit.colors.light, "trim")
+end
 
--- A battlement on a parapet top at yBase between a0 and a1 along face f: a
--- coping course, then merlons of varied height (some with a knocked corner,
--- the rest capped), occupying out0..out1 from the face.
-function Kit.merlons(
-	parent: Instance,
-	f: Face,
-	a0: number,
-	a1: number,
-	yBase: number,
-	out0: number,
-	out1: number,
-	options: MerlonOptions?
-)
-	local opts: MerlonOptions = options or {}
-	local width = opts.width or 2.8
-	local gap = opts.gap or 2
-	local baseHeight = opts.height or 3.5
-	local depth = out1 - out0
-	local length = a1 - a0
-	local c = Kit.colors
-	-- The coping the merlons stand on, also the sill of every gap.
-	Kit.pieces(a0, a1, 4, 7, function(p0: number, p1: number)
+-- A moulded string course along a face at y: one band.
+function Kit.stringCourse(parent: Instance, f: Face, a0: number, a1: number, y: number)
+	Kit.slab(parent, f, "StringCourse", a0, a1, y, y + 0.5, -0.1, 0.36, "ashlar", Kit.colors.light, "trim")
+end
+
+-- A putlog hole left by the builders' scaffolding. `frame` is at its centre.
+function Kit.putlog(parent: Instance, frame: CFrame)
+	Kit.onFace(parent, frame, "Putlog", -0.3, 0.3, -0.3, 0.3, -0.05, 0.03, nil, Kit.colors.recess, "decor")
+end
+
+-- Quoins: dressed corner stones, alternately long and short, a little proud
+-- of face f from `corner` running `dir` (+1/-1) along it, between y0 and y1.
+function Kit.quoins(parent: Instance, f: Face, corner: number, dir: number, y0: number, y1: number, first: number)
+	local n = math.max(1, math.floor((y1 - y0) / 1.6))
+	local h = (y1 - y0) / n
+	for i = 0, n - 1 do
+		local length = if (i + first) % 2 == 0 then 2.4 else 1.4
+		local a, b = corner, corner + dir * length
 		Kit.slab(
 			parent,
 			f,
-			"Coping",
-			p0,
-			p1,
-			yBase,
-			yBase + 0.3,
-			out0 - 0.15,
-			out1 + 0.15,
+			"Quoin",
+			math.min(a, b),
+			math.max(a, b),
+			y0 + i * h + 0.05,
+			y0 + (i + 1) * h - 0.05,
+			-0.05,
+			0.1,
 			"ashlar",
-			Build.vary(c.paleAshlar, 0.04),
-			"ledge"
+			Kit.colors.light,
+			"trim"
 		)
-	end)
-	if length < width then
-		return
-	end
-	local count = math.max(1, math.floor((length + gap) / (width + gap)))
-	local spacing = if count > 1 then (length - count * width) / (count - 1) else 0
-	for i = 0, count - 1 do
-		local centre = if count > 1 then a0 + width / 2 + i * (width + spacing) else (a0 + a1) / 2
-		local lo, hi = centre - width / 2, centre + width / 2
-		local h = baseHeight + Build.random:NextNumber(-0.35, 0.35)
-		local color = Build.vary(c.ashlar, 0.05)
-		local top = yBase + h
-		if Build.random:NextNumber() < 0.25 then
-			-- A knocked corner: one end stands lower and has no cap.
-			local broken = width * Build.random:NextNumber(0.25, 0.4)
-			local drop = Build.random:NextNumber(0.5, 1.1)
-			local cut = if Build.random:NextNumber() < 0.5 then lo + broken else hi - broken
-			local lowFirst = cut < centre
-			Kit.slab(
-				parent,
-				f,
-				"Merlon",
-				if lowFirst then cut else lo,
-				if lowFirst then hi else cut,
-				yBase,
-				top,
-				out0,
-				out1,
-				"ashlar",
-				color
-			)
-			Kit.slab(
-				parent,
-				f,
-				"Merlon",
-				if lowFirst then lo else cut,
-				if lowFirst then cut else hi,
-				yBase,
-				top - drop,
-				out0,
-				out1,
-				"ashlar",
-				color
-			)
-		else
-			Kit.slab(parent, f, "Merlon", lo, hi, yBase, top, out0, out1, "ashlar", color)
-			Kit.slab(
-				parent,
-				f,
-				"MerlonCap",
-				lo - 0.12,
-				hi + 0.12,
-				top,
-				top + 0.3,
-				out0 - 0.12,
-				out1 + 0.12,
-				"ashlar",
-				Build.vary(c.paleAshlar, 0.04),
-				"trim"
-			)
-			top += 0.3
-		end
-		if opts.slits and i % 2 == 1 and h > 3 then
-			Kit.slab(
-				parent,
-				f,
-				"ArrowSlit",
-				centre - 0.18,
-				centre + 0.18,
-				yBase + 0.7,
-				yBase + h - 0.7,
-				out1,
-				out1 + 0.05,
-				nil,
-				c.hole,
-				"decor"
-			)
-			Kit.slab(
-				parent,
-				f,
-				"SlitSplay",
-				centre - 0.45,
-				centre + 0.45,
-				yBase + 0.5,
-				yBase + h - 0.55,
-				out0 - 0.05,
-				out0,
-				nil,
-				c.splay,
-				"decor"
-			)
-		end
-		if Build.random:NextNumber() < (opts.moss or 0) then
-			local tuft = width * Build.random:NextNumber(0.2, 0.35)
-			local at = centre + Build.random:NextNumber(-0.3, 0.3)
-			Kit.slab(
-				parent,
-				f,
-				"Moss",
-				at - tuft,
-				at + tuft,
-				top,
-				top + 0.16,
-				out0 + depth * 0.2,
-				out1 - depth * 0.15,
-				Enum.Material.LeafyGrass,
-				Build.vary(c.ivy, 0.15),
-				"decor"
-			)
-		end
 	end
 end
 
--- An arrow slit with a stone surround. `frame` is on the face at its centre.
-function Kit.slit(parent: Instance, frame: CFrame, height: number)
-	local c = Kit.colors
-	local stone = Build.vary(c.paleAshlar, 0.04)
-	local h = height / 2
-	Kit.onFace(parent, frame, "ArrowSlit", -0.18, 0.18, -h, h, 0, 0.06, nil, c.hole, "decor")
-	Kit.onFace(parent, frame, "SlitJamb", -0.6, -0.18, -h - 0.25, h + 0.25, -0.1, 0.26, "ashlar", stone, "decor")
-	Kit.onFace(parent, frame, "SlitJamb", 0.18, 0.6, -h - 0.25, h + 0.25, -0.1, 0.26, "ashlar", stone, "decor")
-	Kit.onFace(parent, frame, "SlitHead", -0.6, 0.6, h, h + 0.42, -0.1, 0.3, "ashlar", stone, "decor")
-	Kit.onFace(parent, frame, "SlitSill", -0.65, 0.65, -h - 0.36, -h, -0.1, 0.38, "ashlar", stone, "decor")
-end
-
--- A cross-shaped crossbow loop on a dressed panel. `frame` is at its centre.
-function Kit.crossSlit(parent: Instance, frame: CFrame, height: number)
+-- An arrow loop: a tall slit, its dressed reveals splaying outward to the
+-- face, with a head and a sill. `frame` is on the face at the loop's centre.
+-- `cross` adds a crossbow slot. Five or six parts.
+function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolean?)
 	local c = Kit.colors
 	local h = height / 2
+	local slit = 0.32
+	local reveal = 0.42 -- how far the splayed reveals stand out of the face
+	local mouth = 0.62 -- half the splay's width at the face line
+	Kit.onFace(parent, frame, "Loop", -slit / 2, slit / 2, -h, h, -0.05, 0.02, nil, c.recess, "decor")
+	if cross then
+		Kit.onFace(parent, frame, "Loop", -0.65, 0.65, h * 0.15, h * 0.15 + 0.3, -0.05, 0.03, nil, c.recess, "decor")
+	end
+	local length = math.sqrt((mouth - slit / 2) ^ 2 + reveal ^ 2)
+	local angle = math.atan2(reveal, mouth - slit / 2)
+	for _, side in { -1, 1 } do
+		local mid = (slit / 2 + mouth) / 2
+		Kit.block(
+			parent,
+			"LoopReveal",
+			v(length, height, 0.16),
+			frame * CFrame.new(side * mid, 0, -reveal / 2) * CFrame.Angles(0, side * angle, 0),
+			"ashlar",
+			c.light,
+			"trim"
+		)
+	end
 	Kit.onFace(
 		parent,
 		frame,
-		"LoopPanel",
-		-0.95,
-		0.95,
-		-h - 0.4,
+		"LoopHead",
+		-mouth - 0.1,
+		mouth + 0.1,
+		h,
 		h + 0.4,
-		-0.1,
-		0.12,
+		-0.05,
+		reveal,
 		"ashlar",
-		Build.vary(c.paleAshlar, 0.04),
-		"decor"
+		c.light,
+		"trim"
 	)
-	Kit.onFace(parent, frame, "ArrowSlit", -0.18, 0.18, -h, h, 0.12, 0.17, nil, c.hole, "decor")
-	Kit.onFace(parent, frame, "ArrowSlit", -0.75, 0.75, h * 0.2, h * 0.2 + 0.32, 0.12, 0.17, nil, c.hole, "decor")
-	for _, y in { -h, h } do
-		Kit.onFace(parent, frame, "Oillet", -0.3, 0.3, y - 0.3, y + 0.3, 0.12, 0.17, nil, c.hole, "decor")
-	end
-end
-
--- A window with a deep stone reveal, a sill and an iron bar; glowing warm
--- (with a soft light) when lit. `frame` is on the face at the opening's centre.
-function Kit.window(parent: Instance, frame: CFrame, width: number, height: number, lit: boolean)
-	local c = Kit.colors
-	local w, h = width / 2, height / 2
-	local stone = Build.vary(c.paleAshlar, 0.04)
-	local glass = Kit.onFace(
+	Kit.onFace(
 		parent,
 		frame,
-		"Window",
-		-w,
-		w,
+		"LoopSill",
+		-mouth - 0.15,
+		mouth + 0.15,
+		-h - 0.4,
 		-h,
-		h,
-		0,
-		0.06,
-		if lit then Enum.Material.Neon else nil,
-		if lit then c.glass else c.hole,
+		-0.05,
+		reveal + 0.08,
+		"ashlar",
+		c.light,
+		"trim"
+	)
+end
+
+-- A window: a dark opening with an iron bar, deep dressed reveals, a sill
+-- and a drip mould. `frame` is on the face at the opening's centre.
+function Kit.window(parent: Instance, frame: CFrame, width: number, height: number)
+	local c = Kit.colors
+	local w, h = width / 2, height / 2
+	Kit.onFace(parent, frame, "Window", -w, w, -h, h, -0.05, 0.03, nil, c.recess, "decor")
+	Kit.onFace(parent, frame, "WindowBar", -0.07, 0.07, -h, h, 0.03, 0.12, "iron", c.iron, "decor")
+	Kit.onFace(parent, frame, "Reveal", -w - 0.5, -w, -h, h, -0.05, 0.45, "ashlar", c.light, "trim")
+	Kit.onFace(parent, frame, "Reveal", w, w + 0.5, -h, h, -0.05, 0.45, "ashlar", c.light, "trim")
+	Kit.onFace(parent, frame, "Sill", -w - 0.7, w + 0.7, -h - 0.35, -h, -0.05, 0.6, "ashlar", c.light, "trim")
+	Kit.onFace(parent, frame, "Lintel", -w - 0.6, w + 0.6, h, h + 0.6, -0.05, 0.5, "ashlar", c.light, "trim")
+	Kit.onFace(parent, frame, "Drip", -w - 0.9, w + 0.9, h + 0.6, h + 0.85, -0.05, 0.62, "ashlar", c.light, "trim")
+end
+
+-- An oak door, iron-strapped and studded, in a dressed surround with a drip
+-- mould. `frame` is on the face at the threshold's centre.
+function Kit.door(parent: Instance, frame: CFrame, width: number, height: number)
+	local c = Kit.colors
+	local w = width / 2
+	Kit.onFace(parent, frame, "Door", -w, w, 0, height, -0.25, -0.05, "planks", c.planks, "trim")
+	for _, side in { -1, 1 } do
+		local a, b = side * w, side * (w + 0.7)
+		Kit.onFace(
+			parent,
+			frame,
+			"DoorJamb",
+			math.min(a, b),
+			math.max(a, b),
+			0,
+			height,
+			-0.1,
+			0.3,
+			"ashlar",
+			c.light,
+			"trim"
+		)
+	end
+	Kit.onFace(
+		parent,
+		frame,
+		"DoorLintel",
+		-w - 0.9,
+		w + 0.9,
+		height,
+		height + 0.9,
+		-0.1,
+		0.34,
+		"ashlar",
+		c.light,
+		"trim"
+	)
+	Kit.onFace(
+		parent,
+		frame,
+		"Drip",
+		-w - 1.2,
+		w + 1.2,
+		height + 0.9,
+		height + 1.15,
+		-0.1,
+		0.5,
+		"ashlar",
+		c.light,
+		"trim"
+	)
+	for _, y in { height * 0.2, height * 0.75 } do
+		Kit.onFace(
+			parent,
+			frame,
+			"DoorStrap",
+			-w + 0.15,
+			w - 0.5,
+			y - 0.12,
+			y + 0.12,
+			-0.05,
+			0.02,
+			"iron",
+			c.iron,
+			"decor"
+		)
+		for k = 0, 3 do
+			local x = -w + 0.6 + k * (width - 1.4) / 3
+			Kit.onFace(
+				parent,
+				frame,
+				"DoorStud",
+				x - 0.08,
+				x + 0.08,
+				y - 0.08,
+				y + 0.08,
+				0.02,
+				0.1,
+				"iron",
+				c.iron,
+				"decor"
+			)
+		end
+	end
+	Kit.cylinder(
+		parent,
+		"DoorRing",
+		v(0.08, 0.5, 0.5),
+		frame * CFrame.new(w * 0.55, height * 0.48, -0.06) * CFrame.Angles(0, math.pi / 2, 0),
+		"iron",
+		c.iron,
 		"decor"
 	)
-	if lit then
-		glass.Transparency = 0.15
-		local light = Instance.new("PointLight")
-		light.Range = 10
-		light.Brightness = 0.7
-		light.Color = c.fireLight
-		light.Shadows = false
-		light.Parent = glass
-	end
-	Kit.onFace(parent, frame, "WindowBar", -0.07, 0.07, -h, h, 0.06, 0.16, "iron", c.iron, "decor")
-	Kit.onFace(parent, frame, "WindowBar", -w, w, -0.07, 0.07, 0.06, 0.16, "iron", c.iron, "decor")
-	Kit.onFace(parent, frame, "Reveal", -w - 0.55, -w, -h, h + 0.1, -0.1, 0.55, "ashlar", stone, "trim")
-	Kit.onFace(parent, frame, "Reveal", w, w + 0.55, -h, h + 0.1, -0.1, 0.55, "ashlar", stone, "trim")
-	Kit.onFace(parent, frame, "Sill", -w - 0.75, w + 0.75, -h - 0.4, -h, -0.1, 0.8, "ashlar", stone, "trim")
-	Kit.onFace(parent, frame, "Lintel", -w - 0.65, w + 0.65, h + 0.1, h + 0.7, -0.1, 0.62, "ashlar", stone, "trim")
 end
 
 export type LightOptions = { range: number?, brightness: number?, shadows: boolean? }
@@ -551,19 +589,10 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 		"iron",
 		c.iron
 	)
-	Kit.rod(
-		parent,
-		"SconceArm",
-		mount:PointToWorldSpace(v(0, 0.4, -0.1)),
-		mount:PointToWorldSpace(v(0, 0.3, -0.85)),
-		0.1,
-		"iron",
-		c.iron
-	)
 	local cup = mount:PointToWorldSpace(v(0, 0.4, -0.92))
 	Kit.cylinder(parent, "SconceCup", v(0.5, 0.55, 0.55), Build.upright(cup), "iron", c.iron, "decor")
 	local tip = mount:PointToWorldSpace(v(0, 1.45, -1.08))
-	Kit.rod(parent, "Torch", cup - v(0, 0.3, 0), tip, 0.22, "bark", c.darkOak, true)
+	Kit.rod(parent, "Torch", cup - v(0, 0.3, 0), tip, 0.22, "bark", c.beam, true)
 	local head = Kit.block(
 		parent,
 		"TorchHead",
@@ -573,16 +602,6 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 		rgb(44, 34, 28),
 		"decor"
 	)
-	local core = Kit.block(
-		parent,
-		"Flame",
-		v(0.24, 0.5, 0.24),
-		CFrame.new(tip + v(0, 0.45, 0)),
-		Enum.Material.Neon,
-		c.flame,
-		"decor"
-	)
-	core.Transparency = 0.25
 	local fire = Instance.new("Fire")
 	fire.Size = 1.7
 	fire.Heat = 4
@@ -590,241 +609,240 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 	fire.SecondaryColor = rgb(255, 60, 10)
 	fire.Parent = head
 	local light = Instance.new("PointLight")
-	light.Range = opts.range or 16
-	light.Brightness = opts.brightness or 1.4
+	light.Range = opts.range or 14
+	light.Brightness = opts.brightness or 1.1
 	light.Color = c.fireLight
 	light.Shadows = opts.shadows == true
 	light.Parent = head
 end
 
 ---------------------------------------------------------------------------
--- Weathering and plants.
+-- Battlements.
 
--- A moss and damp streak running down a face from its top. `frame` is on the
--- face at the streak's top centre.
-function Kit.streak(parent: Instance, frame: CFrame, length: number, width: number)
-	local c = Kit.colors
-	local w = width / 2
-	local color = Build.vary(c.moss, 0.1)
-	Kit.onFace(parent, frame, "MossStreak", -w, w, -length, 0, 0, 0.12, "rock", color, "decor")
-	local tail = length * Build.random:NextNumber(0.35, 0.8)
-	local x = Build.random:NextNumber(-w * 0.4, w * 0.4)
-	Kit.onFace(
-		parent,
-		frame,
-		"MossStreak",
-		x - w * 0.35,
-		x + w * 0.35,
-		-length - tail,
-		-length + 0.3,
-		0,
-		0.08,
-		"rock",
-		Build.vary(color, 0.06),
-		"decor"
-	)
-	Kit.onFace(
-		parent,
-		frame,
-		"MossStreak",
-		-w * 1.5,
-		w * 1.5,
-		-0.9,
-		0,
-		0,
-		0.16,
-		"rock",
-		Build.vary(color, 0.06),
-		"decor"
-	)
+-- Lays n merlons of width m with crenels of width m/2 evenly along a run of
+-- `length`, choosing n so m is as close to `ideal` as it can be (the art
+-- direction wants merlons 5-6 studs, crenels 2.5-3). Returns the centres
+-- (from the run's start) and the width; no merlons if the run is too short.
+function Kit.merlonLayout(length: number, ideal: number): ({ number }, number)
+	if length < 2.5 then
+		return {}, 0
+	end
+	local bestN, bestWidth = 1, length
+	for n = 1, 60 do
+		local width = length / (n + (n - 1) / 2)
+		if math.abs(width - ideal) < math.abs(bestWidth - ideal) then
+			bestN, bestWidth = n, width
+		end
+	end
+	local centres: { number } = {}
+	for i = 0, bestN - 1 do
+		table.insert(centres, bestWidth / 2 + i * bestWidth * 1.5)
+	end
+	return centres, bestWidth
 end
 
--- Soot above a torch or window. `frame` is on the face at its bottom centre.
-function Kit.soot(parent: Instance, frame: CFrame, width: number, height: number)
-	local c = Kit.colors
-	local w = width / 2
-	local outer = Kit.onFace(parent, frame, "Soot", -w, w, 0, height, 0, 0.09, nil, c.soot, "decor")
-	outer.Transparency = 0.55
-	local inner =
-		Kit.onFace(parent, frame, "Soot", -w * 0.5, w * 0.5, 0.2, height * 0.75, 0, 0.13, nil, c.soot, "decor")
-	inner.Transparency = 0.4
-end
+-- Crenel sills stand 3 studs above the walk behind them, low enough for a
+-- knight's bow (arrows leave 1.5 above the root) to shoot down over them;
+-- merlons rise 3.75 above the sill.
+Kit.MERLON_HEIGHT = 3.75
 
--- A battered (sloping) rubble plinth along a face's foot, from below the
--- ground up to `top`, `depth` deep at the ground, with a course on top.
-function Kit.plinth(parent: Instance, f: Face, a0: number, a1: number, top: number, depth: number)
-	local height = top + 1
-	Kit.pieces(a0, a1, 8, 13, function(p0, p1)
-		local frame = Kit.frame(f, (p0 + p1) / 2, -1 + height / 2, depth / 2)
-		Kit.wedge(parent, "Plinth", v(p1 - p0, height, depth), frame, "rubble", Build.vary(Kit.colors.rubble, 0.05))
+export type BattlementOptions = {
+	-- Merlons stand from `sill` (the coped top of the breastwork) up `height`
+	-- (default MERLON_HEIGHT).
+	sill: number,
+	height: number?,
+	width: number?,
+	-- Arrow loops on the outer face of every other merlon.
+	loops: boolean?,
+}
+
+-- A battlement along face f between a0 and a1, out0..out1 from the face:
+-- the coping that is every crenel's sill, then merlons with capping stones.
+-- The breastwork below the coping is built by the caller.
+function Kit.battlement(
+	parent: Instance,
+	f: Face,
+	a0: number,
+	a1: number,
+	out0: number,
+	out1: number,
+	opts: BattlementOptions
+)
+	local c = Kit.colors
+	local sill = opts.sill
+	local height = opts.height or Kit.MERLON_HEIGHT
+	Kit.slab(parent, f, "Coping", a0, a1, sill - 0.3, sill, out0 - 0.15, out1 + 0.15, "ashlar", c.light, "ledge")
+	local centres, width = Kit.merlonLayout(a1 - a0, opts.width or 5.5)
+	for i, centre in centres do
+		local lo, hi = a0 + centre - width / 2, a0 + centre + width / 2
+		Kit.slab(parent, f, "Merlon", lo, hi, sill, sill + height, out0, out1, "ashlar", c.stone)
 		Kit.slab(
 			parent,
 			f,
-			"PlinthCourse",
-			p0,
-			p1,
-			top,
-			top + 0.45,
-			-0.1,
-			0.32,
+			"MerlonCap",
+			lo - 0.12,
+			hi + 0.12,
+			sill + height,
+			sill + height + 0.3,
+			out0 - 0.12,
+			out1 + 0.12,
 			"ashlar",
-			Build.vary(Kit.colors.paleAshlar, 0.04),
+			c.light,
 			"trim"
 		)
-	end)
-end
-
--- A darker damp band rising from y0 along a face, its top edge ragged.
-function Kit.damp(parent: Instance, f: Face, a0: number, a1: number, y0: number)
-	Kit.pieces(a0, a1, 6, 12, function(p0, p1)
-		local top = y0 + Build.random:NextNumber(1.4, 2.4)
-		Kit.slab(parent, f, "Damp", p0, p1, y0, top, 0, 0.05, "ashlar", Build.vary(Kit.colors.damp, 0.05), "decor")
-		local fade = top + Build.random:NextNumber(0.8, 1.6)
-		Kit.slab(
-			parent,
-			f,
-			"Damp",
-			p0,
-			p1,
-			top,
-			fade,
-			0,
-			0.04,
-			"ashlar",
-			Build.vary(Kit.colors.dampLight, 0.04),
-			"decor"
-		)
-	end)
-end
-
--- A moulded string course along a face from y: a broad band over a fillet.
-function Kit.stringCourse(parent: Instance, f: Face, a0: number, a1: number, y: number)
-	Kit.pieces(a0, a1, 5, 9, function(p0, p1)
-		local color = Build.vary(Kit.colors.paleAshlar, 0.04)
-		Kit.slab(parent, f, "StringCourse", p0, p1, y + 0.3, y + 0.8, -0.1, 0.38, "ashlar", color, "trim")
-		Kit.slab(parent, f, "StringCourse", p0, p1, y, y + 0.3, -0.1, 0.22, "ashlar", color, "trim")
-	end)
-end
-
--- Uneven masonry: a wavering levelling course and stones standing a little proud.
-function Kit.stones(parent: Instance, f: Face, a0: number, a1: number, y0: number, y1: number)
-	if a1 - a0 < 4 then
-		return
-	end
-	local line = Build.random:NextNumber(10.5, 11.5)
-	Kit.pieces(a0, a1, 7, 14, function(p0, p1)
-		local y = line + Build.random:NextNumber(-0.25, 0.25)
-		Kit.slab(
-			parent,
-			f,
-			"Course",
-			p0,
-			p1,
-			y,
-			y + 0.22,
-			0,
-			0.07,
-			"ashlar",
-			Build.vary(Kit.colors.paleAshlar, 0.03),
-			"decor"
-		)
-	end)
-	for _ = 1, math.floor((a1 - a0) / 3.5) do
-		local along = Build.random:NextNumber(a0 + 1.5, a1 - 1.5)
-		local y = Build.random:NextNumber(y0, y1)
-		local w = Build.random:NextNumber(1.6, 2.6)
-		Kit.slab(
-			parent,
-			f,
-			"Stone",
-			along - w / 2,
-			along + w / 2,
-			y,
-			y + Build.random:NextNumber(0.85, 1.15),
-			0,
-			Build.random:NextNumber(0.1, 0.2),
-			"ashlar",
-			Build.vary(Kit.colors.ashlar, 0.08),
-			"decor"
-		)
-	end
-end
-
--- Putlog holes left by the builders' scaffolding, in two rows.
-function Kit.putlogs(parent: Instance, f: Face, a0: number, a1: number)
-	for _, y in { 8.2, 14.4 } do
-		local along = a0 + Build.random:NextNumber(2, 5)
-		while along < a1 - 1 do
-			if Build.random:NextNumber() < 0.7 then
-				Kit.slab(
-					parent,
-					f,
-					"Putlog",
-					along - 0.3,
-					along + 0.3,
-					y,
-					y + 0.6,
-					0,
-					0.09,
-					nil,
-					Kit.colors.hole,
-					"decor"
-				)
-			end
-			along += Build.random:NextNumber(5.5, 7)
+		if opts.loops and i % 2 == 0 and width > 3.5 then
+			Kit.loop(parent, Kit.frame(f, a0 + centre, sill + height * 0.48, out1), height * 0.62)
 		end
 	end
 end
 
--- Ivy climbing a face: a few woody stems and a leafy mass that widens and
--- thins out toward its top. `frame` is on the face at the foot's centre.
-function Kit.ivy(parent: Instance, frame: CFrame, height: number, width: number)
+-- A battlement round a drum: a coping ring on the breastwork's top at `sill`
+-- (one stone per drum face), then `count` merlons of `width` from r0 to r1,
+-- the first centred on `start`, with caps. Loops in those `looped` says;
+-- `skip` leaves out coping stones and merlons. The coping's faces are centred
+-- on `faceStart` (default `start`), to match the ring below.
+function Kit.drumBattlement(
+	parent: Instance,
+	d: Drum,
+	r0: number,
+	r1: number,
+	sill: number,
+	count: number,
+	width: number,
+	height: number,
+	start: number,
+	looped: ((index: number, angle: number) -> boolean)?,
+	skip: ((angle: number) -> boolean)?,
+	faceStart: number?
+)
 	local c = Kit.colors
-	for _ = 1, 3 do
-		local x = Build.random:NextNumber(-width * 0.2, width * 0.2)
-		local y = 0
-		for _ = 1, 3 do
-			local nx = x + Build.random:NextNumber(-width * 0.25, width * 0.25)
-			local ny = y + height * Build.random:NextNumber(0.22, 0.32)
-			Kit.rod(
-				parent,
-				"IvyStem",
-				frame:PointToWorldSpace(v(x, y, -0.15)),
-				frame:PointToWorldSpace(v(nx, ny, -0.15)),
-				0.16,
-				"bark",
-				c.darkOak,
-				true
-			)
-			x, y = nx, ny
+	for i = 0, d.sides - 1 do
+		local angle = Kit.faceAngle(d, i, faceStart or start)
+		if not (skip and skip(angle)) then
+			Kit.drumFace(parent, d, angle, r0 - 0.15, r1 + 0.15, sill - 0.3, sill, "ashlar", c.light, "ledge", "Coping")
 		end
 	end
-	local leaves = math.floor(height * width * 0.85)
-	for _ = 1, leaves do
-		local t = Build.random:NextNumber() ^ 0.85
-		local half = width / 2 * (0.4 + 0.6 * t)
-		local x = Build.random:NextNumber(-half, half)
-		local y = t * height
-		-- Thin the ragged top edge.
-		if t > 0.85 and Build.random:NextNumber() < 0.5 then
+	for i = 0, count - 1 do
+		local angle = start + i * 2 * math.pi / count
+		if skip and skip(angle) then
 			continue
 		end
-		local s = Build.random:NextNumber(0.7, 1.5)
-		local cf = frame
-			* CFrame.new(x, y, -Build.random:NextNumber(0.12, 0.42))
-			* CFrame.Angles(
-				Build.random:NextNumber(-0.5, 0.5),
-				Build.random:NextNumber(-0.5, 0.5),
-				Build.random:NextNumber(0, math.pi)
-			)
+		local dir = Kit.dir(angle)
+		local centre = v(d.x, sill + height / 2, d.z) + dir * ((r0 + r1) / 2)
+		local frame = CFrame.lookAt(centre, centre + dir)
+		Kit.block(parent, "Merlon", v(width, height, r1 - r0), frame, "ashlar", c.stone)
 		Kit.block(
 			parent,
-			"IvyLeaf",
-			v(s, s * 0.8, 0.12),
-			cf,
-			Enum.Material.LeafyGrass,
-			Build.vary(c.ivy, 0.15),
-			"decor"
+			"MerlonCap",
+			v(width + 0.24, 0.3, r1 - r0 + 0.24),
+			frame * CFrame.new(0, height / 2 + 0.15, 0),
+			"ashlar",
+			c.light,
+			"trim"
+		)
+		if looped and looped(i, angle) then
+			local face = v(d.x, sill + height * 0.48, d.z) + dir * r1
+			Kit.loop(parent, CFrame.lookAt(face, face + dir), height * 0.62)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Arches. `frame` is on the face at the arch's springing line, centred on
+-- the opening (-Z out of the face).
+
+export type ArchOptions = {
+	look: Look?,
+	color: Color3?,
+	kind: Kind?,
+	-- Only stones whose index (from the springing, per side) passes are built.
+	keep: ((index: number, count: number) -> boolean)?,
+}
+
+-- Voussoirs of a two-centred (pointed) arch: each side's arc has radius
+-- `radius` and is centred `radius - half` beyond the opening's middle, so it
+-- springs at `half` from the middle. `r0`..`r0 + depth` is the ring (r0
+-- measured like radius, on the same centres), out0..out1 from the face.
+function Kit.pointedArch(
+	parent: Instance,
+	frame: CFrame,
+	half: number,
+	radius: number,
+	r0: number,
+	depth: number,
+	perSide: number,
+	out0: number,
+	out1: number,
+	options: ArchOptions?
+)
+	local opts: ArchOptions = options or {}
+	local offset = radius - half
+	local mid = r0 + depth / 2
+	local top = math.acos(math.clamp(offset / mid, -1, 1))
+	local step = top / perSide
+	local chord = 2 * (r0 + depth) * math.sin(step / 2) + 0.05
+	for _, side in { 1, -1 } do
+		local centre = frame * CFrame.new(-side * offset, 0, 0)
+		for i = 0, perSide - 1 do
+			if opts.keep and not opts.keep(i, perSide) then
+				continue
+			end
+			local angle = step * (i + 0.5)
+			local a = if side == 1 then angle else math.pi - angle
+			local p = Vector3.new(math.cos(a) * mid, math.sin(a) * mid, -(out0 + out1) / 2)
+			Kit.block(
+				parent,
+				"Voussoir",
+				v(chord, depth, out1 - out0),
+				centre * CFrame.new(p) * CFrame.Angles(0, 0, a - math.pi / 2),
+				opts.look or "ashlar",
+				opts.color or Kit.colors.light,
+				opts.kind or "trim"
+			)
+		end
+	end
+end
+
+-- Half the width of a pointed arch's opening `rise` above its springing, for
+-- the ring's inner (r = r0) or any other radius on the same centres.
+function Kit.pointedHalf(half: number, radius: number, r: number, rise: number): number
+	local offset = radius - half
+	if rise >= r then
+		return 0
+	end
+	return math.max(0, math.sqrt(r * r - rise * rise) - offset)
+end
+
+-- Voussoirs of a round or segmental arch on one centre, from angle a0 to a1
+-- (radians from the frame's +X), between radius r0 and r0 + depth. `frame`
+-- is on the face at the circle's centre.
+function Kit.roundArch(
+	parent: Instance,
+	frame: CFrame,
+	r0: number,
+	depth: number,
+	a0: number,
+	a1: number,
+	count: number,
+	out0: number,
+	out1: number,
+	options: ArchOptions?
+)
+	local opts: ArchOptions = options or {}
+	local step = (a1 - a0) / count
+	local mid = r0 + depth / 2
+	local chord = 2 * (r0 + depth) * math.sin(step / 2) + 0.05
+	for i = 0, count - 1 do
+		local a = a0 + step * (i + 0.5)
+		local p = Vector3.new(math.cos(a) * mid, math.sin(a) * mid, -(out0 + out1) / 2)
+		Kit.block(
+			parent,
+			"Voussoir",
+			v(chord, depth, out1 - out0),
+			frame * CFrame.new(p) * CFrame.Angles(0, 0, a - math.pi / 2),
+			opts.look or "ashlar",
+			opts.color or Kit.colors.light,
+			opts.kind or "trim"
 		)
 	end
 end
@@ -834,8 +852,7 @@ end
 
 -- One triangular roof face from the midpoint of its bottom edge (`base`, the
 -- edge running along the unit vector `along`, `edge` long) up to `apex`. The
--- apex must lie square above the edge's midpoint (true for cones and
--- pyramids). Two wedges, as in Build.gable.
+-- apex must lie square above the edge's midpoint (true for cones). Two wedges.
 function Kit.facet(
 	parent: Instance,
 	base: Vector3,
@@ -856,7 +873,7 @@ function Kit.facet(
 			v(thickness, slant, edge / 2),
 			frame * CFrame.new(side * edge / 4, slant / 2, 0) * CFrame.Angles(0, -side * math.pi / 2, 0),
 			look,
-			Build.vary(color, 0.03),
+			color,
 			"trim"
 		)
 	end
@@ -882,28 +899,6 @@ function Kit.cone(
 		local d = v(math.cos(angle), 0, math.sin(angle))
 		local t = v(-math.sin(angle), 0, math.cos(angle))
 		Kit.facet(parent, centre + d * apothem, t, edge, apex, 0.5, look, color)
-	end
-end
-
--- A four-sided pyramid roof over a sizeX by sizeZ eave rectangle centred at
--- `centre`, with lead-covered hips.
-function Kit.pyramid(
-	parent: Instance,
-	centre: Vector3,
-	sizeX: number,
-	sizeZ: number,
-	height: number,
-	look: Look,
-	color: Color3
-)
-	local apex = centre + v(0, height, 0)
-	for _, side in { -1, 1 } do
-		Kit.facet(parent, centre + v(0, 0, side * sizeZ / 2), Vector3.xAxis, sizeX + 0.1, apex, 0.5, look, color)
-		Kit.facet(parent, centre + v(side * sizeX / 2, 0, 0), Vector3.zAxis, sizeZ + 0.1, apex, 0.5, look, color)
-	end
-	for _, corner in { v(-1, 0, -1), v(1, 0, -1), v(-1, 0, 1), v(1, 0, 1) } do
-		local at = centre + v(corner.X * sizeX / 2, 0.2, corner.Z * sizeZ / 2)
-		Kit.rod(parent, "RoofHip", at, apex + v(0, 0.2, 0), 0.4, "iron", Kit.colors.lead)
 	end
 end
 

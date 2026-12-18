@@ -1,15 +1,27 @@
 --!strict
--- The curtain wall: four ashlar walls WALL_THICKNESS deep, paved with
--- flagstones on top at WALKWAY_Y, and a corbelled parapet with merlons on the
--- outer edge only (the inner edge is open). The outer faces get a battered
--- plinth, a damp band, uneven stones, putlog holes, a string course, moss,
--- repairs, two siege scars, rain spouts, buttresses and timber hoardings; the
--- inner faces a coping, damp and ivy. Torches light the wall walk. Four round
--- corner towers, which the walkway passes through, have machicolated tops and
--- slate cones. Then the two stairs up from the courtyard.
--- The doorways for the main gate and the sally port are left open here; the
--- Gates module dresses them. All gameplay geometry (walkway, parapet line,
--- ladder gaps, stairs, doorways) stays where MapLayout puts it.
+-- The curtain wall, modelled on Edward I's castles in Wales (Conwy,
+-- Caernarfon, Harlech): four walls WALL_THICKNESS deep, each face one large
+-- textured part, on a battered plinth, with a string course under a
+-- corbelled, machicolated parapet. The parapet stands on stepped corbels
+-- just out from the outer face, so a slot open to the ground runs between
+-- the wall walk and the parapet; its battlement has merlons 5-6 studs wide
+-- with copings, arrow loops in every other merlon, and crenel sills 3
+-- studs above the walk (low enough for a knight's bow).
+--
+-- At each wall build pad (MapLayout.PADS of kind "wall") the battlement
+-- gives way to a wide ballista embrasure: no merlons for EMBRASURE_HALF either
+-- side of the pad, the walk carried out 1 stud on a ledge so the bolt tip is
+-- clear of stone, and a low breastwork beyond it whose sill slopes from
+-- EMB_SILL down to EMB_SILL_LOW, so a ballista sees down onto the field.
+--
+-- Four corner drum towers rise 14 studs above the walk, which runs through
+-- them under an open arch on the courtyard side. The two to the north have
+-- open battlements and a stair turret; the two to the south steep slate
+-- cones inside their battlements. Each side wall has a D-shaped wall tower.
+-- Then the two stairs up from the courtyard. The gate and sally port
+-- doorways are left open here; Gates builds the gatehouse and dresses them.
+-- All gameplay geometry (walk, stairs, ladder gaps, pads, doorways) stays
+-- where MapLayout puts it.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,25 +38,48 @@ local W = MapLayout.WALL
 local T = MapLayout.WALL_THICKNESS
 local TOP = MapLayout.WALKWAY_Y
 local BASE_Y = -4 -- walls start below the ground so no gap shows
-local PAVING = 0.4 -- the walkway's flagstones, the top of the wall
+local PAVING = 0.4 -- the walk's flagstones, the top of the wall
 
-local PARAPET_DEPTH = 1.5 -- corbelled out beyond the outer face
-local PARAPET_BOTTOM = TOP - 2.5
-local PARAPET_TOP = TOP + 2.5
-local STRING_Y = 16.6 -- bottom of the string course under the corbels
+-- The corbelled parapet: its inner face SLOT out from the wall face (the
+-- machicolation slot), its outer face PARAPET_OUT out.
+local SLOT = 0.9
+local PARAPET_OUT = 2.9
+local PARAPET_BASE = TOP - 1.2
+local SILL = TOP + 3 -- top of the coping: every crenel's sill
+local STRING_Y = 18.2 -- the string course under the corbels
 local PLINTH_TOP = 5
+local PLINTH_DEPTH = 2.4
+
+-- Ballista embrasures at the wall pads.
+local EMBRASURE_HALF = 5.5
+local LEDGE_OUT = 1 -- the walk carried out over the slot
+local EMB_OUT = 2.2 -- the embrasure breastwork's outer face
+local EMB_SILL = TOP + 1.5 -- 23.5 at its inner edge
+local EMB_SILL_LOW = TOP + 1 -- 23.0 at its outer edge
+
+-- Corner towers.
 local TOWER_R = MapLayout.CORNER_TOWER_RADIUS
-local TOWER_H = MapLayout.CORNER_TOWER_HEIGHT
+local TOWER_SIDES = 24
+local TOWER_SHELL = 2
+local TOWER_HEAD = 36 -- the roof-walk, 14 above the wall walk
+local TOWER_SILL = TOWER_HEAD + 3
+local ARCH_TOP = TOP + 8.5 -- top of the opening the walk passes through
+local CONE_RADIUS = 6.8
+local CONE_HEIGHT = 25 -- apex at 61.2, below the gatehouse turrets
+
+-- The D-shaped wall tower on each side wall.
+local SIDE_TOWER_Z = 44
+local SIDE_TOWER_R = 5
+local SIDE_TOWER_REACH = 5.5 -- the straight part, out from the wall face
+local SIDE_TOWER_HEAD = 34
 
 local GATE_HALF = MapLayout.GATE_WIDTH / 2
 local SALLY = MapLayout.SALLY_PORT_CENTER
 local SALLY_HALF = MapLayout.SALLY_PORT_WIDTH / 2
-local GATEHOUSE_HALF = 21 -- the gatehouse towers stand in front of x = -21..21
+local GATEHOUSE_HALF = 19.5 -- the gatehouse towers stand in front of x = +-9..19.5 (Gates)
 local LADDER_Z = MapLayout.LADDERS.west.top.z
 local LADDER_GAP = 3 -- half the gap in the parapet at each ladder top
 
--- The faces of the curtain wall. "Walk" faces are the parapet's inner side,
--- facing the wall walk.
 local NORTH_OUT: Kit.Face = { alongX = true, face = W.minZ, out = -1 }
 local SOUTH_OUT: Kit.Face = { alongX = true, face = W.maxZ, out = 1 }
 local WEST_OUT: Kit.Face = { alongX = false, face = W.minX, out = -1 }
@@ -53,689 +88,462 @@ local NORTH_IN: Kit.Face = { alongX = true, face = W.minZ + T, out = 1 }
 local SOUTH_IN: Kit.Face = { alongX = true, face = W.maxZ - T, out = -1 }
 local WEST_IN: Kit.Face = { alongX = false, face = W.minX + T, out = 1 }
 local EAST_IN: Kit.Face = { alongX = false, face = W.maxX - T, out = -1 }
-local NORTH_WALK: Kit.Face = { alongX = true, face = W.minZ, out = 1 }
-local SOUTH_WALK: Kit.Face = { alongX = true, face = W.maxZ, out = -1 }
-local WEST_WALK: Kit.Face = { alongX = false, face = W.minX, out = 1 }
-local EAST_WALK: Kit.Face = { alongX = false, face = W.maxX, out = -1 }
 
--- Outer faces run between the corner towers.
-local X0, X1 = W.minX + TOWER_R, W.maxX - TOWER_R
-local Z0, Z1 = W.minZ + TOWER_R, W.maxZ - TOWER_R
+-- Where the parapet meets a corner tower's drum, along each face.
+local DRUM_MEET = math.sqrt(TOWER_R * TOWER_R - PARAPET_OUT * PARAPET_OUT) - 0.2
+local X0, X1 = W.minX + DRUM_MEET, W.maxX - DRUM_MEET
+local Z0, Z1 = W.minZ + DRUM_MEET, W.maxZ - DRUM_MEET
 
 local function v(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, z)
 end
 
-local function rand(a: number, b: number): number
-	return Build.random:NextNumber(a, b)
+-- The parapet's inner side, facing the wall walk, as a face.
+local function walkSide(f: Kit.Face): Kit.Face
+	return { alongX = f.alongX, face = f.face + f.out * SLOT, out = -f.out }
+end
+
+-- The wall pads on face f, as positions along it.
+local function padsOn(f: Kit.Face): { number }
+	local found: { number } = {}
+	for _, pad in MapLayout.PADS do
+		if pad.kind ~= "wall" then
+			continue
+		end
+		local p = pad.position
+		local onSide = math.abs(p.x) >= W.maxX - T
+		if f.alongX and not onSide and math.sign(p.z - (W.minZ + W.maxZ) / 2) == math.sign(f.out) then
+			table.insert(found, p.x)
+		elseif not f.alongX and onSide and math.sign(p.x) == math.sign(f.out) then
+			table.insert(found, p.z)
+		end
+	end
+	return found
 end
 
 ---------------------------------------------------------------------------
--- Wall bodies and walkway.
-
-local LIFTS = { 6, 13 }
-
--- Solid ashlar between corners a and b, in panels of 14-22 studs over up to
--- three lifts, each a shade apart, so the wall reads as built in campaigns.
-local function body(model: Model, a: Vector3, b: Vector3)
-	local min, max = a:Min(b), a:Max(b)
-	local alongX = max.X - min.X >= max.Z - min.Z
-	local cuts = { min.Y }
-	for _, y in LIFTS do
-		if y > min.Y + 1 and y < max.Y - 1 then
-			table.insert(cuts, y)
-		end
-	end
-	table.insert(cuts, max.Y)
-	for i = 1, #cuts - 1 do
-		local y0, y1 = cuts[i], cuts[i + 1]
-		Kit.pieces(if alongX then min.X else min.Z, if alongX then max.X else max.Z, 14, 22, function(p0, p1)
-			local lo = if alongX then v(p0, y0, min.Z) else v(min.X, y0, p0)
-			local hi = if alongX then v(p1, y1, max.Z) else v(max.X, y1, p1)
-			Kit.box(model, "Wall", lo, hi, "ashlar", Build.vary(K.ashlar, 0.035))
-		end)
-	end
-end
+-- Wall bodies, walk and the outer faces.
 
 local function walls(model: Model)
 	local z0, z1 = W.minZ, W.minZ + T
 	local top = TOP - PAVING
 	local holes = { { -GATE_HALF, GATE_HALF }, { SALLY.x - SALLY_HALF, SALLY.x + SALLY_HALF } }
 	for _, span in Kit.spans(W.minX, W.maxX, holes) do
-		body(model, v(span[1], BASE_Y, z0), v(span[2], top, z1))
+		Kit.box(model, "Wall", v(span[1], BASE_Y, z0), v(span[2], top, z1), "ashlar", K.stone)
 	end
 	-- The masonry over each doorway.
-	body(model, v(-GATE_HALF, MapLayout.GATE_HEIGHT, z0), v(GATE_HALF, top, z1))
-	body(model, v(SALLY.x - SALLY_HALF, MapLayout.SALLY_PORT_HEIGHT, z0), v(SALLY.x + SALLY_HALF, top, z1))
-	-- South wall, then the side walls between the north and south walls.
-	body(model, v(W.minX, BASE_Y, W.maxZ - T), v(W.maxX, top, W.maxZ))
-	body(model, v(W.minX, BASE_Y, W.minZ + T), v(W.minX + T, top, W.maxZ - T))
-	body(model, v(W.maxX - T, BASE_Y, W.minZ + T), v(W.maxX, top, W.maxZ - T))
+	Kit.box(model, "Wall", v(-GATE_HALF, MapLayout.GATE_HEIGHT, z0), v(GATE_HALF, top, z1), "ashlar", K.stone)
+	Kit.box(
+		model,
+		"Wall",
+		v(SALLY.x - SALLY_HALF, MapLayout.SALLY_PORT_HEIGHT, z0),
+		v(SALLY.x + SALLY_HALF, top, z1),
+		"ashlar",
+		K.stone
+	)
+	Kit.box(model, "Wall", v(W.minX, BASE_Y, W.maxZ - T), v(W.maxX, top, W.maxZ), "ashlar", K.stone)
+	Kit.box(model, "Wall", v(W.minX, BASE_Y, W.minZ + T), v(W.minX + T, top, W.maxZ - T), "ashlar", K.stone)
+	Kit.box(model, "Wall", v(W.maxX - T, BASE_Y, W.minZ + T), v(W.maxX, top, W.maxZ - T), "ashlar", K.stone)
 end
 
--- Flagstones on the walkway, two rows to each wall with staggered joints.
+-- The flagstone walk, one strip along each wall.
 local function walkway(model: Model)
 	local y0, y1 = TOP - PAVING, TOP
-	local function strip(a: Vector3, b: Vector3)
-		local min, max = a:Min(b), a:Max(b)
-		local alongX = max.X - min.X >= max.Z - min.Z
-		local c0 = if alongX then min.Z else min.X
-		local c1 = if alongX then max.Z else max.X
-		local mid = (c0 + c1) / 2
-		for _, row in { { c0, mid }, { mid, c1 } } do
-			Kit.pieces(if alongX then min.X else min.Z, if alongX then max.X else max.Z, 6, 11, function(p0, p1)
-				local lo = if alongX then v(p0, y0, row[1]) else v(row[1], y0, p0)
-				local hi = if alongX then v(p1, y1, row[2]) else v(row[2], y1, p1)
-				Kit.box(model, "Walkway", lo, hi, "flagstone", Build.vary(K.flagstone, 0.04))
-			end)
+	Kit.box(model, "Walkway", v(W.minX, y0, W.minZ), v(W.maxX, y1, W.minZ + T), "flagstone", K.paving)
+	Kit.box(model, "Walkway", v(W.minX, y0, W.maxZ - T), v(W.maxX, y1, W.maxZ), "flagstone", K.paving)
+	Kit.box(model, "Walkway", v(W.minX, y0, W.minZ + T), v(W.minX + T, y1, W.maxZ - T), "flagstone", K.paving)
+	Kit.box(model, "Walkway", v(W.maxX - T, y0, W.minZ + T), v(W.maxX, y1, W.maxZ - T), "flagstone", K.paving)
+end
+
+-- Plinth, string course and a few putlog holes on an outer face, between
+-- the corner towers and around the holes.
+local function outerFace(model: Model, f: Kit.Face, a0: number, a1: number, plinthHoles: { { number } })
+	for _, span in Kit.spans(a0, a1, plinthHoles) do
+		Kit.plinth(model, f, span[1], span[2], PLINTH_TOP, PLINTH_DEPTH)
+	end
+	for _, y in { 8.6, 14.2 } do
+		local along = a0 + Build.random:NextNumber(3, 8)
+		while along < a1 - 2 do
+			local clear = true
+			for _, hole in plinthHoles do
+				if along > hole[1] - 1.5 and along < hole[2] + 1.5 then
+					clear = false
+				end
+			end
+			if clear and Build.random:NextNumber() < 0.55 then
+				Kit.putlog(model, Kit.frame(f, along, y))
+			end
+			along += Build.random:NextNumber(10, 14)
 		end
 	end
-	strip(v(W.minX, y0, W.minZ), v(W.maxX, y1, W.minZ + T))
-	strip(v(W.minX, y0, W.maxZ - T), v(W.maxX, y1, W.maxZ))
-	strip(v(W.minX, y0, W.minZ + T), v(W.minX + T, y1, W.maxZ - T))
-	strip(v(W.maxX - T, y0, W.minZ + T), v(W.maxX, y1, W.maxZ - T))
 end
 
----------------------------------------------------------------------------
--- Outer faces.
-
--- Moss streaks hanging from the string course, and moss at the foot.
-local function mossy(model: Model, f: Kit.Face, a0: number, a1: number, density: number)
-	local along = a0 + rand(1, 6)
-	while along < a1 - 1 do
-		if Build.random:NextNumber() < density then
-			Kit.streak(model, Kit.frame(f, along, STRING_Y - 0.02), rand(3, 7), rand(0.6, 1.3))
-		end
-		along += rand(4, 9)
+local function outerFaces(model: Model)
+	local gatehouse = { -GATEHOUSE_HALF, GATEHOUSE_HALF }
+	local sally = { SALLY.x - SALLY_HALF - 2.4, SALLY.x + SALLY_HALF + 2.4 }
+	local towerSpan = { SIDE_TOWER_Z - SIDE_TOWER_R, SIDE_TOWER_Z + SIDE_TOWER_R }
+	outerFace(model, NORTH_OUT, X0, X1, { sally, gatehouse })
+	outerFace(model, SOUTH_OUT, X0, X1, {})
+	outerFace(model, WEST_OUT, Z0, Z1, { towerSpan })
+	outerFace(model, EAST_OUT, Z0, Z1, { towerSpan })
+	for _, span in Kit.spans(X0, X1, { { -GATEHOUSE_HALF, -GATE_HALF }, { GATE_HALF, GATEHOUSE_HALF } }) do
+		Kit.stringCourse(model, NORTH_OUT, span[1], span[2], STRING_Y)
 	end
-	Kit.pieces(a0, a1, 3, 8, function(p0, p1)
-		if p1 - p0 > 1 and Build.random:NextNumber() < 0.6 then
-			Kit.slab(
-				model,
-				f,
-				"Moss",
-				p0 + 0.3,
-				p1 - 0.3,
-				-0.2,
-				0.35,
-				2,
-				rand(2.8, 3.6),
-				Enum.Material.LeafyGrass,
-				Build.vary(K.ivy, 0.15),
-				"decor"
-			)
-		end
-	end)
-end
-
--- A patch of newer, paler stone set in later, some of it standing proud.
-local function repair(model: Model, f: Kit.Face, along: number, y: number, w: number, h: number)
-	Kit.slab(
-		model,
-		f,
-		"Repair",
-		along - w / 2,
-		along + w / 2,
-		y,
-		y + h,
-		0,
-		0.1,
-		"ashlar",
-		Build.vary(K.paleAshlar, 0.03),
-		"decor"
-	)
-	for _ = 1, 3 do
-		local x = along + rand(-w / 2 + 0.8, w / 2 - 0.8)
-		local yy = y + rand(0, h - 1)
-		Kit.slab(
-			model,
-			f,
-			"Repair",
-			x - 0.8,
-			x + 0.8,
-			yy,
-			yy + 1,
-			0,
-			0.17,
-			"ashlar",
-			Build.vary(K.paleAshlar, 0.05),
-			"decor"
-		)
-	end
-end
-
--- Where a siege engine knocked out the facing: the dark rubble core shows,
--- ringed by broken facing stones, with fallen stones on the ground below.
-local function scar(model: Model, f: Kit.Face, along: number, y: number, w: number, h: number)
-	for _ = 1, 4 do
-		local x = along + rand(-w * 0.2, w * 0.2)
-		local yy = y + rand(-h * 0.15, h * 0.15)
-		local cw, ch = w * rand(0.45, 0.65), h * rand(0.5, 0.7)
-		Kit.slab(
-			model,
-			f,
-			"RubbleCore",
-			x - cw / 2,
-			x + cw / 2,
-			yy - ch / 2,
-			yy + ch / 2,
-			0,
-			rand(0.05, 0.09),
-			"rubble",
-			Build.vary(K.damp, 0.08),
-			"decor"
-		)
-	end
-	for i = 0, 9 do
-		local angle = i * math.pi * 2 / 10 + rand(-0.15, 0.15)
-		local frame = Kit.frame(f, along + math.cos(angle) * w / 2, y + math.sin(angle) * h / 2)
-		local sw, sh = rand(1.4, 2.2), rand(0.8, 1.1)
-		Kit.onFace(
-			model,
-			frame * CFrame.Angles(0, 0, rand(-0.2, 0.2)),
-			"BrokenStone",
-			-sw / 2,
-			sw / 2,
-			-sh / 2,
-			sh / 2,
-			-0.1,
-			rand(0.22, 0.34),
-			"ashlar",
-			Build.vary(K.ashlar, 0.06),
-			"decor"
-		)
-	end
-	for _ = 1, 4 do
-		local s = rand(0.6, 1.2)
-		local at = Kit.point(f, along + rand(-w / 2, w / 2), s * 0.35, rand(2.8, 4.2))
-		local cf = CFrame.new(at) * CFrame.Angles(rand(0, 1), rand(0, 3), rand(0, 1))
-		Kit.block(model, "Rubble", v(s, s * 0.7, s * 0.9), cf, "rubble", Build.vary(K.rubble, 0.08), "decor")
-	end
-end
-
--- A stone rain spout through the parapet foot, with the streak it leaves.
-local function spout(model: Model, f: Kit.Face, along: number)
-	local pale = Build.vary(K.paleAshlar, 0.04)
-	Kit.slab(
-		model,
-		f,
-		"Spout",
-		along - 0.4,
-		along + 0.4,
-		TOP - 0.45,
-		TOP + 0.05,
-		PARAPET_DEPTH - 0.2,
-		PARAPET_DEPTH + 1.3,
-		"ashlar",
-		pale,
-		"trim"
-	)
-	Kit.slab(
-		model,
-		f,
-		"SpoutChannel",
-		along - 0.18,
-		along + 0.18,
-		TOP + 0.05,
-		TOP + 0.09,
-		PARAPET_DEPTH + 0.1,
-		PARAPET_DEPTH + 1.3,
-		nil,
-		K.hole,
-		"decor"
-	)
-	Kit.slab(
-		model,
-		f,
-		"Damp",
-		along - 0.5,
-		along + 0.5,
-		PARAPET_BOTTOM + 0.2,
-		TOP - 0.45,
-		PARAPET_DEPTH,
-		PARAPET_DEPTH + 0.05,
-		"ashlar",
-		K.damp,
-		"decor"
-	)
-	Kit.streak(model, Kit.frame(f, along, STRING_Y - 0.02), rand(5, 9), 1.1)
-end
-
--- A two-stage buttress with sloping set-offs, below the string course.
-local function buttress(model: Model, f: Kit.Face, along: number)
-	local color = Build.vary(K.ashlar, 0.035)
-	Kit.slab(model, f, "Buttress", along - 1.8, along + 1.8, BASE_Y, 9, -0.2, 2.6, "ashlar", color)
-	Kit.wedge(model, "ButtressSetOff", v(3.6, 1.2, 1), Kit.frame(f, along, 9.6, 2.1), "ashlar", color)
-	Kit.slab(model, f, "Buttress", along - 1.6, along + 1.6, 9, 15.2, -0.2, 1.6, "ashlar", color)
-	Kit.wedge(
-		model,
-		"ButtressCap",
-		v(3.2, 1.2, 1.6),
-		Kit.frame(f, along, 15.8, 0.8),
-		"ashlar",
-		Build.vary(K.paleAshlar, 0.04)
-	)
-end
-
--- A timber fighting gallery hung outside the battlement at walkway level:
--- joists through the parapet on braces from the wall, a plank floor, a boarded
--- front with loops, and a lean-to roof up over the merlons.
-local function hoarding(model: Model, f: Kit.Face, a0: number, a1: number)
-	local floor = TOP
-	local front = PARAPET_DEPTH + 2.8
-	local count = math.max(2, math.floor((a1 - a0) / 3))
-	local step = (a1 - a0) / count
-	for i = 0, count do
-		local a = a0 + i * step
-		local frame = Kit.frame(f, a, 0)
-		local wood = Build.vary(K.darkOak, 0.06)
-		Kit.onFace(
-			model,
-			frame,
-			"HoardingJoist",
-			-0.25,
-			0.25,
-			floor - 0.5,
-			floor,
-			PARAPET_DEPTH - 0.3,
-			front + 0.2,
-			"beam",
-			wood,
-			"trim"
-		)
-		Kit.rod(
-			model,
-			"HoardingBrace",
-			-- From the string course up, clear of the SALLY PORT sign below it.
-			Kit.point(f, a, STRING_Y, 0.1),
-			Kit.point(f, a, floor - 0.45, front - 0.5),
-			0.4,
-			"beam",
-			wood
-		)
-		Kit.onFace(
-			model,
-			frame,
-			"HoardingPost",
-			-0.22,
-			0.22,
-			floor + 0.3,
-			floor + 5.2,
-			front - 0.45,
-			front,
-			"beam",
-			wood,
-			"trim"
-		)
-	end
-	for i = 0, count - 1 do
-		for _, t in { 0.3, 0.7 } do
-			local a = a0 + (i + t) * step
-			Kit.slab(
-				model,
-				f,
-				"HoardingLoop",
-				a - 0.2,
-				a + 0.2,
-				floor + 1.6,
-				floor + 3.2,
-				front,
-				front + 0.05,
-				nil,
-				K.hole,
-				"decor"
-			)
+	Kit.stringCourse(model, SOUTH_OUT, X0, X1, STRING_Y)
+	for _, f in { WEST_OUT, EAST_OUT } do
+		for _, span in Kit.spans(Z0, Z1, { towerSpan }) do
+			Kit.stringCourse(model, f, span[1], span[2], STRING_Y)
 		end
 	end
-	Kit.slab(
-		model,
-		f,
-		"HoardingFloor",
-		a0,
-		a1,
-		floor,
-		floor + 0.3,
-		PARAPET_DEPTH,
-		front + 0.15,
-		"planks",
-		Build.vary(K.darkOak, 0.05),
-		"trim"
-	)
-	Kit.slab(
-		model,
-		f,
-		"HoardingFront",
-		a0,
-		a1,
-		floor + 0.3,
-		floor + 4.9,
-		front - 0.3,
-		front,
-		"planks",
-		Build.vary(K.oak, 0.05),
-		"trim"
-	)
-	for _, a in { a0, a1 - 0.3 } do
-		Kit.slab(
-			model,
-			f,
-			"HoardingEnd",
-			a,
-			a + 0.3,
-			floor + 0.3,
-			floor + 5.2,
-			PARAPET_DEPTH,
-			front,
-			"planks",
-			Build.vary(K.oak, 0.05),
-			"trim"
-		)
-	end
-	-- The roof rises from beyond the front (out 4.7, y 27.2) to over the
-	-- merlons' inner edge (out 0.6, y 29.4), clearing the tallest merlon cap.
-	local lowOut, lowY, highOut, highY = front + 0.4, floor + 5.2, 0.6, floor + 7.4
-	local slope = math.atan2(highY - lowY, lowOut - highOut)
-	local slant = math.sqrt((lowOut - highOut) ^ 2 + (highY - lowY) ^ 2) + 0.4
-	local roof = Kit.frame(f, (a0 + a1) / 2, (lowY + highY) / 2, (lowOut + highOut) / 2) * CFrame.Angles(-slope, 0, 0)
-	Kit.block(model, "HoardingRoof", v(a1 - a0 + 0.6, 0.3, slant), roof, "planks", Build.vary(K.darkOak, 0.05), "trim")
 end
 
 ---------------------------------------------------------------------------
 -- Parapets.
 
--- The breastwork corbelled out over the face, on stepped corbels, with a
--- battlement on top. A machicolated run (over the gate) has closer corbels
--- with murder slots between them.
-local function parapet(model: Model, f: Kit.Face, a0: number, a1: number, moss: number, machicolated: boolean?)
-	Kit.pieces(a0, a1, 6, 10, function(p0, p1)
-		Kit.slab(
-			model,
-			f,
-			"Parapet",
-			p0,
-			p1,
-			PARAPET_BOTTOM,
-			PARAPET_TOP,
-			0,
-			PARAPET_DEPTH,
-			"ashlar",
-			Build.vary(K.ashlar, 0.035)
-		)
-	end)
-	if machicolated then
-		local count = math.max(2, math.floor((a1 - a0) / 3))
-		local step = (a1 - a0) / count
-		for i = 0, count do
-			Kit.corbel(model, Kit.frame(f, a0 + i * step, PARAPET_BOTTOM), PARAPET_DEPTH, 1.3)
-		end
-		for i = 0, count - 1 do
-			local m = a0 + (i + 0.5) * step
-			Kit.slab(
-				model,
-				f,
-				"MurderSlot",
-				m - step / 2 + 0.75,
-				m + step / 2 - 0.75,
-				PARAPET_BOTTOM - 0.08,
-				PARAPET_BOTTOM,
-				0.15,
-				PARAPET_DEPTH - 0.3,
-				nil,
-				K.hole,
-				"decor"
-			)
-		end
-	else
-		local along = a0 + 1.5
-		while along < a1 - 1 do
-			Kit.corbel(model, Kit.frame(f, along, PARAPET_BOTTOM), PARAPET_DEPTH, 1.3)
-			along += 3.5
+-- Corbels under a parapet between a0 and a1, reaching `reach`.
+local function corbels(model: Model, f: Kit.Face, a0: number, a1: number, reach: number)
+	local count = math.max(1, math.floor((a1 - a0) / 3.6))
+	local step = (a1 - a0) / count
+	for i = 0, count - 1 do
+		Kit.corbel(model, Kit.frame(f, a0 + (i + 0.5) * step, PARAPET_BASE), reach, 1.4)
+	end
+end
+
+-- A ballista embrasure between a0 and a1: the walk carried out on a ledge,
+-- then a low breastwork whose sill slopes down toward the field.
+local function embrasure(model: Model, f: Kit.Face, a0: number, a1: number)
+	corbels(model, f, a0, a1, EMB_OUT)
+	Kit.slab(model, f, "EmbrasureLedge", a0, a1, TOP - PAVING, TOP, 0, LEDGE_OUT, "flagstone", K.paving, "ledge")
+	Kit.slab(model, f, "Parapet", a0, a1, PARAPET_BASE, EMB_SILL_LOW, LEDGE_OUT, EMB_OUT, "ashlar", K.stone)
+	local frame = Kit.frame(f, (a0 + a1) / 2, (EMB_SILL + EMB_SILL_LOW) / 2, (LEDGE_OUT + EMB_OUT) / 2)
+	Kit.wedge(
+		model,
+		"EmbrasureSill",
+		v(a1 - a0, EMB_SILL - EMB_SILL_LOW, EMB_OUT - LEDGE_OUT),
+		frame,
+		"ashlar",
+		K.light,
+		"ledge"
+	)
+end
+
+-- The corbelled parapet between a0 and a1 on face f, with embrasures at the
+-- pads on it.
+local function parapet(model: Model, f: Kit.Face, a0: number, a1: number)
+	local holes: { { number } } = {}
+	for _, at in padsOn(f) do
+		local e0, e1 = math.max(a0, at - EMBRASURE_HALF), math.min(a1, at + EMBRASURE_HALF)
+		if e1 > e0 then
+			embrasure(model, f, e0, e1)
+			table.insert(holes, { e0, e1 })
 		end
 	end
-	Kit.merlons(model, f, a0, a1, PARAPET_TOP, 0, PARAPET_DEPTH, { slits = true, moss = moss })
+	for _, span in Kit.spans(a0, a1, holes) do
+		corbels(model, f, span[1], span[2], PARAPET_OUT)
+		Kit.slab(model, f, "Parapet", span[1], span[2], PARAPET_BASE, SILL - 0.3, SLOT, PARAPET_OUT, "ashlar", K.stone)
+		Kit.battlement(model, f, span[1], span[2], SLOT, PARAPET_OUT, { sill = SILL, loops = true })
+	end
+end
+
+-- Over the gate the parapet stands flush on the wall top, on a corbel table,
+-- and the oil pours from a stone chute in its outer face (EffectsController
+-- starts the stream 1.5 studs out from the wall at Y = WALKWAY_Y + 1).
+local function gateParapet(model: Model)
+	local f = NORTH_OUT
+	local depth = 1.5
+	corbels(model, f, -GATE_HALF, GATE_HALF, depth)
+	Kit.slab(model, f, "Parapet", -GATE_HALF, GATE_HALF, PARAPET_BASE, SILL - 0.3, 0, depth, "ashlar", K.stone)
+	Kit.battlement(model, f, -GATE_HALF, GATE_HALF, 0, depth, { sill = SILL })
+	local hole = Kit.frame(f, MapLayout.GATE_FRONT.x, TOP + 1, depth)
+	Kit.onFace(model, hole, "OilHole", -0.5, 0.5, -0.6, 0.2, -0.05, 0.03, nil, K.recess, "decor")
 end
 
 local function parapets(model: Model)
-	for _, span in Kit.spans(X0, X1, { { -GATEHOUSE_HALF, -GATE_HALF }, { GATE_HALF, GATEHOUSE_HALF } }) do
-		parapet(model, NORTH_OUT, span[1], span[2], 0.3, span[1] == -GATE_HALF)
-	end
-	parapet(model, SOUTH_OUT, X0, X1, 0.08)
-	for _, span in Kit.spans(Z0, Z1, { { LADDER_Z - LADDER_GAP, LADDER_Z + LADDER_GAP } }) do
-		parapet(model, WEST_OUT, span[1], span[2], 0.15)
-		parapet(model, EAST_OUT, span[1], span[2], 0.15)
-	end
-end
-
----------------------------------------------------------------------------
--- Dressing the outer faces.
-
-local function outerFace(model: Model, f: Kit.Face, a0: number, a1: number, holes: { { number } })
-	for _, span in Kit.spans(a0, a1, holes) do
-		Kit.plinth(model, f, span[1], span[2], PLINTH_TOP, 2.4)
-		Kit.damp(model, f, span[1], span[2], PLINTH_TOP + 0.45)
-		Kit.stones(model, f, span[1], span[2], 6.5, 15.5)
-		Kit.putlogs(model, f, span[1], span[2])
-	end
-end
-
-local function outerFaces(model: Model)
-	-- North: the enemy's side, mossy and scarred. The gatehouse stands in front
-	-- of x = -21..21; the sally port's approach stays clear.
-	local sallyClear = { SALLY.x - SALLY_HALF - 3, SALLY.x + SALLY_HALF + 3 }
-	local gatehouse = { -GATEHOUSE_HALF - 1, GATEHOUSE_HALF + 1 }
-	outerFace(model, NORTH_OUT, X0, X1, { sallyClear, gatehouse })
 	for _, span in Kit.spans(X0, X1, { { -GATEHOUSE_HALF, GATEHOUSE_HALF } }) do
-		Kit.stringCourse(model, NORTH_OUT, span[1], span[2], STRING_Y)
-		mossy(model, NORTH_OUT, span[1], span[2], 0.55)
+		parapet(model, NORTH_OUT, span[1], span[2])
 	end
-	scar(model, NORTH_OUT, 50, 10.8, 5, 3.6)
-	repair(model, NORTH_OUT, -53, 10, 4, 3)
-	repair(model, NORTH_OUT, 33, 6.4, 3, 2.4)
-	for _, x in { -56, 54 } do
-		spout(model, NORTH_OUT, x)
-	end
-	hoarding(model, NORTH_OUT, -46, -26)
-	hoarding(model, NORTH_OUT, 26, 46)
-
-	-- South: the sunny side, with buttresses.
-	outerFace(model, SOUTH_OUT, X0, X1, {})
-	Kit.stringCourse(model, SOUTH_OUT, X0, X1, STRING_Y)
-	mossy(model, SOUTH_OUT, X0, X1, 0.2)
-	for _, x in { -40, -16, 16, 40 } do
-		buttress(model, SOUTH_OUT, x)
-	end
-	for _, x in { -50, -4, 28, 56 } do
-		spout(model, SOUTH_OUT, x)
-	end
-	repair(model, SOUTH_OUT, -28, 11, 3.5, 2.6)
-
-	-- The side walls, where ladder squads climb at LADDER_Z.
+	gateParapet(model)
+	parapet(model, SOUTH_OUT, X0, X1)
+	local sideHoles = {
+		{ LADDER_Z - LADDER_GAP, LADDER_Z + LADDER_GAP },
+		{ SIDE_TOWER_Z - SIDE_TOWER_R, SIDE_TOWER_Z + SIDE_TOWER_R },
+	}
 	for _, f in { WEST_OUT, EAST_OUT } do
-		outerFace(model, f, Z0, Z1, {})
-		Kit.stringCourse(model, f, Z0, Z1, STRING_Y)
-		mossy(model, f, Z0, Z1, 0.35)
-		for _, z in { 20, 42 } do
-			buttress(model, f, z)
+		for _, span in Kit.spans(Z0, Z1, sideHoles) do
+			parapet(model, f, span[1], span[2])
 		end
-		hoarding(model, f, -36, -12)
 	end
-	for _, z in { 10, 37, 54 } do
-		spout(model, WEST_OUT, z)
+end
+
+-- Torches in iron sconces on the parapet's walk side, clear of the pads.
+local function walkTorches(model: Model)
+	local y = TOP + 1.8
+	for _, x in { -44, -27, 28, 43 } do
+		Kit.sconce(model, Kit.frame(walkSide(NORTH_OUT), x, y))
 	end
-	for _, z in { 8, 32, 54 } do
-		spout(model, EAST_OUT, z)
+	for _, x in { -32, 32 } do
+		Kit.sconce(model, Kit.frame(walkSide(SOUTH_OUT), x, y))
 	end
-	scar(model, WEST_OUT, 31, 12.6, 4.4, 3.2)
-	repair(model, WEST_OUT, -24, 7, 3.2, 2.6)
-	repair(model, EAST_OUT, 12, 12, 4, 2.8)
+	for _, z in { -36, 34 } do
+		Kit.sconce(model, Kit.frame(walkSide(WEST_OUT), z, y))
+		Kit.sconce(model, Kit.frame(walkSide(EAST_OUT), z, y))
+	end
 end
 
 ---------------------------------------------------------------------------
--- The inner faces: a coping along the walkway's open edge, damp at the foot,
--- moss on the north-facing south wall, and ivy.
+-- The inner faces: a coping along the walk's open edge, a band of grime at
+-- the foot, and a few putlog holes.
 
-local function innerFace(model: Model, f: Kit.Face, a0: number, a1: number, dampSpans: { { number } })
-	Kit.pieces(a0, a1, 5, 9, function(p0, p1)
-		Kit.slab(
-			model,
-			f,
-			"WalkEdge",
-			p0,
-			p1,
-			TOP - 0.5,
-			TOP - 0.06,
-			-0.1,
-			0.28,
-			"ashlar",
-			Build.vary(K.paleAshlar, 0.04),
-			"trim"
-		)
-	end)
-	for _, span in dampSpans do
-		Kit.damp(model, f, span[1], span[2], 0)
+local function innerFace(model: Model, f: Kit.Face, a0: number, a1: number, grime: { { number } })
+	Kit.slab(model, f, "WalkEdge", a0, a1, TOP - 0.5, TOP - 0.06, -0.1, 0.32, "ashlar", K.light, "trim")
+	for _, span in grime do
+		Kit.slab(model, f, "Grime", span[1], span[2], 0, 1.8, -0.05, 0.04, "ashlar", K.dark, "decor")
+		local along = span[1] + Build.random:NextNumber(4, 9)
+		while along < span[2] - 3 do
+			if Build.random:NextNumber() < 0.5 then
+				Kit.putlog(model, Kit.frame(f, along, 14.2))
+			end
+			along += Build.random:NextNumber(12, 17)
+		end
 	end
 end
 
 local function innerFaces(model: Model)
 	local inMin, inMax = W.minX + T, W.maxX - T
-	local stairTop = MapLayout.STAIRS[1].maxZ -- the stairs cover the side walls' faces up to here
+	-- The stairs run along the north wall, so the side walls' grime starts past them.
+	local clear = MapLayout.STAIRS[1].maxZ
 	innerFace(model, NORTH_IN, inMin, inMax, {
-		{ -40, SALLY.x - SALLY_HALF },
-		{ SALLY.x + SALLY_HALF, -GATE_HALF },
-		{ GATE_HALF, 40 },
+		{ -40, SALLY.x - SALLY_HALF - 1 },
+		{ SALLY.x + SALLY_HALF + 1, -GATE_HALF - 1 },
+		{ GATE_HALF + 1, 40 },
 	})
 	innerFace(model, SOUTH_IN, inMin, inMax, { { inMin, inMax } })
-	innerFace(model, WEST_IN, W.minZ + T, W.maxZ - T, { { stairTop, W.maxZ - T } })
-	innerFace(model, EAST_IN, W.minZ + T, W.maxZ - T, { { stairTop, W.maxZ - T } })
-	local along = inMin + rand(2, 6)
-	while along < inMax - 2 do
-		if Build.random:NextNumber() < 0.35 then
-			Kit.streak(model, Kit.frame(SOUTH_IN, along, TOP - 0.52), rand(3, 6), rand(0.6, 1.2))
-		end
-		along += rand(5, 10)
-	end
-	-- Ivy, clear of the courtyard's torches and banners on these faces.
-	Kit.ivy(model, Kit.frame(SOUTH_IN, -57, 0), 13, 5)
-	Kit.ivy(model, Kit.frame(SOUTH_IN, 46, 0), 11, 4.5)
-	Kit.ivy(model, Kit.frame(WEST_IN, 3, 0), 12, 5)
-	Kit.ivy(model, Kit.frame(EAST_IN, 1, 0), 10, 4)
-	Kit.ivy(model, Kit.frame(EAST_IN, 35, 0), 14, 5)
-	repair(model, NORTH_IN, 16, 3, 3, 2.4)
-	repair(model, SOUTH_IN, -12, 9, 4, 3)
+	innerFace(model, WEST_IN, W.minZ + T, W.maxZ - T, { { clear, W.maxZ - T } })
+	innerFace(model, EAST_IN, W.minZ + T, W.maxZ - T, { { clear, W.maxZ - T } })
 end
 
--- Torches in iron sconces on the parapet's inner side, along the wall walk.
-local function walkTorches(model: Model)
-	local y = TOP + 1.6
-	for _, x in { -44, -28, 28, 44 } do
-		Kit.sconce(model, Kit.frame(NORTH_WALK, x, y))
+---------------------------------------------------------------------------
+-- Corner towers: a ring of tall faces on a battered foot, solid below the
+-- walk; above it the walk passes through under an arch on the courtyard
+-- quarter. A string course at the roof-walk, a coped battlement with loops,
+-- then a stair turret (north) or a slate cone (south), and the flag.
+
+local function cornerTower(model: Model, cx: number, cz: number, roofed: boolean)
+	local d: Kit.Drum = { x = cx, z = cz, radius = TOWER_R, sides = TOWER_SIDES }
+	local inX, inZ = -math.sign(cx), -math.sign(cz) -- toward the courtyard
+	local outAngle = math.atan2(-inZ, -inX)
+	local step = 2 * math.pi / TOWER_SIDES
+	-- Faces start half a step off the outward line, so the courtyard quarter
+	-- (where the walks cross the tower) is exactly six faces.
+	local start = outAngle + step / 2
+	local inner = TOWER_R - TOWER_SHELL
+	local function facesIn(angle: number): boolean
+		return math.cos(angle) * inX > 0.01 and math.sin(angle) * inZ > 0.01
 	end
-	for _, x in { -32, 32 } do
-		Kit.sconce(model, Kit.frame(SOUTH_WALK, x, y))
+	-- The face nearest an angle, so loops sit flat on a face.
+	local function snap(angle: number): number
+		return start + math.round((angle - start) / step) * step
 	end
-	for _, z in { -36, 40 } do
-		Kit.sconce(model, Kit.frame(WEST_WALK, z, y))
-		Kit.sconce(model, Kit.frame(EAST_WALK, z, y))
+
+	Kit.column(model, "TowerCore", cx, cz, BASE_Y, TOP - PAVING, inner + 0.3, "ashlar", K.stone)
+	Kit.column(model, "TowerFloor", cx, cz, TOP - PAVING, TOP - 0.05, inner + 0.3, "flagstone", K.paving)
+	for i = 0, TOWER_SIDES - 1 do
+		local angle = Kit.faceAngle(d, i, start)
+		if facesIn(angle) then
+			Kit.drumFace(model, d, angle, inner, TOWER_R, ARCH_TOP, TOWER_SILL - 0.3, "ashlar", K.stone)
+		else
+			Kit.drumFace(model, d, angle, inner, TOWER_R, BASE_Y, TOWER_SILL - 0.3, "ashlar", K.stone)
+			Kit.drumBatter(model, d, angle, -1, PLINTH_TOP, 1.8)
+		end
+	end
+	-- The lintel course over the walk's opening.
+	for i = 0, TOWER_SIDES - 1 do
+		local angle = Kit.faceAngle(d, i, start)
+		if facesIn(angle) then
+			Kit.drumFace(
+				model,
+				d,
+				angle,
+				inner - 0.2,
+				TOWER_R + 0.2,
+				ARCH_TOP - 0.5,
+				ARCH_TOP,
+				"ashlar",
+				K.light,
+				"trim"
+			)
+		end
+	end
+	Kit.column(
+		model,
+		"PlinthCourse",
+		cx,
+		cz,
+		PLINTH_TOP - 0.15,
+		PLINTH_TOP + 0.35,
+		TOWER_R + 0.3,
+		"ashlar",
+		K.light,
+		"trim"
+	)
+	Kit.column(model, "StringCourse", cx, cz, STRING_Y, STRING_Y + 0.5, TOWER_R + 0.36, "ashlar", K.light, "trim")
+	-- The roof-walk, its edge a string course round the tower.
+	Kit.column(model, "TowerRoof", cx, cz, TOWER_HEAD - 0.6, TOWER_HEAD, TOWER_R + 0.4, "ashlar", K.light, "ledge")
+
+	-- Merlons every 45 degrees, one facing straight out, loops in those facing
+	-- the field; a north tower leaves out the one its stair turret stands on.
+	local inAngle = outAngle + math.pi
+	Kit.drumBattlement(
+		model,
+		d,
+		inner,
+		TOWER_R,
+		TOWER_SILL,
+		8,
+		5.5,
+		Kit.MERLON_HEIGHT,
+		outAngle,
+		function(i: number, angle: number): boolean
+			return i % 2 == 0 and math.cos(angle - outAngle) > -0.1
+		end,
+		function(angle: number): boolean
+			return not roofed and math.cos(angle - inAngle) > 0.99
+		end,
+		start
+	)
+
+	-- Loops in the shell: low ones over the field, high ones lighting the
+	-- room the walk passes through.
+	for _, offset in { -0.75, 0, 0.75 } do
+		local angle = snap(outAngle + offset)
+		Kit.loop(model, Kit.drumFrame(d, angle, 10), 2.8, offset == 0)
+	end
+	for _, offset in { -1.1, -0.38, 0.38, 1.1 } do
+		local angle = snap(outAngle + offset)
+		Kit.loop(model, Kit.drumFrame(d, angle, TOP + 5.5), 2.6)
+	end
+	for k = 0, 3 do
+		local angle = snap(outAngle + (k - 1.5) * 0.55)
+		Kit.putlog(model, Kit.drumFrame(d, angle, 8 + k * 6.5))
+	end
+	-- A stone spout off the roof-walk either side, with the grime it leaves.
+	for _, offset in { -0.95, 0.95 } do
+		local angle = snap(outAngle + offset)
+		local frame = Kit.drumFrame(d, angle, TOWER_HEAD - 0.3)
+		Kit.onFace(model, frame, "Spout", -0.35, 0.35, -0.3, 0.15, -0.1, 1.4, "ashlar", K.light, "trim")
+		Kit.onFace(model, frame, "Grime", -0.45, 0.45, -7.5, -0.3, -0.05, 0.04, "ashlar", K.dark, "decor")
+	end
+	-- A torch inside, by the walk.
+	local dir = Kit.dir(snap(outAngle))
+	local mount = v(cx, TOP + 2.6, cz) + dir * inner
+	Kit.sconce(model, CFrame.lookAt(mount, mount - dir), { range = 14 })
+
+	if roofed then
+		local eave = TOWER_HEAD + 0.2
+		Kit.cone(model, v(cx, eave, cz), CONE_RADIUS, CONE_HEIGHT, 16, "slateRoof", K.slate)
+		local apex = eave + CONE_HEIGHT
+		Kit.column(model, "RoofCap", cx, cz, apex - 1.4, apex + 0.4, 0.5, "iron", K.lead, "trim")
+		Props.flag(model, v(cx, apex + 0.4, cz), 6, 4.2, "ravenhold")
+	else
+		-- A stair turret rising over the courtyard quarter, corbelled out.
+		local t = v(cx, 0, cz) + Kit.dir(inAngle) * (inner - 0.6)
+		local base, top = TOWER_HEAD - 0.6, TOWER_HEAD + 10.5
+		Kit.column(model, "TurretCorbel", t.X, t.Z, base - 1.2, base - 0.6, 2.4, "ashlar", K.light, "trim")
+		Kit.column(model, "TurretCorbel", t.X, t.Z, base - 0.6, base, 2.75, "ashlar", K.light, "trim")
+		Kit.column(model, "Turret", t.X, t.Z, base, top, 3, "ashlar", K.stone)
+		local turret: Kit.Drum = { x = t.X, z = t.Z, radius = 3, sides = 12 }
+		Kit.column(model, "Coping", t.X, t.Z, top, top + 0.3, 3.2, "ashlar", K.light, "ledge")
+		for k = 0, 3 do
+			local angle = inAngle + math.pi / 4 + k * math.pi / 2
+			local p = v(t.X, top + 0.3 + 1.2, t.Z) + Kit.dir(angle) * 2.55
+			local frame = CFrame.lookAt(p, p + Kit.dir(angle))
+			Kit.block(model, "Merlon", v(2.2, 2.4, 0.9), frame, "ashlar", K.stone)
+			Kit.block(model, "MerlonCap", v(2.4, 0.25, 1.1), frame * CFrame.new(0, 1.32, 0), "ashlar", K.light, "trim")
+		end
+		for _, angle in { inAngle, inAngle + math.pi / 2, inAngle - math.pi / 2 } do
+			Kit.loop(model, Kit.drumFrame(turret, angle, top - 3), 2)
+		end
+		Props.flag(model, v(t.X, top + 0.3, t.Z), 6, 4.2, "ravenhold")
 	end
 end
 
 ---------------------------------------------------------------------------
--- Corner towers: a stepped plinth and a round ashlar body, solid below the
--- walkway; above it a ring of wall open on the quarter that faces the
--- courtyard (so the walkway runs straight through), a corbelled, machicolated
--- band, and a slate cone with Ravenhold's flag.
+-- The D-shaped wall tower on a side wall: a straight part out from the wall
+-- face ending in a half drum, on a battered foot, solid to its battlement.
 
--- A frame on a tower's curved face at `angle`, `radius` from its axis, -Z out.
-local function towerFrame(cx: number, cz: number, angle: number, radius: number, y: number): CFrame
-	local d = v(math.cos(angle), 0, math.sin(angle))
-	local p = v(cx, y, cz) + d * radius
-	return CFrame.lookAt(p, p + d)
-end
-
-local function angleBetween(a: number, b: number): number
-	return math.abs((a - b + math.pi) % (2 * math.pi) - math.pi)
-end
-
-local function cornerTower(model: Model, cx: number, cz: number)
-	local inX, inZ = -math.sign(cx), -math.sign(cz) -- toward the courtyard
-	local outAngle = math.atan2(-inZ, -inX)
-	local R = TOWER_R
-	local floorY = TOP - PAVING
-	local pale = Build.vary(K.paleAshlar, 0.03)
-	Kit.column(model, "TowerPlinth", cx, cz, BASE_Y, 1, R + 1.4, "rubble", Build.vary(K.rubble, 0.04))
-	Kit.column(model, "TowerPlinth", cx, cz, 1, 2.6, R + 0.8, "rubble", Build.vary(K.rubble, 0.04))
-	Kit.column(model, "TowerPlinth", cx, cz, 2.6, 3.3, R + 0.4, "ashlar", pale, "ledge")
-	Kit.column(model, "Tower", cx, cz, BASE_Y, 12.5, R, "ashlar", Build.vary(K.ashlar, 0.03))
-	Kit.column(model, "Tower", cx, cz, 12.5, floorY, R, "ashlar", Build.vary(K.ashlar, 0.03))
-	-- The floor sits a little under the walkway so its paving shows on top.
-	Kit.column(model, "TowerFloor", cx, cz, floorY, TOP - 0.08, R - 0.02, "flagstone", Build.vary(K.flagstone, 0.03))
-	Kit.column(model, "TowerDamp", cx, cz, 3.3, 5.4, R + 0.05, "ashlar", Build.vary(K.damp, 0.04), "decor")
-	Kit.column(model, "TowerString", cx, cz, 12.2, 12.8, R + 0.3, "ashlar", pale, "trim")
-	Kit.column(model, "TowerString", cx, cz, TOP - 1.1, TOP - 0.05, R + 0.4, "ashlar", pale, "trim")
-
-	local segments = 16
-	local step = math.pi * 2 / segments
-	local chord = 2 * R * math.tan(step / 2) + 0.1
-	local bandChord = 2 * (R + 1.2) * math.tan(step / 2) + 0.1
-	local corbelTop = TOWER_H + 1.65
-	local bandTop = corbelTop + 2.9
-	-- The segment that faces straight out holds a lit window (and a torch inside).
-	local windowSegment = math.floor((outAngle % (2 * math.pi)) / step) % segments
-	for i = 0, segments - 1 do
-		local angle = (i + 0.5) * step
-		local dx, dz = math.cos(angle), math.sin(angle)
-		local facesIn = dx * inX > 0 and dz * inZ > 0
-		local y0 = if facesIn then TOP + 8 else TOP
-		local frame = towerFrame(cx, cz, angle, R - 1, 0)
-		Kit.block(
-			model,
-			"TowerRing",
-			v(chord, TOWER_H - y0, 2),
-			frame + v(0, (y0 + TOWER_H) / 2, 0),
-			"ashlar",
-			Build.vary(K.ashlar, 0.035)
-		)
-		Kit.corbel(model, towerFrame(cx, cz, angle, R, corbelTop), 1.2, 1.5)
-		Kit.block(
-			model,
-			"TowerBand",
-			v(bandChord, bandTop - corbelTop, 1.4),
-			towerFrame(cx, cz, angle, R + 0.5, (corbelTop + bandTop) / 2),
-			"ashlar",
-			Build.vary(K.ashlar, 0.035),
-			"trim"
-		)
-		local between = towerFrame(cx, cz, angle + step / 2, R + 0.6, corbelTop)
-		Kit.onFace(model, between, "MurderSlot", -1.1, 1.1, -0.08, 0, -0.4, 0.4, nil, K.hole, "decor")
-		local outside = not facesIn and angleBetween(angle, outAngle) < 1.8
-		if i == windowSegment then
-			Kit.window(model, towerFrame(cx, cz, angle, R, TOP + 6), 1.5, 2.4, true)
-			Kit.soot(model, towerFrame(cx, cz, angle, R, TOP + 7.95), 1.8, 2.2)
-			local p = v(cx, TOP + 2.6, cz) + v(dx, 0, dz) * (R - 2)
-			Kit.sconce(model, CFrame.lookAt(p, p - v(dx, 0, dz)), { range = 14 })
-		elseif outside and i % 2 == 1 then
-			Kit.slit(model, towerFrame(cx, cz, angle, R, TOP + 5), 2.4)
-		end
-		-- Moss below the string courses on the north-facing side.
-		if outside and dz < -0.2 and Build.random:NextNumber() < 0.6 then
-			local a = angle + rand(-0.1, 0.1)
-			Kit.streak(model, towerFrame(cx, cz, a, R, 12.15), rand(3, 6.5), rand(0.6, 1.1))
-			Kit.streak(model, towerFrame(cx, cz, a + step / 2, R, TOP - 1.15), rand(2.5, 5), rand(0.5, 1))
+local function sideTower(model: Model, side: number)
+	local face = side * W.maxX
+	local cx = face + side * SIDE_TOWER_REACH
+	local cz = SIDE_TOWER_Z
+	local z0, z1 = cz - SIDE_TOWER_R, cz + SIDE_TOWER_R
+	local outAngle = if side < 0 then math.pi else 0
+	local d: Kit.Drum = { x = cx, z = cz, radius = SIDE_TOWER_R, sides = 24 }
+	local head = SIDE_TOWER_HEAD
+	local x0, x1 = math.min(face, cx), math.max(face, cx)
+	Kit.box(model, "Tower", v(x0, BASE_Y, z0), v(x1, head, z1), "ashlar", K.stone)
+	Kit.column(model, "Tower", cx, cz, BASE_Y, head, SIDE_TOWER_R, "ashlar", K.stone)
+	-- The half drum's faces point within 90 degrees of straight out.
+	local function outward(angle: number): boolean
+		return math.cos(angle - outAngle) > 0.02
+	end
+	local flankS: Kit.Face = { alongX = true, face = z0, out = -1 }
+	local flankN: Kit.Face = { alongX = true, face = z1, out = 1 }
+	local rear: Kit.Face = { alongX = false, face = face, out = -side }
+	for i = 0, d.sides - 1 do
+		local angle = Kit.faceAngle(d, i, outAngle + math.pi / d.sides)
+		if outward(angle) then
+			Kit.drumBatter(model, d, angle, -1, PLINTH_TOP, 1.6)
 		end
 	end
-	-- Arrow slits in the lower body, fanned around the outward side.
-	for k = -2, 2 do
-		local angle = outAngle + k * math.rad(50)
-		Kit.slit(model, towerFrame(cx, cz, angle, R, 8.5), 2.6)
-		if k == -1 or k == 1 then
-			Kit.slit(model, towerFrame(cx, cz, angle, R, 16.5), 2.6)
-		end
+	for _, f in { flankS, flankN } do
+		Kit.plinth(model, f, x0, x1, PLINTH_TOP, 1.6)
+		Kit.stringCourse(model, f, x0, x1, STRING_Y)
 	end
-	-- The roof, its lead cap, and Ravenhold's flag on the point.
-	local apexY = bandTop + 17
-	Kit.cone(model, v(cx, bandTop, cz), R + 2.1, 17, segments, "slateRoof", K.slate)
-	Kit.column(model, "RoofCap", cx, cz, apexY - 1.4, apexY + 0.3, 0.55, "iron", K.lead, "trim")
-	Props.flag(model, v(cx, apexY + 0.3, cz), 7, 4.5, "ravenhold")
+	Kit.column(
+		model,
+		"PlinthCourse",
+		cx,
+		cz,
+		PLINTH_TOP - 0.15,
+		PLINTH_TOP + 0.35,
+		SIDE_TOWER_R + 0.3,
+		"ashlar",
+		K.light,
+		"trim"
+	)
+	Kit.column(model, "StringCourse", cx, cz, STRING_Y, STRING_Y + 0.5, SIDE_TOWER_R + 0.36, "ashlar", K.light, "trim")
+	-- Battlement: merlons on the half drum straight out and at 45 degrees,
+	-- one on each flank, two over the walk.
+	local sill = head + 0.3
+	Kit.drumBattlement(
+		model,
+		d,
+		SIDE_TOWER_R - 1.5,
+		SIDE_TOWER_R,
+		sill,
+		8,
+		4.6,
+		Kit.MERLON_HEIGHT,
+		outAngle,
+		function(i: number): boolean
+			return i == 0
+		end,
+		function(angle: number): boolean
+			return not outward(angle)
+		end
+	)
+	for _, f in { flankS, flankN } do
+		local a0, a1 = if side > 0 then x0 + 0.5 else x0 + 1, if side > 0 then x1 - 1 else x1 - 0.5
+		Kit.slab(model, f, "Coping", x0, x1, sill - 0.3, sill, -1.65, 0.15, "ashlar", K.light, "ledge")
+		Kit.battlement(model, f, a0, a1, -1.5, 0, { sill = sill, width = 4 })
+	end
+	Kit.battlement(model, rear, z0, z1, -1.5, 0, { sill = sill, width = 5 })
+	for _, offset in { -0.8, 0, 0.8 } do
+		Kit.loop(model, Kit.drumFrame(d, outAngle + offset, 10), 2.8, offset == 0)
+	end
+	for _, offset in { -0.45, 0.45 } do
+		Kit.loop(model, Kit.drumFrame(d, outAngle + offset, TOP + 5), 2.6)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -752,28 +560,21 @@ local function stairs(model: Model)
 			local x0 = stair.bottomX + direction * (i - 1) * run
 			local x1 = stair.bottomX + direction * i * run
 			local top = i * rise
-			Kit.box(
-				model,
-				"Step",
-				v(x0, -1, stair.minZ),
-				v(x1, top - 0.3, stair.maxZ),
-				"ashlar",
-				Build.vary(K.ashlar, 0.04)
-			)
+			Kit.box(model, "Step", v(x0, -1, stair.minZ), v(x1, top - 0.3, stair.maxZ), "ashlar", K.stone)
 			Kit.box(
 				model,
 				"Step",
 				v(x0 - direction * 0.15, top - 0.3, stair.minZ),
 				v(x1, top, stair.maxZ + 0.1),
 				"flagstone",
-				Build.vary(K.flagstone, 0.05)
+				K.paving
 			)
 		end
 		local railZ = stair.maxZ - 0.3
 		local railLow = v(stair.bottomX, rise + 3, railZ)
 		local railHigh = v(stair.topX, TOP + 3, railZ)
 		-- The rail and its posts collide, so nobody steps off the stair side.
-		Kit.rod(model, "Handrail", railLow, railHigh, 0.35, "beam", K.darkOak, false, "ledge")
+		Kit.rod(model, "Handrail", railLow, railHigh, 0.35, "beam", K.beam, false, "ledge")
 		for i = 1, count, 3 do
 			local x = stair.bottomX + direction * (i - 0.5) * run
 			Kit.rod(
@@ -783,7 +584,7 @@ local function stairs(model: Model)
 				v(x, i * rise + 3, railZ),
 				0.35,
 				"beam",
-				K.darkOak,
+				K.beam,
 				false,
 				"ledge"
 			)
@@ -800,14 +601,17 @@ function Walls.build(map: Folder)
 	task.wait()
 	local detail = Build.model("CurtainWallDetail", map)
 	outerFaces(detail)
-	task.wait()
 	innerFaces(detail)
 	walkTorches(detail)
 	task.wait()
 	local towers = Build.model("CornerTowers", map)
-	for _, corner in { { W.minX, W.minZ }, { W.maxX, W.minZ }, { W.minX, W.maxZ }, { W.maxX, W.maxZ } } do
-		cornerTower(towers, corner[1], corner[2])
-	end
+	cornerTower(towers, W.minX, W.minZ, false)
+	cornerTower(towers, W.maxX, W.minZ, false)
+	cornerTower(towers, W.minX, W.maxZ, true)
+	cornerTower(towers, W.maxX, W.maxZ, true)
+	local wallTowers = Build.model("WallTowers", map)
+	sideTower(wallTowers, -1)
+	sideTower(wallTowers, 1)
 	stairs(Build.model("Stairs", map))
 end
 
