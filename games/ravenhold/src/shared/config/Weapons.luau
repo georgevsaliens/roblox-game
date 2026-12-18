@@ -4,8 +4,9 @@
 --
 -- Melee: one swing hits up to `maxTargets` enemies within `reach` studs and
 -- inside an `arc` (degrees) in front of the knight.
--- Ranged: one shot hits the enemy the knight is facing (or the nearest one)
--- within `reach` studs.
+-- Ranged: one arrow flies up to `reach` studs toward the mouse cursor and hits
+-- the first enemy on its line; on touch and gamepad it aims itself at the enemy
+-- the knight faces (or the nearest one). Walls stop it either way.
 -- `armorPierce` (0 to 1) is how much of an enemy's armour the weapon ignores.
 
 export type Weapon = {

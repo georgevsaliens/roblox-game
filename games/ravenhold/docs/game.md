@@ -55,9 +55,11 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   wave 20. They come from the west camp only in wave 1, then from both. The
   first three waves come two, three and four at a time, and invaders hit
   knights softer in waves 1 and 2.
-- **Knights (players):** click to swing (a melee weapon hits up to its target
-  count in an arc in front, and turns the knight to the nearest invader in reach
-  if none is in front; a bow or crossbow auto-aims at the invader you face). A
+- **Knights (players):** click to swing. With a mouse the knight always faces
+  the cursor (the camera still orbits with right-drag), a melee swing hits up to
+  its target count in an arc in front, and an arrow flies toward the cursor,
+  stopping at the first invader or wall it meets. On touch and gamepad a swing
+  turns to the nearest invader in reach and a bow aims itself. A
   knight who falls sees "You fell!" and a countdown to the respawn.
   Kills give gold and XP; levels raise damage and health. Weapons: Arming Sword
   (free), Flanged Mace, Longbow, Longsword, Bearded Axe, Arbalest, Halberd, War
