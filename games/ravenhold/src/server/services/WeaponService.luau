@@ -11,7 +11,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Aim = require(ReplicatedStorage.Shared.logic.Aim)
-local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
@@ -36,13 +35,6 @@ end
 
 local lastSwing: { [Player]: number } = {}
 local lastNoTarget: { [Player]: number } = {}
-
--- The same rule as CombatService.clearShot: raycasting as Debris skips every
--- fighter and body, and RespectCanCollide skips pass-through scenery, so only
--- what a knight would bump into stops an arrow.
-local shotParams = RaycastParams.new()
-shotParams.CollisionGroup = CollisionGroups.DEBRIS
-shotParams.RespectCanCollide = true
 
 -- The invaders a melee swing from `origin` toward `look` reaches, nearest first.
 local function meleeHits(
@@ -167,7 +159,7 @@ local function traceShot(from: Vector3, aim: Vector3, reach: number): (CombatSer
 	end
 	local direction = offset.Unit
 	local length = reach
-	local wall = workspace:Raycast(from, direction * reach, shotParams)
+	local wall = CombatService.shotHit(from, direction * reach)
 	if wall then
 		length = wall.Distance
 	end

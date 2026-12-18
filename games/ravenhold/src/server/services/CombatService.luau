@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
+local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Progression = require(ReplicatedStorage.Shared.logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -20,6 +21,7 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local BODY_SECONDS = 4 -- a fallen invader lies this long before it is removed
 local KNIGHT_RADIUS = 1.5
+local MISS_OVERSHOOT = 6 -- a missed shot flies this far past its mark looking for ground
 
 export type Team = "enemy" | "defender"
 export type Unit = {
@@ -130,14 +132,19 @@ function CombatService.alive(unit: Unit): boolean
 	return not unit.dead and unit.humanoid.Health > 0 and unit.model.Parent ~= nil
 end
 
--- Whether a shot from `from` to `to` has a clear line: nothing solid of the
--- world (walls, towers, the gate, rocks) in between. Raycasting as Debris
--- skips every fighter and every body, and RespectCanCollide skips the
--- pass-through scenery, so only what a knight would bump into blocks a shot.
+-- Shots are raycast as Debris, which skips every fighter and every body, with
+-- RespectCanCollide, which skips the pass-through scenery: only what a knight
+-- would bump into (walls, towers, the gate, rocks, the ground) stops a shot.
 local shotParams = RaycastParams.new()
 shotParams.CollisionGroup = CollisionGroups.DEBRIS
 shotParams.RespectCanCollide = true
 
+-- The first solid part of the world a shot from `from` along `offset` strikes, if any.
+function CombatService.shotHit(from: Vector3, offset: Vector3): RaycastResult?
+	return workspace:Raycast(from, offset, shotParams)
+end
+
+-- Whether a shot from `from` to `to` has a clear line.
 function CombatService.clearShot(from: Vector3, to: Vector3): boolean
 	local offset = to - from
 	local length = offset.Magnitude
@@ -145,7 +152,25 @@ function CombatService.clearShot(from: Vector3, to: Vector3): boolean
 		return true
 	end
 	-- Stop a stud short so the target's own feet or the ground under it never count.
-	return workspace:Raycast(from, offset * ((length - 1) / length), shotParams) == nil
+	return CombatService.shotHit(from, offset * ((length - 1) / length)) == nil
+end
+
+-- Where a missed shot from `from` at `target` lands: aimed at the ground a few
+-- studs beside and past the target's feet (logic/Aim.missOffset), it stops at
+-- the first wall or ground on the way, flying up to MISS_OVERSHOOT past its mark.
+function CombatService.missPoint(from: Vector3, target: Unit): Vector3
+	local root = target.root
+	local torso = root.Position
+	local ox, oz = Aim.missOffset(torso.X - from.X, torso.Z - from.Z, math.random(), math.random(), math.random())
+	local feet = torso.Y - target.humanoid.HipHeight - root.Size.Y / 2
+	local mark = Vector3.new(torso.X + ox, feet, torso.Z + oz)
+	local offset = mark - from
+	local length = offset.Magnitude
+	if length < 1 then
+		return mark
+	end
+	local hit = CombatService.shotHit(from, offset * ((length + MISS_OVERSHOOT) / length))
+	return if hit then hit.Position else mark
 end
 
 -- The nearest living unit of a set within `range` of a point (measured on the

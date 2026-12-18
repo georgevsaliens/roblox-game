@@ -13,9 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
-local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
 local Defenses = require(ReplicatedStorage.Shared.config.Defenses)
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
@@ -32,7 +30,6 @@ local CALTROP_TICK = 0.5
 local BALLISTA_SPEED = 170
 local BALLISTA_SPLASH = 6 -- a bolt also hits invaders this close to where it lands
 local BALLISTA_RETRY = 0.5 -- a ballista with nothing in sight looks again this often
-local MISS_OVERSHOOT = 6 -- a missed bolt flies this far past its mark looking for ground
 local PAD_SIZE = 6
 local KEYS = {
 	{ keyboard = Enum.KeyCode.E, gamepad = Enum.KeyCode.ButtonX },
@@ -631,12 +628,6 @@ local function aimTurret(pad: PadState, target: Vector3)
 	end
 end
 
--- Raycasts as CombatService.clearShot does: only solid world parts (and the
--- terrain) stop a bolt, never a fighter or pass-through scenery.
-local shotParams = RaycastParams.new()
-shotParams.CollisionGroup = CollisionGroups.DEBRIS
-shotParams.RespectCanCollide = true
-
 type Candidate = { unit: CombatService.Unit, distance: number }
 
 -- Where the loaded bolt's tip would be with the turret turned toward `target`.
@@ -677,29 +668,12 @@ local function ballistaTarget(pad: PadState, range: number): (CombatService.Unit
 	for _, candidate in candidates do
 		local torso = candidate.unit.root.Position
 		local tip, back = boltTip(pad, torso)
-		local boltClear = (tip - back).Magnitude < 0.01 or workspace:Raycast(back, tip - back, shotParams) == nil
+		local boltClear = (tip - back).Magnitude < 0.01 or CombatService.shotHit(back, tip - back) == nil
 		if boltClear and CombatService.clearShot(tip, torso) then
 			return candidate.unit, tip, candidate.distance
 		end
 	end
 	return nil, pad.position, 0
-end
-
--- Where a missed bolt lands: aimed at the ground a few studs beside and past
--- the target's feet, it stops at the first wall or ground on the way.
-local function missPoint(from: Vector3, target: CombatService.Unit): Vector3
-	local root = target.root
-	local torso = root.Position
-	local ox, oz = Aim.missOffset(torso.X - from.X, torso.Z - from.Z, math.random(), math.random(), math.random())
-	local feet = torso.Y - target.humanoid.HipHeight - root.Size.Y / 2
-	local mark = Vector3.new(torso.X + ox, feet, torso.Z + oz)
-	local offset = mark - from
-	local length = offset.Magnitude
-	if length < 1 then
-		return mark
-	end
-	local hit = workspace:Raycast(from, offset * ((length + MISS_OVERSHOOT) / length), shotParams)
-	return if hit then hit.Position else mark
 end
 
 local function fire(pad: PadState, now: number)
@@ -749,7 +723,7 @@ local function fire(pad: PadState, now: number)
 	aimTurret(pad, to)
 	if math.random() >= Combat.hitChance(Balance.BALLISTA_ACCURACY, distance, stats.range) then
 		-- A miss: the bolt buries itself in the ground near the target.
-		local landing = missPoint(from, target)
+		local landing = CombatService.missPoint(from, target)
 		Remotes.Projectile:FireAllClients("ballista", from, landing, (landing - from).Magnitude / BALLISTA_SPEED)
 		return
 	end

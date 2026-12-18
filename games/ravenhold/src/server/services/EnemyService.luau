@@ -14,7 +14,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
@@ -34,7 +33,6 @@ local TICK = 0.1
 local ARROW_SPEED = 110 -- studs per second
 local BOW_HEIGHT = 1.5 -- arrows leave this far above the root
 local SCAN_INTERVAL = 0.5 -- an archer with no clear shot looks for another this often
-local MISS_OVERSHOOT = 6 -- a missed arrow flies this far past its mark looking for ground
 local MELEE_WINDUP = 0.25 -- seconds from swing to hit
 local LEASH = 1.8 -- drop a target this many times the aggro range away
 local WAYPOINT_RADIUS = 4
@@ -151,30 +149,7 @@ local function canTarget(invader: Invader, target: CombatService.Unit): boolean
 	return sameSide or (GateService.isBroken() and not onWall(to))
 end
 
--- Raycasts as CombatService.clearShot does: only solid world parts (and the
--- terrain) stop an arrow, never a fighter or pass-through scenery.
-local shotParams = RaycastParams.new()
-shotParams.CollisionGroup = CollisionGroups.DEBRIS
-shotParams.RespectCanCollide = true
-
 type Candidate = { unit: CombatService.Unit, distance: number }
-
--- Where a missed arrow strikes: aimed at the ground a few studs beside and
--- past the target's feet, it stops at the first wall or ground on the way.
-local function missPoint(from: Vector3, target: CombatService.Unit): Vector3
-	local root = target.root
-	local torso = root.Position
-	local ox, oz = Aim.missOffset(torso.X - from.X, torso.Z - from.Z, math.random(), math.random(), math.random())
-	local feet = torso.Y - target.humanoid.HipHeight - root.Size.Y / 2
-	local mark = Vector3.new(torso.X + ox, feet, torso.Z + oz)
-	local offset = mark - from
-	local length = offset.Magnitude
-	if length < 1 then
-		return mark
-	end
-	local hit = workspace:Raycast(from, offset * ((length + MISS_OVERSHOOT) / length), shotParams)
-	return if hit then hit.Position else mark
-end
 
 local function attackDefender(invader: Invader, target: CombatService.Unit)
 	local def = invader.def
@@ -193,7 +168,7 @@ local function attackDefender(invader: Invader, target: CombatService.Unit)
 				CombatService.damageDefender(target, damage)
 			end)
 		else
-			local to = missPoint(from, target)
+			local to = CombatService.missPoint(from, target)
 			Remotes.Projectile:FireAllClients("arrow", from, to, (to - from).Magnitude / ARROW_SPEED)
 		end
 	else
