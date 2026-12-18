@@ -5,19 +5,22 @@
 -- butts, braziers, banners, flags, benches, weapon racks, wells, market stalls,
 -- lantern posts, tents, campfires, lumber, ladders, stakes and rocks.
 -- Each is built around `cf`, a frame on the ground at the prop's centre whose
--- front (-Z) is the way it faces. Where the place has a saved model (Assets)
--- it is used, turned and sized a little at random; otherwise the prop is
--- built from textured parts. Every prop is decoration: nothing collides with
+-- front (-Z) is the way it faces. Barrels, crates, market stalls, tents,
+-- campfires and rocks use the place's saved models (Assets) when it has them,
+-- turned and sized a little at random; everything else, and those without a
+-- model, is built from parts (the generated sack, bale, cart, rack and well
+-- models looked like toys beside the pack models). Every prop is decoration: nothing collides with
 -- it, touches it or raycasts it, and only its bigger parts cast shadows.
 
 local Build = require(script.Parent.Build)
+local CK = require(script.Parent.CourtyardKit)
 local Kit = require(script.Parent.PropsKit)
 
 export type Side = "ravenhold" | "invader"
 
 local Props = {}
 
-local T = Kit.tint
+local T = Kit.muted
 local v = Kit.v
 local rng = Build.random
 local vary = Build.vary
@@ -114,25 +117,32 @@ local function crate(parent: Instance, cf: CFrame, s: number)
 end
 
 -- A sack of grain standing up, or lying along cf's X.
+-- A sack of grain standing up, or lying along cf's X: slumped, tied at the
+-- neck, a little grain spilt at its foot.
 local function sack(parent: Instance, cf: CFrame, lying: boolean)
-	local cloth = vary(T.burlap, 0.1)
+	local cloth = vary(T.burlap, 0.08)
 	if lying then
-		Kit.cylinder(parent, at(cf, 0, 0.55, 0), v(1.6, 1.1, 1.1), cloth, "wool", "Sack", true)
-		Kit.ball(parent, at(cf, 0.8, 0.55, 0), 1, cloth, "wool", "Sack", true)
+		Kit.cylinder(parent, at(cf, 0, 0.5, 0), v(1.6, 1, 1.15), cloth, "wool", "Sack", true)
+		Kit.ball(parent, at(cf, 0.75, 0.5, 0), 0.95, cloth, "wool", "Sack", true)
+		Kit.ball(parent, at(cf, -0.7, 0.42, 0), 0.85, cloth, "wool", "Sack", true)
+		drum(parent, at(cf, 1.3, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2), 0.35, 0.2, cloth, "wool", "Neck", true)
 		return
 	end
-	drum(parent, at(cf, 0, 0.6, 0), 1.2, 0.6, cloth, "wool", "Sack", true)
-	Kit.ball(parent, at(cf, 0, 1.2, 0), 1.05, cloth, "wool", "Sack", true)
-	drum(parent, at(cf, 0, 1.75, 0), 0.25, 0.16, T.rope, "wool", "Tie", true)
+	local lean = CFrame.Angles(between(-0.08, 0.08), 0, between(-0.08, 0.08))
+	drum(parent, at(cf, 0, 0.55, 0) * lean, 1.1, 0.62, cloth, "wool", "Sack", true)
+	Kit.ball(parent, at(cf, 0, 1.05, 0) * lean, 1.1, cloth, "wool", "Sack", true)
+	drum(parent, at(cf, 0, 1.62, 0) * lean, 0.3, 0.22, cloth, "wool", "Neck", true)
+	drum(parent, at(cf, 0, 1.6, 0) * lean, 0.1, 0.26, T.rope, "wool", "Tie", true)
+	drum(parent, at(cf, 0, 1.86, 0) * lean, 0.22, 0.3, cloth, "wool", "Ears", true)
 end
 
 local function sacks(parent: Instance, cf: CFrame)
-	if Kit.asset("SackPile", parent, cf, 2.2, math.pi) then
-		return
-	end
 	sack(parent, at(cf, -0.7, 0, 0.3), false)
 	sack(parent, at(cf, 0.6, 0, 0.5), false)
 	sack(parent, spin(at(cf, 0, 0, -0.9), 0.3), true)
+	sack(parent, spin(at(cf, -0.1, 1, 0.4), 1.4), true)
+	-- Spilt grain.
+	block(parent, spin(at(cf, 0.9, 0.03, -0.9), 0.5), v(1, 0.06, 0.6), Build.rgb(150, 130, 92), "dirt", "Grain", true)
 end
 
 local function crates(parent: Instance, cf: CFrame)
@@ -145,14 +155,34 @@ end
 ---------------------------------------------------------------------------
 -- Hay, carts, firewood.
 
+-- A rectangular bale bound with two cords: lighter, cut ends and stray wisps.
 local function bale(parent: Instance, cf: CFrame)
-	if Kit.asset("HayBale", parent, cf, 1.8, 0.15) then
-		return
+	local hay = vary(T.thatch, 0.05)
+	block(parent, at(cf, 0, 0.9, 0), v(3.4, 1.7, 2.1), hay, "dirt", "HayBale")
+	for _, x in { -1.72, 1.72 } do
+		block(
+			parent,
+			at(cf, x, 0.88, 0),
+			v(0.08, 1.6, 2),
+			hay:Lerp(Build.rgb(170, 152, 110), 0.4),
+			"dirt",
+			"CutEnd",
+			true
+		)
 	end
-	local hay = vary(T.thatch, 0.06)
-	block(parent, at(cf, 0, 0.9, 0), v(3.6, 1.8, 2.2), hay, "thatch", "HayBale")
-	for _, x in { -0.9, 0.9 } do
-		block(parent, at(cf, x, 0.9, 0), v(0.12, 1.84, 2.24), T.rope, "wool", "Twine", true)
+	for _, x in { -0.85, 0.85 } do
+		block(parent, at(cf, x, 0.9, 0), v(0.1, 1.74, 2.14), T.rope, "wool", "Twine", true)
+	end
+	for _ = 1, 2 do
+		block(
+			parent,
+			spin(at(cf, between(-1.4, 1.4), 1.77, between(-0.8, 0.8)), between(0, math.pi)),
+			v(between(0.8, 1.4), 0.06, 0.3),
+			hay,
+			"dirt",
+			"Wisp",
+			true
+		)
 	end
 end
 
@@ -161,7 +191,7 @@ local function hayStack(parent: Instance, cf: CFrame)
 	bale(parent, spin(at(cf, 1.9, 0, 0.1), -0.05))
 	bale(parent, spin(at(cf, -0.3, 1.8, 0), 0.12))
 	-- Loose straw on the ground and a pitchfork leaning on the stack.
-	block(parent, at(cf, 0.4, 0.05, -1.5), v(5, 0.1, 1.4), vary(T.thatch, 0.1), "thatch", "Straw", true)
+	block(parent, at(cf, 0.4, 0.05, -1.5), v(5, 0.1, 1.4), vary(T.thatch, 0.1), "dirt", "Straw", true)
 	local fork = vary(T.beam, 0.1)
 	local foot, head = v(3.1, 0, -1.2), v(2.1, 4.6, -0.6)
 	stick(parent, cf, foot, head, 0.16, fork, "beam", true)
@@ -223,9 +253,6 @@ end
 
 -- A hand cart, from the saved model if the place has it, with two sacks.
 local function cart(parent: Instance, cf: CFrame)
-	if Kit.asset("HandCart", parent, cf, 3.6, 0.2) then
-		return
-	end
 	local bed = cartParts(parent, cf)
 	sack(parent, at(cf, 0.5, bed, 0.9), true)
 	sack(parent, spin(at(cf, -0.6, bed, -1), 0.5), false)
@@ -236,14 +263,14 @@ end
 local function hayCart(parent: Instance, cf: CFrame)
 	local bed = cartParts(parent, cf)
 	local hay = vary(T.thatch, 0.08)
-	block(parent, at(cf, 0, bed + 0.7, 0), v(3.1, 1.4, 5.6), hay, "thatch", "HayLoad")
+	block(parent, at(cf, 0, bed + 0.7, 0), v(3.1, 1.4, 5.6), hay, "dirt", "HayLoad")
 	-- Two wedges rising to a ridge across the middle (a wedge is tall at its +Z).
-	Kit.wedge(parent, spin(at(cf, 0, bed + 1.9, 1.4), math.pi), v(3, 1, 2.6), hay, "thatch", "HayMound", true)
-	Kit.wedge(parent, at(cf, 0, bed + 1.9, -1.4), v(3, 1, 2.6), hay, "thatch", "HayMound", true)
+	Kit.wedge(parent, spin(at(cf, 0, bed + 1.9, 1.4), math.pi), v(3, 1, 2.6), hay, "dirt", "HayMound", true)
+	Kit.wedge(parent, at(cf, 0, bed + 1.9, -1.4), v(3, 1, 2.6), hay, "dirt", "HayMound", true)
 	bale(parent, spin(at(cf, 0, bed + 1.6, 0), math.pi / 2 + between(-0.15, 0.15)))
 	-- Wisps hanging over the sides.
 	for _, x in { -1.75, 1.75 } do
-		block(parent, at(cf, x, bed + 0.9, between(-1.5, 1.5)), v(0.1, 1.2, 2.2), hay, "thatch", "Wisp", true)
+		block(parent, at(cf, x, bed + 0.9, between(-1.5, 1.5)), v(0.1, 1.2, 2.2), hay, "dirt", "Wisp", true)
 	end
 end
 
@@ -335,7 +362,7 @@ local function target(parent: Instance, cf: CFrame)
 	stick(parent, cf, v(1.6, 0, 0.6), v(0.8, 4.2, 0.1), 0.3, wood, "beam")
 	stick(parent, cf, v(0, 0, 2.4), v(0, 4.4, 0.4), 0.3, wood, "beam")
 	local face = at(cf, 0, 3, -0.2) * CFrame.Angles(0, math.pi / 2, 0)
-	Kit.cylinder(parent, face, v(0.9, 3.8, 3.8), vary(T.thatch, 0.06), "thatch", "StrawBoss")
+	Kit.cylinder(parent, face, v(0.9, 3.8, 3.8), vary(T.thatch, 0.06), "dirt", "StrawBoss")
 	local rings = { { 3, T.linen }, { 2, Build.rgb(46, 42, 40) }, { 1, Build.rgb(120, 40, 34) } }
 	for i, ring in rings do
 		local d = ring[1] :: number
@@ -370,7 +397,11 @@ local function brazier(parent: Instance, cf: CFrame)
 	end
 	drum(parent, at(cf, 0, 3, 0), 0.8, 1.1, T.iron, "iron", "Bowl")
 	drum(parent, at(cf, 0, 3.42, 0), 0.14, 1.22, vary(T.iron, 0.1), "iron", "Rim", true)
-	local coals = drum(parent, at(cf, 0, 3.42, 0), 0.1, 0.95, Kit.emberColor, "rock", "Coals", true)
+	-- Dark charcoal with a smaller bed of embers glowing in the middle.
+	local charcoal = drum(parent, at(cf, 0, 3.4, 0), 0.12, 1, T.soot, "rock", "Charcoal", true)
+	charcoal.Material = Enum.Material.Slate
+	charcoal.MaterialVariant = ""
+	local coals = drum(parent, at(cf, 0, 3.45, 0), 0.08, 0.6, Kit.emberColor, "rock", "Coals", true)
 	coals.Material = Enum.Material.Neon
 	coals.MaterialVariant = ""
 	for _, a in { 0.4, 2.2 } do
@@ -385,7 +416,7 @@ local function brazier(parent: Instance, cf: CFrame)
 			true
 		)
 	end
-	Build.flame(coals, 2.6, 18, 1.4)
+	Build.flame(coals, 1.8, 12, 0.8)
 end
 
 ---------------------------------------------------------------------------
@@ -471,9 +502,6 @@ end
 -- Furniture.
 
 local function weaponRack(parent: Instance, cf: CFrame, side: Side)
-	if Kit.asset("WeaponRack", parent, cf, 5, 0.1) then
-		return
-	end
 	local wood = vary(T.beam, 0.08)
 	for _, x in { -2.2, 2.2 } do
 		block(parent, at(cf, x, 2.1, 0), v(0.35, 4.2, 0.35), wood, "beam", "Upright")
@@ -515,46 +543,66 @@ local function bench(parent: Instance, cf: CFrame)
 	drum(parent, at(cf, 0.15, 1.9, 0.9), 0.65, 0.24, vary(T.planks, 0.1), "planks", "Tankard", true)
 end
 
+-- A draw well: a ring of coursed stone with a flagstone coping and a dark
+-- foot, a dark shaft and water far down, two braced oak posts carrying a
+-- windlass wound with rope, a crank, and a small slate roof with a ridge.
 local function wellParts(parent: Instance, cf: CFrame)
+	local stone = T.rubble
 	for i = 0, 7 do
 		local a = i * math.pi / 4
+		local ring = at(cf, math.cos(a) * 2.6, 0, math.sin(a) * 2.6) * CFrame.Angles(0, -a, 0)
+		block(parent, ring * CFrame.new(0, 0.4, 0), v(1.3, 0.8, 2.35), vary(Kit.tone.grime, 0.03), "rubble", "WellFoot")
+		block(parent, ring * CFrame.new(0, 1.55, 0), v(1.2, 1.5, 2.3), vary(stone, 0.04), "rubble", "WellStone")
 		block(
 			parent,
-			at(cf, math.cos(a) * 2.6, 1.3, math.sin(a) * 2.6) * CFrame.Angles(0, -a, 0),
-			v(1.2, 2.6, 2.3),
-			vary(T.rubble, 0.08),
-			"rubble",
-			"WellStone"
+			ring * CFrame.new(0.05, 2.45, 0),
+			v(1.45, 0.3, 2.4),
+			vary(Kit.tone.flag, 0.04),
+			"flagstone",
+			"Coping"
 		)
 	end
-	local water = drum(parent, at(cf, 0, 0.9, 0), 0.2, 2.2, T.water, "rock", "Water", true)
+	local shaft = drum(parent, at(cf, 0, 1.2, 0), 2.2, 2.05, T.soot, "rock", "Shaft", true)
+	shaft.Material = Enum.Material.Slate
+	shaft.MaterialVariant = ""
+	local water = drum(parent, at(cf, 0, 2.32, 0), 0.04, 1.95, T.water, "rock", "Water", true)
 	water.Material = Enum.Material.Glass
 	water.MaterialVariant = ""
-	local wood = vary(T.beam, 0.06)
+	water.Reflectance = 0.2
+	local wood = vary(T.beam, 0.05)
 	for _, x in { -2.7, 2.7 } do
-		-- From the stone ring (top 2.6) up to the roof ridge (underside about 7.65).
-		block(parent, at(cf, x, 5.1, 0), v(0.45, 5, 0.45), wood, "beam", "Post")
+		block(parent, at(cf, x, 5.2, 0), v(0.45, 5.2, 0.45), wood, "beam", "Post")
+		for _, z in { -1, 1 } do
+			stick(parent, cf, v(x, 2.65, z * 1.3), v(x, 4.2, z * 0.2), 0.24, wood, "beam")
+		end
 	end
-	Kit.cylinder(parent, at(cf, 0, 5.4, 0), v(5.8, 0.55, 0.55), vary(T.bark, 0.08), "bark", "Windlass", true)
-	block(parent, at(cf, 3.2, 5.1, 0), v(0.2, 0.9, 0.2), T.iron, "iron", "Crank", true)
+	Kit.cylinder(parent, at(cf, 0, 5.4, 0), v(5.2, 0.6, 0.6), vary(T.bark, 0.06), "bark", "Windlass", true)
+	Kit.cylinder(parent, at(cf, 0.5, 5.4, 0), v(1.4, 0.75, 0.75), T.rope, "wool", "RopeCoil", true)
+	stick(parent, cf, v(2.95, 5.4, 0), v(3.15, 5.4, 0), 0.14, Kit.tone.iron, "iron")
+	stick(parent, cf, v(3.15, 5.4, 0), v(3.15, 4.6, 0.4), 0.12, Kit.tone.iron, "iron")
+	stick(parent, cf, v(3.15, 4.6, 0.4), v(3.5, 4.6, 0.4), 0.14, vary(T.beam, 0.08), "beam")
+	-- The roof: two slate slopes on a ridge beam, with ridge tiles.
+	block(parent, at(cf, 0, 7.75, 0), v(6.4, 0.35, 0.35), wood, "beam", "Ridge")
 	for _, side in { -1, 1 } do
 		block(
 			parent,
-			at(cf, 0, 7, side * 1.15) * CFrame.Angles(side * math.rad(35), 0, 0),
-			v(6.6, 0.3, 2.9),
-			vary(T.slate, 0.06),
+			at(cf, 0, 7.15, side * 1.15) * CFrame.Angles(side * math.rad(40), 0, 0),
+			v(6.8, 0.28, 3),
+			vary(Kit.tone.slate, 0.03),
 			"slateRoof",
 			"WellRoof"
 		)
 	end
-	stick(parent, cf, v(0.6, 3.6, 0), v(0.6, 5.2, 0), 0.06, T.rope, "wool")
-	bucket(parent, at(cf, 0.6, 2.7, 0))
-end
-
-local function well(parent: Instance, cf: CFrame)
-	if not Kit.asset("Well", parent, cf, 7.5, 0.3) then
-		wellParts(parent, cf)
-	end
+	block(
+		parent,
+		at(cf, 0, 8.18, 0) * CFrame.Angles(math.pi / 4, 0, 0),
+		v(6.9, 0.5, 0.5),
+		Kit.tone.slate:Lerp(Kit.tone.oakDark, 0.15),
+		"slateRoof",
+		"RidgeTile"
+	)
+	stick(parent, cf, v(0.5, 2.9, 0), v(0.5, 5.05, 0), 0.06, T.rope, "wool")
+	bucket(parent, at(cf, 0.5, 2.6, -2.55))
 end
 
 -- A market stall facing its front (-Z): a counter of goods under a striped
@@ -592,7 +640,7 @@ local function stall(parent: Instance, cf: CFrame)
 	end
 	-- Goods: baskets of produce and bolts of cloth.
 	for i, x in { -2, -0.8 } do
-		drum(parent, at(cf, x, 3.1, -0.6), 0.5, 0.5, vary(T.thatch, 0.1), "thatch", "Basket", true)
+		drum(parent, at(cf, x, 3.1, -0.6), 0.5, 0.5, vary(T.thatch, 0.1), "dirt", "Basket", true)
 		local fruit = if i == 1 then Build.rgb(120, 46, 36) else Build.rgb(118, 124, 62)
 		Kit.ball(parent, at(cf, x, 3.4, -0.6), 0.75, fruit, "leather", "Produce", true)
 	end
@@ -610,17 +658,16 @@ local function stall(parent: Instance, cf: CFrame)
 end
 
 -- A lantern on a post: a stone footing, an iron-hung lantern on a bracket.
+-- A lantern on a post: a stone footing, an oak post and bracket, and a
+-- horn-paned lantern with a candle's light.
 local function lanternPost(parent: Instance, cf: CFrame)
-	local wood = vary(T.beam, 0.08)
-	block(parent, at(cf, 0, 0.4, 0), v(1.2, 0.8, 1.2), vary(T.rubble, 0.08), "rubble", "Footing")
+	local wood = vary(T.beam, 0.06)
+	block(parent, at(cf, 0, 0.4, 0), v(1.2, 0.8, 1.2), vary(T.rubble, 0.05), "rubble", "Footing")
 	block(parent, at(cf, 0, 4.6, 0), v(0.45, 9.2, 0.45), wood, "beam", "Post")
+	block(parent, at(cf, 0, 9.3, 0), v(0.6, 0.2, 0.6), wood, "beam", "PostCap")
 	stick(parent, cf, v(0, 8.8, 0), v(0, 8.8, -1.9), 0.3, wood, "beam")
 	stick(parent, cf, v(0, 7.6, -0.1), v(0, 8.7, -1.1), 0.22, wood, "beam")
-	block(parent, at(cf, 0, 8.25, -1.6), v(0.06, 0.8, 0.06), T.iron, "iron", "Hook", true)
-	block(parent, at(cf, 0, 7.75, -1.6), v(0.8, 0.2, 0.8), T.iron, "iron", "LanternCap", true)
-	local pane = glow(parent, at(cf, 0, 7.3, -1.6), v(0.55, 0.7, 0.55), Kit.glowColor, "LanternGlow")
-	block(parent, at(cf, 0, 6.88, -1.6), v(0.7, 0.14, 0.7), T.iron, "iron", "LanternBase", true)
-	Build.light(pane, 16, 1.1, Build.colors.windowGlow)
+	CK.lantern(parent, cf:PointToWorldSpace(v(0, 8.65, -1.6)), 10)
 end
 
 ---------------------------------------------------------------------------
@@ -917,7 +964,7 @@ local BUILDERS: { [string]: (Instance, CFrame, Side) -> () } = {
 		bench(p, cf)
 	end,
 	well = function(p, cf, _)
-		well(p, cf)
+		wellParts(p, cf)
 	end,
 	stall = function(p, cf, _)
 		stall(p, cf)

@@ -44,14 +44,62 @@ Kit.tint = {
 	water = rgb(44, 58, 60),
 }
 
--- Muted dyed cloth for awnings, shutters and stalls.
+-- Period dyes for awnings, shutters, washing and stalls (art-direction.md).
 Kit.dyes = {
-	rgb(126, 58, 48), -- madder red
-	rgb(172, 140, 80), -- weld yellow
-	rgb(64, 80, 108), -- woad blue
-	rgb(92, 104, 70), -- green
-	rgb(200, 188, 162), -- undyed linen
+	rgb(120, 40, 34), -- madder red
+	rgb(160, 120, 60), -- ochre
+	rgb(52, 64, 92), -- woad blue
+	rgb(80, 86, 64), -- weld and woad green, faded
+	rgb(170, 160, 140), -- undyed wool
 }
+
+-- Colours for surfaces drawn in Roblox's own materials (an empty variant), as
+-- art-direction.md gives them. Unlike `tint`, these are the colour the eye
+-- should see: weathered grey-brown oak, dark slate, warm off-white plaster
+-- (darker than it looks, since Roblox's Plaster renders bright), coursed rubble
+-- with quoins 6% lighter, packed earth and its damp patches.
+Kit.tone = {
+	oak = rgb(84, 70, 56),
+	oakDark = rgb(66, 55, 45),
+	oakGrey = rgb(98, 89, 78), -- silvered, rain-washed
+	board = rgb(132, 116, 98), -- planks (with their oak texture)
+	slate = rgb(84, 86, 90),
+	shingle = rgb(88, 80, 70), -- weathered oak shingles
+	plaster = rgb(138, 131, 116),
+	stone = rgb(150, 144, 134),
+	quoin = rgb(159, 153, 142),
+	grime = rgb(116, 110, 101), -- the darker foot of a wall
+	flag = rgb(142, 138, 130),
+	cobble = rgb(146, 139, 128),
+	earth = rgb(112, 96, 76),
+	earthWorn = rgb(122, 106, 86),
+	earthDamp = rgb(86, 74, 60),
+	iron = rgb(74, 72, 72),
+	lead = rgb(66, 68, 70),
+	glass = rgb(40, 44, 46),
+	hay = rgb(150, 132, 94),
+	clay = rgb(124, 86, 66),
+}
+
+-- `tint` muted for the courtyard and its props: oak and stone in their `tone`
+-- colours, planks, cloth and rope a shade darker, and hay (drawn in "dirt",
+-- since the thatch variant reads as bright straw) in a dry grey-gold.
+local muted = table.clone(Kit.tint)
+muted.beam = Kit.tone.oak
+muted.darkBeam = Kit.tone.oakDark
+muted.planks = rgb(150, 128, 104)
+muted.slate = Kit.tone.slate
+muted.thatch = Kit.tone.hay
+muted.plaster = Kit.tone.plaster
+muted.rubble = Kit.tone.stone
+muted.flagstone = Kit.tone.flag
+muted.dirt = Kit.tone.earth
+muted.bark = rgb(100, 84, 70)
+muted.linen = rgb(176, 166, 146)
+muted.burlap = rgb(140, 120, 90)
+muted.canvas = rgb(128, 118, 100)
+muted.rope = rgb(140, 122, 92)
+Kit.muted = muted
 
 -- Heraldry: Ravenhold's woad blue and ochre gold; the Black Banner's black and
 -- blood red. Dyed, not painted, so neither is saturated.
