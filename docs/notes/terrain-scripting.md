@@ -17,3 +17,6 @@ Found while building Bullseye Bay's maps (2026-12-16):
   2026-12-18).
 - Terrain water can be written as the `LiquidOccupancy` channel through
   `Terrain:WriteVoxelChannels`.
+- `Terrain:Clear()` keeps a `Clouds` object parented to Terrain (seen in a
+  Ravenhold playtest, 2026-12-18), so a world builder can clear and rebuild the
+  terrain without recreating the clouds.

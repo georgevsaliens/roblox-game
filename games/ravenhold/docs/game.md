@@ -25,6 +25,16 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   stairs, a sally port, a keep where Princess Elara stands, a market courtyard, a
   moat bridge, an open field and forest, and two war camps beyond the river to
   the north (negative Z), where the invaders come from. The sun sinks from early afternoon at wave 1 to sunset at wave 20.
+- **Look:** realistic rather than blocky. Surfaces use PBR materials, and
+  trees, rocks and props are detailed models (both saved in the place; see
+  `docs/notes/graphics-assets.md`). The keep has turrets, mossy ashlar and lit
+  windows. The courtyard has timber-framed barracks, a smithy, lean-to sheds, a
+  market, scaffolding and clutter along the walls on worn cobbles. Outside are a
+  dense pine and oak forest, a four-arch stone bridge with reeds, and war camps
+  of weathered ridge tents. The terrain is one height map
+  (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
+  ranges. Knights show their armour tier, from a gambeson to plumed plate.
+  Props are decoration: nobody collides with them.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
   before wave 1, 22 s after; everyone pressing START WAVE NOW skips it), then the
   attack. Clearing a wave pays every knight 30 + 8 x wave gold, heals the
