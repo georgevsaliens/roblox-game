@@ -31,7 +31,8 @@ local State = require(script.Parent.Parent.State)
 
 local TICK = 0.1
 local ARROW_SPEED = 110 -- studs per second
-local BOW_HEIGHT = 1.5 -- arrows leave this far above the root
+local BOW_HEIGHT = 1.5 -- arrows leave this far above the root, and aim this far above the target's
+-- (head and shoulders: what shows of a defender over a crenel sill)
 local SCAN_INTERVAL = 0.5 -- an archer with no clear shot looks for another this often
 local MELEE_WINDUP = 0.25 -- seconds from swing to hit
 local LEASH = 1.8 -- drop a target this many times the aggro range away
@@ -159,11 +160,11 @@ local function attackDefender(invader: Invader, target: CombatService.Unit)
 	local damage = if target.player then def.damage * knightDamage else def.damage
 	if def.ranged then
 		local from = invader.unit.root.Position + Vector3.new(0, BOW_HEIGHT, 0)
-		local torso = target.root.Position
-		local chance = Combat.hitChance(Balance.ENEMY_ARCHER_ACCURACY, flatDistance(from, torso), def.reach)
+		local mark = target.root.Position + Vector3.new(0, BOW_HEIGHT, 0)
+		local chance = Combat.hitChance(Balance.ENEMY_ARCHER_ACCURACY, flatDistance(from, mark), def.reach)
 		if math.random() < chance then
-			local duration = (torso - from).Magnitude / ARROW_SPEED
-			Remotes.Projectile:FireAllClients("arrow", from, torso, duration)
+			local duration = (mark - from).Magnitude / ARROW_SPEED
+			Remotes.Projectile:FireAllClients("arrow", from, mark, duration)
 			task.delay(duration, function()
 				CombatService.damageDefender(target, damage)
 			end)
@@ -432,13 +433,14 @@ local function advance(invader: Invader, position: Vector3)
 	end
 end
 
--- An archer's target: a defender within its reach that it has a clear shot
--- at from bow height. It keeps its target while it can still hit it;
+-- An archer's target: a defender within its reach whose head and shoulders it
+-- has a clear shot at from bow height. It keeps its target while it can still hit it;
 -- otherwise it takes the nearest it can see, looking at most every
 -- SCAN_INTERVAL. With none, it walks on, so it never stands behind a wall.
 local function archerTarget(invader: Invader, position: Vector3, now: number): CombatService.Unit?
 	local reach = invader.def.reach
-	local from = position + Vector3.new(0, BOW_HEIGHT, 0)
+	local up = Vector3.new(0, BOW_HEIGHT, 0)
+	local from = position + up
 	local function inReach(unit: CombatService.Unit): boolean
 		return flatDistance(position, unit.root.Position) - unit.radius <= reach
 	end
@@ -448,7 +450,7 @@ local function archerTarget(invader: Invader, position: Vector3, now: number): C
 		and CombatService.alive(current)
 		and inReach(current)
 		and canTarget(invader, current)
-		and CombatService.clearShot(from, current.root.Position)
+		and CombatService.clearShot(from, current.root.Position + up)
 	then
 		return current
 	end
@@ -466,7 +468,7 @@ local function archerTarget(invader: Invader, position: Vector3, now: number): C
 		return a.distance < b.distance
 	end)
 	for _, candidate in candidates do
-		if CombatService.clearShot(from, candidate.unit.root.Position) then
+		if CombatService.clearShot(from, candidate.unit.root.Position + up) then
 			return candidate.unit
 		end
 	end

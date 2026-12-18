@@ -24,6 +24,7 @@ local NEAR_FALLBACK = 60 -- otherwise they shoot the nearest invader this close
 local SAME_LEVEL = 8 -- melee reaches invaders within this height
 local NO_TARGET_TOAST_INTERVAL = 3
 local MAX_AIM_DISTANCE = 1000 -- an aim point farther than this from the knight is refused
+local DRAW_HEIGHT = 1.5 -- arrows leave this far above the root (the shoulder)
 local ARROW_WIDTH = 2.5 -- an aimed arrow hits an invader its line passes this near (plus the body)
 
 local WeaponService = {}
@@ -179,9 +180,10 @@ local function traceShot(from: Vector3, aim: Vector3, reach: number): (CombatSer
 end
 
 -- Shoots toward `aim`, or with no aim at the invader the bow picks itself.
-local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, tool: Tool, aim: Vector3?)
-	local handle = tool:FindFirstChild("Handle")
-	local from = if handle and handle:IsA("BasePart") then handle.Position else root.Position + Vector3.new(0, 1.5, 0)
+local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, aim: Vector3?)
+	-- From the shoulder, where a bow is drawn, not the hand: from the wall walk
+	-- that clears the crenel sills.
+	local from = root.Position + Vector3.new(0, DRAW_HEIGHT, 0)
 	local target: CombatService.Unit?
 	local to: Vector3
 	if aim then
@@ -273,7 +275,7 @@ local function onShoot(player: Player, aim: unknown)
 			return
 		end
 	end
-	rangedShot(player, weapon, root, tool, point)
+	rangedShot(player, weapon, root, point)
 end
 
 local function makeTool(player: Player, weapon: Weapons.Weapon): Tool

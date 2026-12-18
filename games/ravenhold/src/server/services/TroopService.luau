@@ -39,7 +39,7 @@ local SLOT_RISE = 4 -- (and at about the same height)
 local MELEE_WINDUP = 0.25
 local PATH_GAP = 1 / 6 -- one path computed at a time, at most six a second for all soldiers
 local WAYPOINT_REACHED = 3 -- studs (on the ground plane) at which a waypoint counts as reached
-local PROGRESS_STEP = 3 -- moving this far counts as progress for the stuck check
+local PROGRESS_STEP = 3 -- moving this far on the ground plane counts as progress for the stuck check
 local PROBE_SPACING = 6 -- studs between ground checks along a straight line
 local MAX_PROBES = 8
 local DROP = 4 -- ground farther below the feet than this is a drop, not a walk
@@ -453,7 +453,8 @@ end
 -- or by catching up with the knight.
 local function travel(soldier: Soldier, goal: Vector3, knight: BasePart?, now: number)
 	local position = soldier.unit.root.Position
-	if (position - soldier.anchor).Magnitude >= PROGRESS_STEP then
+	-- Across the ground only: a soldier jumping in place against a ledge is stuck.
+	if flatDistance(position, soldier.anchor) >= PROGRESS_STEP then
 		soldier.anchor = position
 		soldier.progressAt = now
 	end

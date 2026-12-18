@@ -175,8 +175,7 @@ local function dressCharacter(character: Model, tier: number)
 		else
 			Gear.gambeson(character, C.GAMBESON)
 		end
-		Gear.tabard(character, C.ROYAL_BLUE, C.GOLD)
-		Gear.belt(character)
+		Gear.tabard(character, C.ROYAL_BLUE, C.GOLD) -- with its belt
 		if tier >= 3 then
 			Gear.greatHelm(character, C.STEEL, C.ROYAL_BLUE)
 			Gear.cape(character, C.ROYAL_BLUE, 3.6)

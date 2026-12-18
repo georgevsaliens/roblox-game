@@ -30,16 +30,20 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   `docs/notes/graphics-assets.md`). The curtain walls have timber hoardings and
   arrow slits, the towers slate cone roofs and flags, and the gatehouse oak
   doors that scorch and splinter as the gate loses health, then burst into
-  debris when it breaks. The keep has turrets, mossy ashlar and lit
-  windows. The courtyard has timber-framed barracks, a smithy, lean-to sheds, a
-  market, scaffolding and clutter along the walls on worn cobbles. Outside are a
-  dense pine and oak forest, a four-arch stone bridge with reeds, and two war camps
-  with rows of weathered ridge tents, campfires, a smithy, a horse line, a
-  watchtower and a catapult. The terrain is one height map
+  debris when it breaks. The keep is a Norman great tower with corner turrets,
+  a forebuilding with a stone stair to an iron-strapped oak door, and a slate
+  roof behind its battlements. The courtyard has two-storey barracks and
+  bakehouse (stone below, jettied timber framing above), a stone smithy, lean-to
+  sheds and a market on one packed-earth floor with worn cobbled paths, gutters
+  and ruts. Outside are a dense pine and oak forest, farmland walled and hedged
+  into fields with a farmstead and a windmill, a three-span stone arch bridge,
+  and two war camps laid out in rings: company tents along lanes, a commander's
+  pavilion, a siege yard, horse lines and a stockade. The sky is pale and hazy and
+  the colours muted. The terrain is one height map
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
   ranges. Knights show their armour tier, from a gambeson to plumed plate.
   Courtyard clutter, market stalls and ground detail are pass-through;
-  buildings, sheds, camp tents, field barriers, rocks, the shrine and tree
+  buildings, sheds, camp tents, field walls, rocks, the shrine and tree
   trunks collide (the rest of the camps is pass-through). On the castle, walls, towers, parapets, merlons, buttresses,
   plinths and stair rails collide; corbels, string courses, hoardings and the
   portcullis are pass-through.
@@ -68,11 +72,17 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
 - **Soldiers** (shop): Militia Spearman, Man-at-Arms and Royal Knight, all on
   foot. Each follows the knight who hired them in a loose band and fights any
   invader near that knight; while the knight is dead they hold where they stand.
+  They find their way through the sally port, up the wall stairs and around
+  buildings, and one who is stuck for 4 s or 120 studs behind reappears beside
+  the knight.
 - **Defences** (glowing pads labelled "BUILD" with the cheapest price, or the
   wave they open at; press E): Ballista on the walls, Boiling Oil over the
   gate, Caltrops on the road. Each upgrades to level 3. Ranged shots (ballista
-  bolts, invader arrows) need a clear line, so walls stop them, and they miss
-  more often the farther they fly.
+  bolts, invader arrows, the knight's bow) need a clear line, so walls stop
+  them; ballista bolts and invader arrows also miss more often the farther they
+  fly. Arrows leave from the shoulder and invaders aim at the head and
+  shoulders, so a knight on the wall walk can shoot out between the merlons and
+  be shot at there.
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
@@ -94,11 +104,9 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
 
 1. Run `rojo serve games/ravenhold` in a terminal at the repo root. In Studio,
    open this game's place, then Rojo panel > Connect.
-2. In Studio, set `Lighting.LightingStyle` to Realistic once and save (it
-   replaced the retired `Technology` setting; keep PrioritizeLightingQuality on).
-3. Press F5. The Output window shows "[WorldService] built N parts", then
+2. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
-4. Follow the tutorial card: go out through the sally port and fight, lay
+3. Follow the tutorial card: go out through the sally port and fight, lay
    Caltrops on a road pad, open the SHOP and hire a soldier.
 
 ## Testing shortcuts (Studio only)

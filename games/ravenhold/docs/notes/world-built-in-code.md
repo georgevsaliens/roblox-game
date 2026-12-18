@@ -8,7 +8,8 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 14,700 parts in 3.7 s, plus
+- **Why:** the map is large and generated (about 17,000 parts after round 3, under the 20,000 budget in
+  `art-direction.md`, plus
   the terrain height map that `Ground.luau` writes), and the
   gameplay rules (roads, pads, posts, the breach route) read the same layout
   table, so building both from one table keeps them in step and reviewable as
@@ -22,6 +23,11 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   ground box listed in `src/server/world/CourtyardPlan.luau`, checked by hand
   against `WorldPlan.COURTYARD_KEEP_CLEAR` and the buildings. Add new clutter
   as a new box there, clear of the others.
+- **Courtyard floor:** `CourtyardGround.luau` lays one packed-earth floor over
+  the whole bailey (hiding the terrain) and carries the cobbled paths, gutters,
+  ruts and puddles; all flat and pass-through. The barracks and bakehouse are
+  `CourtyardKit.house`s on the old footprints; the training-yard fences are two
+  more `CourtyardPlan` boxes.
 - **Colliding sheds:** the six lean-tos in `CourtyardSheds.luau` collide and
   were also checked by hand, with tight margins: the Store is 1 stud from the
   west ladder drop strip, the Woodshed 2.1 studs from the sally port's
@@ -30,9 +36,16 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 - **War camps:** every camp piece is plain numbers in
   `src/server/world/OutsideCampLayout.luau`, in a camp-local frame (origin on
   the spawn point, the road leaving down -Z); the east camp is the west one
-  mirrored, so both show their siege yard to the castle. `OutsideCamp` checks
-  each piece's footprint against WorldPlan (clear of the spawn circle, inside
-  the camp, off every road) and skips one that fails with a warning. Only the
-  tent canvas and the marquee collide. WorldPlan keeps only the palisade stake
-  spots. The camps draw from their own random stream, so changing them does
-  not move the forest.
+  mirrored. Since round 3 a camp is rings round the spawn circle: two companies
+  of tents facing across curved lanes, the commander's pavilion, kitchen and
+  smithy at the back, the siege yard and horse lines by the way in, inside a
+  closed stockade. `OutsideCamp` checks each piece's footprint against WorldPlan
+  (clear of the spawn circle, inside the camp, off every road) and skips one
+  that fails with a warning. Only tent canvas collides (the pavilion is the marquee in code).
+  The camps draw from their own random stream, so changing them does not move
+  the forest.
+- **Farmland:** `OutsideKit.farmland` is the one test for the farmland band
+  between the river and the hills. Forest trees and rocks are kept out of it
+  (apart from a few hedgerow oaks placed by `OutsideField`), so the fields,
+  walls and hedges read as open country. Change the band there, not in the tree
+  or field code.

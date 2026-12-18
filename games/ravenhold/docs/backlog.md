@@ -6,7 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
-- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done: soldiers follow their knight (straight lines), Archer Post and Crossbowman removed, hit chance and line-of-sight helpers, cartoon textures replaced, `docs/notes/art-direction.md`. Builders working: soldier pathfinding; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the walls and gatehouse, keep, courtyard, outside and bridge, sky and terrain, characters and weapons. Then review and Studio QA from the fixed views in art-direction.md.
+- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Left: merge the walls and gatehouse redesign (crenel sills at walk + 3), then Studio QA from the fixed views in art-direction.md, a luau-reviewer pass and a second playtest of archers shooting at a knight on the wall.
 
 ## Next
 
@@ -15,7 +15,6 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] Two-client test: horde scaling, shared wave rewards, skip votes, late-join catch-up gold
 - [ ] Gamepad test: X builds or repairs, B is the second pad option and gate reinforce, Y opens the shop
 - [ ] Build-pad labels in a client controller (they are made on the server now), so they can say BUILD only when the knight can afford it
-- [ ] Set `Lighting.LightingStyle` to Realistic in the place and save it
 
 ## Later (when the game needs it)
 

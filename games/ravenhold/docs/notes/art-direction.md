@@ -34,8 +34,10 @@ Seen in the round-2 screenshots:
 - **Scale.** 1 stud is about 0.28 m, and a person is about 5.5 studs tall.
   - Doors are 7–8 studs tall, and a storey is 10–12 studs.
   - Merlons are 5–6 studs wide and about 3 studs above the crenel sill.
-  - Crenels are 2.5–3 studs wide, with sills 3.5–4 studs above the walk, so a
-    knight can see out.
+  - Crenels are 2.5–3 studs wide, with sills 3 studs above the walk (Y 25 on
+    the curtain). Arrows leave a knight's shoulder (root + 1.5, about Y 26.5)
+    and invaders aim there, so a higher sill stops every shot from the walk;
+    the playtest found a 24.8 sill already caught shots from the hand.
   - Walls are 7–10 studs thick.
   - Towers rise at least one storey (12+ studs) above the wall walk, and their
     roofs are steep: about twice as tall as they are wide.
@@ -57,6 +59,9 @@ Seen in the round-2 screenshots:
   - door frames with iron strap hinges and studs;
   - worn steps;
   - gutters and drains.
+- **People.** Faces are built from parts (`Gear.face`), and skin and hair
+  come from `Gear.SKINS` and `Gear.HAIRS`, picked per NPC by `Rigs.make`. No
+  other part may use `SKINS[1]` or `HAIRS[1]`: `Rigs.make` swaps by exact colour.
 - **Colour.** Keep the range muted and narrow.
   - Stone uses at most three tones within ±6% of its base.
   - Roofs are dark grey slate, about rgb(84, 86, 90), or weathered lead.

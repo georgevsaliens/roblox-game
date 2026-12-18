@@ -3,9 +3,10 @@ type: gotcha
 
 # `decor` still collides
 
-Invaders and troops walk in straight lines with no pathfinding
-(`src/server/npc/Npc.luau`), so a colliding part left on a route stops them
-with no error.
+Invaders walk in straight lines with no pathfinding (`src/server/npc/Npc.luau`),
+so a colliding part left on a route stops them with no error. Hired soldiers
+pathfind (TroopService), but a colliding part in a narrow gap still makes
+them fall back on the catch-up teleport.
 
 - `Build.Spec.decor = true` only turns off shadows, Touched and queries. The
   part still collides, and while CanCollide is on Roblox ignores CanQuery, so
