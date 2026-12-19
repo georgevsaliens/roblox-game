@@ -279,45 +279,31 @@ local function triangle(
 	)
 end
 
--- An upright round shell (a cylinder) round a limb over what is already worn
--- there, `height` tall with its centre `y` above the part's centre. Square R15
--- limbs have bevelled edges, so 0.88 of the corner distance clears them.
-local function tube(
+-- The built-in sphere mesh follows its host part's dimensions, unlike a
+-- PartType.Ball. Keep the host at the actual extents for reach() and ScaleTo().
+local function oval(rig: Model, name: string, size: Vector3, at: CFrame, color: Color3, material: Material)
+	local piece = Gear.piece(rig, name, size, at, color, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = piece
+end
+
+local function band(
 	rig: Model,
-	bodyName: string,
-	pad: number,
+	name: string,
+	width: number,
 	height: number,
 	y: number,
 	color: Color3,
 	material: Material
-): Part
-	local body = Gear.body(rig, bodyName)
-	local half = math.max(reach(rig, body, X_AXIS), reach(rig, body, -X_AXIS))
-	local front, back = reach(rig, body, -Z_AXIS), reach(rig, body, Z_AXIS)
-	local depth = (front + back) / 2
-	local diameter = 2 * (math.sqrt(half * half + depth * depth) * 0.88 + pad)
-	return Gear.piece(
-		rig,
-		bodyName,
-		Vector3.new(height, diameter, diameter),
-		CFrame.new(0, y, (back - front) / 2) * UPRIGHT,
-		color,
-		material,
-		CYLINDER
-	)
-end
-
--- The part-space offset of a piece welded to `body`.
-local function offsetOf(body: BasePart, part: BasePart): CFrame
-	return (body.CFrame:ToObjectSpace(part.CFrame))
+)
+	Gear.piece(rig, name, Vector3.new(height, width, width), CFrame.new(0, y, 0) * UPRIGHT, color, material, CYLINDER)
 end
 
 -- Faces ------------------------------------------------------------------------
 
--- A face in place of the default decal: eyes set under the brow, brows in the
--- hair colour, a nose, and with `beard` a short beard along the jaw and a
--- moustache (5 parts, 7 with a beard). Skin parts use `skin` exactly, so
--- Rigs.make can swap the tone; hair uses `hair` (Gear.HAIRS[1] to be swapped).
+-- NPCs only. Each feature sits on the same oval, independent of the
+-- default avatar mesh. Rigs.make swaps the exact skin and hair colours.
 function Gear.face(rig: Model, skin: Color3, hair: Color3, beard: boolean?)
 	local head = Gear.body(rig, "Head")
 	for _, child in head:GetChildren() do
@@ -326,179 +312,213 @@ function Gear.face(rig: Model, skin: Color3, hair: Color3, beard: boolean?)
 		end
 	end
 	local d = headSize(rig)
-	for _, s in { -1, 1 } do
-		Gear.piece(
+	head.Transparency = 1
+	local smooth = Enum.Material.SmoothPlastic
+	oval(rig, "Head", Vector3.new(0.87, 1.05, 0.95) * d, CFrame.new(0, 0, -0.04 * d), skin, smooth)
+	for _, sign in { -1, 1 } do
+		local x = sign * 0.16 * d
+		local yaw = -sign * math.rad(23)
+		oval(
 			rig,
 			"Head",
-			Vector3.one * 0.1 * d,
-			CFrame.new(s * 0.17 * d, 0.07 * d, -0.465 * d),
+			Vector3.new(0.112, 0.064, 0.048) * d,
+			CFrame.new(x, 0.015 * d, -0.481 * d) * CFrame.Angles(0, yaw, 0),
 			EYE,
-			Enum.Material.SmoothPlastic,
-			BALL
+			smooth
 		)
-		Gear.piece(
+		oval(
 			rig,
 			"Head",
-			Vector3.new(0.24 * d, 0.05 * d, 0.07 * d),
-			CFrame.new(s * 0.17 * d, 0.17 * d, -0.48 * d) * CFrame.Angles(0, 0, s * math.rad(-7)),
+			Vector3.new(0.235, 0.051, 0.07) * d,
+			CFrame.new(x, 0.091 * d, -0.475 * d) * CFrame.Angles(0, yaw, sign * math.rad(if beard then 10 else -4)),
 			hair,
 			Enum.Material.Fabric
 		)
 	end
-	-- The nose: a Wedge's upright face lies on the face, its slope runs down
-	-- and out to the tip, and its flat bottom is under the nostrils.
 	Gear.piece(
 		rig,
 		"Head",
-		Vector3.new(0.13 * d, 0.25 * d, 0.13 * d),
-		CFrame.new(0, -0.03 * d, -0.535 * d),
+		Vector3.new(0.108, 0.23, 0.14) * d,
+		CFrame.new(0, -0.065 * d, -0.535 * d),
 		skin,
-		Enum.Material.SmoothPlastic,
+		smooth,
 		WEDGE
 	)
 	if beard then
-		-- An upright disc a little bigger than the jaw shows only along it.
-		Gear.piece(
+		oval(
 			rig,
 			"Head",
-			Vector3.new(0.3 * d, 1.0 * d, 1.0 * d),
-			CFrame.new(0, -0.36 * d, -0.06 * d) * UPRIGHT,
-			hair,
-			Enum.Material.Fabric,
-			CYLINDER
-		)
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.34 * d, 0.07 * d, 0.08 * d),
-			CFrame.new(0, -0.2 * d, -0.53 * d),
+			Vector3.new(0.75, 0.48, 0.65) * d,
+			CFrame.new(0, -0.357 * d, -0.175 * d),
 			hair,
 			Enum.Material.Fabric
+		)
+		for _, sign in { -1, 1 } do
+			oval(
+				rig,
+				"Head",
+				Vector3.new(0.28, 0.088, 0.12) * d,
+				CFrame.new(sign * 0.108 * d, -0.215 * d, -0.478 * d)
+					* CFrame.Angles(0, -sign * math.rad(13), -sign * math.rad(18)),
+				hair,
+				Enum.Material.Fabric
+			)
+		end
+	else
+		oval(
+			rig,
+			"Head",
+			Vector3.new(0.21, 0.044, 0.05) * d,
+			CFrame.new(0, -0.217 * d, -0.469 * d),
+			Gear.COLORS.BLOOD,
+			smooth
 		)
 	end
 end
 
 -- Clothes ----------------------------------------------------------------------
 
--- A skirt of four straight panels (front, back and sides) hanging `length`
--- from the top of the hips, over whatever is already worn there.
+-- Only the visible limb is replaced. Keep the R15 joints, attachments and
+-- collision geometry. Every armour tier covers the same set of limbs.
+local function dressedLimb(rig: Model, name: string): Vector3
+	local limb = Gear.body(rig, name)
+	limb.Transparency = 1
+	return limb.Size
+end
+
+-- Overlap the shoulder and elbow at the bend. A separate thumb curls
+-- inward across the grip, with a leather cuff between sleeve and glove.
+function Gear.sleeves(rig: Model, color: Color3, material: Material)
+	local leather = Gear.COLORS.LEATHER
+	local plate = material == "steel"
+	for _, side in SIDES do
+		local upper = side.name .. "UpperArm"
+		local lower = side.name .. "LowerArm"
+		local hand = side.name .. "Hand"
+		local arm = dressedLimb(rig, upper)
+		local forearm = dressedLimb(rig, lower)
+		local palm = dressedLimb(rig, hand)
+		local width = math.min(arm.X, arm.Z)
+		local wrist = math.min(forearm.X, forearm.Z)
+		local cap = if plate then 1.16 else 0.98
+		local inset = -side.sign * width * 0.09
+		oval(
+			rig,
+			upper,
+			Vector3.new(width * cap, arm.Y * 0.87, width * cap),
+			CFrame.new(inset, arm.Y * 0.19, 0),
+			color,
+			material
+		)
+		band(rig, upper, width * 0.76, arm.Y * 0.86, -arm.Y * 0.16, color, material)
+		if plate then
+			Gear.piece(
+				rig,
+				upper,
+				Vector3.new(0.19, width * 1.11, width * 1.11),
+				CFrame.new(inset, -arm.Y * 0.045, 0) * CFrame.Angles(0, 0, math.rad(90 - side.sign * 13)),
+				shade(color, 0.84),
+				material,
+				CYLINDER
+			)
+		end
+		band(rig, lower, wrist * 0.65, forearm.Y * 0.94, forearm.Y * 0.11, color, material)
+		band(
+			rig,
+			lower,
+			wrist * 0.69,
+			forearm.Y * 0.31,
+			-forearm.Y * 0.34,
+			if plate then shade(color, 0.8) else leather,
+			if plate then material else "leather"
+		)
+		local grip = math.clamp(math.min(palm.X, palm.Z), wrist * 0.9, wrist)
+		oval(
+			rig,
+			hand,
+			Vector3.new(grip * 0.59, palm.Y + wrist * 0.25, grip * 0.68),
+			CFrame.new(0, -0.04 * wrist, 0),
+			if plate then color else Gear.COLORS.DARK_LEATHER,
+			if plate then material else "leather"
+		)
+		oval(
+			rig,
+			hand,
+			Vector3.new(0.24, 0.32, 0.25) * grip,
+			CFrame.new(-side.sign * grip * 0.215, 0, -grip * 0.2) * CFrame.Angles(math.rad(34), 0, 0),
+			leather,
+			"leather"
+		)
+	end
+end
+
 function Gear.skirt(rig: Model, length: number, color: Color3, material: Material)
-	local body = Gear.body(rig, "LowerTorso")
-	local t = 0.07
-	local front, back = reach(rig, body, -Z_AXIS), reach(rig, body, Z_AXIS)
-	local right, left = reach(rig, body, X_AXIS), reach(rig, body, -X_AXIS)
-	local y = body.Size.Y / 2 - length / 2
-	local width = right + left + 2 * t
-	local midX = (right - left) / 2
-	local midZ = (back - front) / 2
-	Gear.piece(rig, "LowerTorso", Vector3.new(width, length, t), CFrame.new(midX, y, -(front + t / 2)), color, material)
-	Gear.piece(rig, "LowerTorso", Vector3.new(width, length, t), CFrame.new(midX, y, back + t / 2), color, material)
-	Gear.piece(
+	local hips = Gear.body(rig, "LowerTorso").Size
+	oval(
 		rig,
 		"LowerTorso",
-		Vector3.new(t, length, front + back),
-		CFrame.new(right + t / 2, y, midZ),
-		color,
-		material
-	)
-	Gear.piece(
-		rig,
-		"LowerTorso",
-		Vector3.new(t, length, front + back),
-		CFrame.new(-(left + t / 2), y, midZ),
+		Vector3.new(hips.X + 0.17, length * 1.19, hips.Z + 0.13),
+		CFrame.new(0, hips.Y / 2 - length * 0.405, 0),
 		color,
 		material
 	)
 end
 
--- A plain wool tunic: body and a skirt to `length` below the hips (5 parts).
 function Gear.tunic(rig: Model, color: Color3, length: number)
 	local torso = Gear.body(rig, "UpperTorso").Size
-	layer(rig, "UpperTorso", 0.06, torso.Y * 1.03, 0, color, "wool")
+	layer(rig, "UpperTorso", 0.04, torso.Y * 1.02, 0, color, "wool")
 	Gear.skirt(rig, length, color, "wool")
+	Gear.sleeves(rig, color, "wool")
 end
 
--- A padded gambeson quilted in vertical channels, with a standing collar,
--- full sleeves and a skirt to mid-thigh (18 parts).
+-- Leave the quilted channels exposed down either side of the surcoat.
 function Gear.gambeson(rig: Model, color: Color3)
-	local torsoPart = Gear.body(rig, "UpperTorso")
-	local torso = torsoPart.Size
-	local seam = shade(color, 0.74)
-	local coat = layer(rig, "UpperTorso", 0.09, torso.Y * 1.03, 0, color, "wool")
-	local coatFront = offsetOf(torsoPart, coat).Position.Z - coat.Size.Z / 2
-	-- Quilting: stitched channels down the front.
-	for i = -2, 2 do
+	local torso = Gear.body(rig, "UpperTorso").Size
+	local coat = layer(rig, "UpperTorso", 0.045, torso.Y * 1.02, 0, color, Enum.Material.Fabric)
+	for _, sign in { -1, 1 } do
 		Gear.piece(
 			rig,
 			"UpperTorso",
-			Vector3.new(0.045, torso.Y * 0.92, 0.03),
-			CFrame.new(i * coat.Size.X * 0.18, -torso.Y * 0.02, coatFront - 0.01),
-			seam,
-			"wool"
+			Vector3.new(0.035, torso.Y, coat.Size.Z + 0.026),
+			CFrame.new(sign * coat.Size.X * 0.44, 0, 0),
+			shade(color, 0.73),
+			Enum.Material.Fabric
 		)
 	end
-	-- A standing collar round the neck.
-	local neck = math.min(torso.X, torso.Z) * 0.95
-	Gear.piece(
-		rig,
-		"UpperTorso",
-		Vector3.new(0.26, neck, neck),
-		CFrame.new(0, torso.Y / 2 + 0.06, 0) * UPRIGHT,
-		color,
-		"wool",
-		CYLINDER
-	)
+	band(rig, "UpperTorso", torso.Z * 1.08, 0.3, torso.Y / 2 + 0.035, color, Enum.Material.Fabric)
+	Gear.sleeves(rig, color, Enum.Material.Fabric)
+	-- The end of the quilted shoulder overlaps a close-fitting sleeve.
 	for _, side in SIDES do
-		local upper = Gear.body(rig, side.name .. "UpperArm").Size
-		local lower = Gear.body(rig, side.name .. "LowerArm").Size
-		tube(rig, side.name .. "UpperArm", 0.06, upper.Y * 1.02, 0, color, "wool")
-		tube(rig, side.name .. "LowerArm", 0.05, lower.Y * 0.9, lower.Y * 0.04, shade(color, 0.95), "wool")
-	end
-	Gear.skirt(rig, 1.2, color, "wool")
-	local hipsPart = Gear.body(rig, "LowerTorso")
-	local front = reach(rig, hipsPart, -Z_AXIS)
-	for i = -1, 1 do
+		local name = side.name .. "UpperArm"
+		local upper = Gear.body(rig, name).Size
+		local width = math.min(upper.X, upper.Z)
+		local seam = CFrame.new(-side.sign * width * 0.06, -upper.Y * 0.028, 0)
+			* CFrame.Angles(0, 0, math.rad(90 - side.sign * 10))
 		Gear.piece(
 			rig,
-			"LowerTorso",
-			Vector3.new(0.045, 1.1, 0.03),
-			CFrame.new(i * hipsPart.Size.X * 0.3, hipsPart.Size.Y / 2 - 0.6, -(front + 0.01)),
+			name,
+			Vector3.new(0.092, width * 0.91, width * 0.91),
 			seam,
-			"wool"
+			shade(color, 0.72),
+			Enum.Material.Fabric,
+			CYLINDER
 		)
 	end
+	Gear.skirt(rig, 1.14, color, Enum.Material.Fabric)
 end
 
--- A long mail hauberk: body, full sleeves, a standing collar and a skirt whose
--- hem shows at the sides of a tabard (10 parts).
 function Gear.mail(rig: Model)
 	local color = Gear.COLORS.MAIL
 	local torso = Gear.body(rig, "UpperTorso").Size
 	layer(rig, "UpperTorso", 0.05, torso.Y * 1.02, 0, color, "mail")
-	local neck = math.min(torso.X, torso.Z) * 0.92
-	Gear.piece(
-		rig,
-		"UpperTorso",
-		Vector3.new(0.22, neck, neck),
-		CFrame.new(0, torso.Y / 2 + 0.05, 0) * UPRIGHT,
-		color,
-		"mail",
-		CYLINDER
-	)
-	for _, side in SIDES do
-		local upper = Gear.body(rig, side.name .. "UpperArm").Size
-		local lower = Gear.body(rig, side.name .. "LowerArm").Size
-		tube(rig, side.name .. "UpperArm", 0.04, upper.Y * 1.02, 0, color, "mail")
-		tube(rig, side.name .. "LowerArm", 0.03, lower.Y * 0.86, lower.Y * 0.06, color, "mail")
-	end
-	Gear.skirt(rig, 1.35, color, "mail")
+	Gear.sleeves(rig, color, "mail")
+	Gear.skirt(rig, 1.3, color, "mail")
+	Gear.boots(rig, Gear.COLORS.DARK_LEATHER)
 end
 
 -- Plate armour over mail. The cuirass has a breastplate in two halves that meet
 -- in a central ridge, a gorget and a fauld over a mail skirt. The arms have
--- round rerebraces and vambraces, pauldrons of a domed cap and two lames,
--- couters, flared gauntlet cuffs and gauntlets; the legs round cuisses and
--- greaves, poleyns and sabatons (30 parts).
+-- overlapping pauldrons, vambraces and gauntlets over fitted sleeves.
 function Gear.fullPlate(rig: Model, color: Color3, material: Material?)
 	local mat: Material = material or "steel"
 	local torsoPart = Gear.body(rig, "UpperTorso")
@@ -508,7 +528,7 @@ function Gear.fullPlate(rig: Model, color: Color3, material: Material?)
 	layer(rig, "LowerTorso", 0.03, 0.95, hips.Y / 2 - 0.475, Gear.COLORS.MAIL, "mail")
 	-- The backplate and sides, then the breastplate halves angled into a ridge.
 	local base = layer(rig, "UpperTorso", 0.1, torso.Y * 0.96, -torso.Y * 0.01, color, mat)
-	local baseAt = offsetOf(torsoPart, base).Position
+	local baseAt = torsoPart.CFrame:PointToObjectSpace(base.Position)
 	local half = base.Size.X / 2
 	local angle = math.rad(13)
 	local t = 0.1
@@ -534,72 +554,16 @@ function Gear.fullPlate(rig: Model, color: Color3, material: Material?)
 		CYLINDER
 	)
 	layer(rig, "LowerTorso", 0.04, 0.3, hips.Y / 2 - 0.15, shade(color, 0.94), mat) -- fauld
-	for _, side in SIDES do
-		local s = side.sign
-		local upperName = side.name .. "UpperArm"
-		local upper = Gear.body(rig, upperName).Size
-		local rerebrace = tube(rig, upperName, 0.05, upper.Y * 0.62, -upper.Y * 0.18, color, mat)
-		local armWidth = rerebrace.Size.Y
-		-- Pauldron: a cap whose round top shows from the front, and two lames
-		-- below it, each angled out over the one beneath.
-		local cap = armWidth * 1.08
-		Gear.piece(
-			rig,
-			upperName,
-			Vector3.new(upper.Z * 1.35, cap, cap),
-			CFrame.new(s * 0.08, upper.Y * 0.24, 0) * LENGTHWISE,
-			color,
-			mat,
-			CYLINDER
-		)
-		for k = 1, 2 do
-			Gear.piece(
-				rig,
-				upperName,
-				Vector3.new(armWidth * (1.08 - 0.05 * k), 0.18, upper.Z * (1.4 - 0.04 * k)),
-				CFrame.new(s * 0.1, upper.Y * 0.24 - 0.24 - 0.17 * k, 0) * CFrame.Angles(0, 0, s * math.rad(-8 * k)),
-				shade(color, 1 - 0.03 * k),
-				mat
-			)
-		end
-		local lowerName = side.name .. "LowerArm"
-		local lower = Gear.body(rig, lowerName).Size
-		local vambrace = tube(rig, lowerName, 0.05, lower.Y * 0.72, -lower.Y * 0.1, color, mat)
-		tube(rig, lowerName, 0.07, 0.26, -lower.Y / 2 + 0.1, color, mat) -- flared cuff
-		Gear.piece(
-			rig,
-			lowerName,
-			Vector3.one * lower.X * 0.66,
-			CFrame.new(0, lower.Y * 0.48, vambrace.Size.Y * 0.3),
-			color,
-			mat,
-			BALL
-		) -- couter
-		local hand = Gear.body(rig, side.name .. "Hand").Size
-		layer(rig, side.name .. "Hand", 0.05, hand.Y * 1.1, 0, shade(color, 0.92), mat) -- gauntlet
-		local thigh = Gear.body(rig, side.name .. "UpperLeg").Size
-		tube(rig, side.name .. "UpperLeg", 0.05, thigh.Y * 0.78, thigh.Y * 0.04, color, mat) -- cuisse
-		local shinName = side.name .. "LowerLeg"
-		local shin = Gear.body(rig, shinName).Size
-		local greave = tube(rig, shinName, 0.05, shin.Y * 0.76, -shin.Y * 0.09, color, mat)
-		Gear.piece(
-			rig,
-			shinName,
-			Vector3.one * shin.X * 0.68,
-			CFrame.new(0, shin.Y * 0.45, -greave.Size.Y * 0.3),
-			color,
-			mat,
-			BALL
-		) -- poleyn
-		local foot = Gear.body(rig, side.name .. "Foot").Size
-		layer(rig, side.name .. "Foot", 0.05, foot.Y * 1.25, foot.Y * 0.1, shade(color, 0.92), mat) -- sabaton
-	end
+	Gear.sleeves(rig, color, mat)
+	Gear.boots(rig, color, mat)
 end
 
 -- A leather belt with an iron buckle at the top of the hips (2 parts).
 function Gear.belt(rig: Model, color: Color3?)
 	local body = Gear.body(rig, "LowerTorso")
-	local front, back = reach(rig, body, -Z_AXIS), reach(rig, body, Z_AXIS)
+	-- Fit at the waist, not around the flared hem below it.
+	local front = math.min(reach(rig, body, -Z_AXIS), body.Size.Z / 2 + 0.18)
+	local back = math.min(reach(rig, body, Z_AXIS), body.Size.Z / 2 + 0.21)
 	local half = math.max(reach(rig, body, X_AXIS), reach(rig, body, -X_AXIS))
 	local y = body.Size.Y / 2 - 0.12
 	Gear.piece(
@@ -607,8 +571,8 @@ function Gear.belt(rig: Model, color: Color3?)
 		"LowerTorso",
 		Vector3.new(half * 2 + 0.06, 0.2, front + back + 0.06),
 		CFrame.new(0, y, (back - front) / 2),
-		color or Gear.COLORS.DARK_LEATHER,
-		"leather"
+		color or Gear.COLORS.LEATHER,
+		Enum.Material.Leather
 	)
 	Gear.piece(
 		rig,
@@ -620,17 +584,29 @@ function Gear.belt(rig: Model, color: Color3?)
 	)
 end
 
--- A leather pouch hanging from the belt on the right hip (1 part).
-function Gear.pouch(rig: Model, color: Color3?)
+-- A folded flap and stud over the pouch at the foot of the baldric.
+function Gear.pouch(rig: Model)
 	local body = Gear.body(rig, "LowerTorso")
-	local right = reach(rig, body, X_AXIS)
+	local back = math.min(reach(rig, body, Z_AXIS), body.Size.Z / 2 + 0.24)
+	local bag = CFrame.new(-body.Size.X * 0.31, body.Size.Y / 2 - 0.32, back + 0.027)
+		* CFrame.Angles(math.rad(-8), math.rad(-8), 0)
+	oval(rig, "LowerTorso", Vector3.new(0.55, 0.57, 0.285), bag, Gear.COLORS.DARK_LEATHER, Enum.Material.Leather)
+	oval(
+		rig,
+		"LowerTorso",
+		Vector3.new(0.515, 0.335, 0.176),
+		bag * CFrame.new(0, 0.09, 0.085),
+		Gear.COLORS.LEATHER,
+		Enum.Material.Leather
+	)
 	Gear.piece(
 		rig,
 		"LowerTorso",
-		Vector3.new(0.22, 0.42, 0.44),
-		CFrame.new(right + 0.11, body.Size.Y / 2 - 0.36, -0.08),
-		color or Gear.COLORS.LEATHER,
-		"leather"
+		Vector3.one * 0.087,
+		bag * CFrame.new(0, 0.025, 0.17),
+		Gear.COLORS.GOLD,
+		"steel",
+		BALL
 	)
 end
 
@@ -654,38 +630,38 @@ function Gear.scabbard(rig: Model)
 end
 
 -- A tabard over the chest and back, joined over the shoulders, with a skirt
--- that hangs to the knee: a back panel and two front panels split by a riding
+-- that hangs to the knee: folds at the back and front panels split by a riding
 -- vent, flaring a little and wrapping round the legs. An optional heraldic
 -- charge in `emblem` (a chevron for Ravenhold, or a saltire), and a belt over
--- it (9 parts, 11 with an emblem).
+-- it.
 function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevron" | "saltire")?)
 	local torsoPart = Gear.body(rig, "UpperTorso")
 	local torso = torsoPart.Size
 	local t = 0.06
 	local width = torso.X * 0.8
+	if color == Gear.COLORS.ROYAL_BLUE then
+		color = shade(color, 1.21) -- let woad read in the shadow of the helmet
+	end
 	local chestFront = reach(rig, torsoPart, -Z_AXIS) + t / 2 + 0.01
 	local chestBack = reach(rig, torsoPart, Z_AXIS) + t / 2 + 0.01
 	local hipsPart = Gear.body(rig, "LowerTorso")
 	local hips = hipsPart.Size
 	local hipsFront = reach(rig, hipsPart, -Z_AXIS) + t / 2 + 0.01
 	local hipsBack = reach(rig, hipsPart, Z_AXIS) + t / 2 + 0.01
-	local length = 1.6
+	local length = 1.42
 	local top = hips.Y / 2
 	for _, z in { -chestFront, chestBack } do
-		Gear.piece(rig, "UpperTorso", Vector3.new(width, torso.Y, t), CFrame.new(0, 0, z), color, "wool")
+		Gear.piece(rig, "UpperTorso", Vector3.new(width, torso.Y, t), CFrame.new(0, 0, z), color, Enum.Material.Fabric)
 	end
-	-- Over the shoulders, front to back.
-	local strap = width * 0.3
-	for _, s in { -1, 1 } do
-		Gear.piece(
-			rig,
-			"UpperTorso",
-			Vector3.new(strap, t, chestFront + chestBack + t),
-			CFrame.new(s * (width - strap) / 2, torso.Y / 2 + t / 2 - 0.01, (chestBack - chestFront) / 2),
-			color,
-			"wool"
-		)
-	end
+	-- A folded yoke across the shoulders, under the collar.
+	Gear.piece(
+		rig,
+		"UpperTorso",
+		Vector3.new(width, t, chestFront + chestBack + t),
+		CFrame.new(0, torso.Y / 2 + t / 2 - 0.01, (chestBack - chestFront) / 2),
+		color,
+		Enum.Material.Fabric
+	)
 	-- The skirt. A panel's hinge is at the belt; it hangs `length` below it.
 	local panel = hips.X * 0.4
 	for _, s in { -1, 1 } do
@@ -697,17 +673,33 @@ function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevr
 				* CFrame.Angles(math.rad(4), s * math.rad(-7), 0)
 				* CFrame.new(0, -length / 2, 0),
 			color,
-			"wool"
+			Enum.Material.Fabric
 		)
 	end
-	Gear.piece(
-		rig,
-		"LowerTorso",
-		Vector3.new(hips.X * 0.8, length, t),
-		CFrame.new(0, top, hipsBack) * CFrame.Angles(math.rad(-4), 0, 0) * CFrame.new(0, -length / 2, 0),
-		shade(color, 0.94),
-		"wool"
-	)
+	-- Two rear folds turn in at the hips and flare away from the legs.
+	for _, sign in { -1, 1 } do
+		local fold = CFrame.new(0, top, hipsBack + 0.048)
+			* CFrame.Angles(math.rad(-7), sign * math.rad(7), 0)
+			* CFrame.new(sign * panel / 2, -length / 2, 0)
+		Gear.piece(
+			rig,
+			"LowerTorso",
+			Vector3.new(panel, length, t),
+			fold,
+			shade(color, if sign == 1 then 0.92 else 1),
+			Enum.Material.Fabric
+		)
+		if emblem and charge ~= "saltire" then
+			Gear.piece(
+				rig,
+				"LowerTorso",
+				Vector3.new(panel, 0.085, 0.024),
+				fold * CFrame.new(0, -length / 2 + 0.122, t / 2),
+				emblem,
+				Enum.Material.Fabric
+			)
+		end
+	end
 	if emblem then
 		local z = -(chestFront + t / 2 + 0.02)
 		if charge == "saltire" then
@@ -718,7 +710,7 @@ function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevr
 					Vector3.new(0.18, torso.Y * 0.95, 0.04),
 					CFrame.new(0, 0, z - 0.006 * i) * CFrame.Angles(0, 0, sign * math.rad(40)),
 					emblem,
-					"wool"
+					Enum.Material.Fabric
 				)
 			end
 		else
@@ -737,7 +729,7 @@ function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevr
 					Vector3.new(0.17, arm, 0.04),
 					CFrame.new(center) * CFrame.Angles(0, 0, sign * math.rad(50)),
 					emblem,
-					"wool"
+					Enum.Material.Fabric
 				)
 			end
 		end
@@ -785,37 +777,54 @@ function Gear.cape(rig: Model, color: Color3, length: number?)
 	end
 end
 
--- A fur mantle over the shoulders (2 parts).
+-- A fur mantle sloping down over each shoulder.
 function Gear.fur(rig: Model)
-	local torsoPart = Gear.body(rig, "UpperTorso")
-	local torso = torsoPart.Size
-	local mantle = layer(rig, "UpperTorso", 0.14, 0.5, torso.Y / 2 - 0.12, Gear.COLORS.FUR, "wool")
-	Gear.piece(
-		rig,
-		"UpperTorso",
-		Vector3.new(mantle.Size.X * 0.94, 0.55, 0.55),
-		CFrame.new(0, torso.Y / 2 + 0.06, torsoPart.CFrame:PointToObjectSpace(mantle.Position).Z + 0.12),
-		shade(Gear.COLORS.FUR, 0.85),
-		"wool",
-		CYLINDER
-	)
+	local torso = Gear.body(rig, "UpperTorso").Size
+	for _, sign in { -1, 1 } do
+		oval(
+			rig,
+			"UpperTorso",
+			Vector3.new(torso.X * 0.89, 0.71, torso.Z * 1.67),
+			CFrame.new(sign * torso.X * 0.364, torso.Y / 2 - 0.086, 0) * CFrame.Angles(0, 0, -sign * math.rad(17)),
+			Gear.COLORS.FUR,
+			"wool"
+		)
+	end
 end
 
--- A cloth sash or strap worn diagonally from the right shoulder (1 part).
+-- Lay the strap against the surcoat. A brass slide and its tongue sit on
+-- the rear strap, just below the shoulder.
 function Gear.sash(rig: Model, color: Color3, material: Material?)
-	local torsoPart = Gear.body(rig, "UpperTorso")
-	local front, back = reach(rig, torsoPart, -Z_AXIS), reach(rig, torsoPart, Z_AXIS)
+	local torso = Gear.body(rig, "UpperTorso")
+	local front, back = reach(rig, torso, -Z_AXIS), reach(rig, torso, Z_AXIS)
+	local angle = math.atan2(torso.Size.X * 0.65, torso.Size.Y)
+	local length = torso.Size.Y / math.cos(angle)
+	local leather = material == "leather"
+	local strap = CFrame.new(0, 0, (back - front) / 2) * CFrame.Angles(0, 0, -angle)
 	Gear.piece(
 		rig,
 		"UpperTorso",
-		Vector3.new(0.3, torsoPart.Size.Y * 1.3, front + back + 0.06),
-		CFrame.new(0, 0, (back - front) / 2) * CFrame.Angles(0, 0, math.rad(38)),
+		Vector3.new(if leather then 0.205 else 0.32, length, front + back + 0.08),
+		strap,
 		color,
-		material or "wool"
+		if leather then Enum.Material.Leather else Enum.Material.Fabric
 	)
+	if leather then
+		Gear.pouch(rig)
+		local slide = strap * CFrame.new(0, length * 0.22, (front + back) / 2 + 0.055)
+		Gear.piece(rig, "UpperTorso", Vector3.new(0.29, 0.27, 0.05), slide, Gear.COLORS.GOLD, "steel")
+		Gear.piece(
+			rig,
+			"UpperTorso",
+			Vector3.new(0.19, 0.155, 0.045),
+			slide * CFrame.new(0, 0, 0.023),
+			color,
+			Enum.Material.Leather
+		)
+	end
 end
 
--- A quiver of arrows on the back with its strap across the chest (6 parts).
+-- A quiver of arrows on the back with its strap across the chest.
 function Gear.quiver(rig: Model)
 	Gear.sash(rig, Gear.COLORS.DARK_LEATHER, "leather")
 	local torsoPart = Gear.body(rig, "UpperTorso")
@@ -855,85 +864,80 @@ function Gear.quiver(rig: Model)
 	end
 end
 
--- Leather bracers on both forearms (2 parts).
-function Gear.bracers(rig: Model, color: Color3)
-	for _, side in SIDES do
-		local arm = Gear.body(rig, side.name .. "LowerArm").Size
-		layer(rig, side.name .. "LowerArm", 0.05, arm.Y * 0.6, -arm.Y * 0.12, color, "leather")
-	end
-end
-
--- Boots (or cloth leg wraps) to below the knee with a turned-down cuff (4 parts).
+-- A fitted thigh, tall boot, reinforced knee or turned cuff, and a toe
+-- projecting forward from the ankle. Keep the sole on the original plane.
 function Gear.boots(rig: Model, color: Color3, material: Material?)
 	local mat: Material = material or "leather"
+	local plate = mat == "steel"
 	for _, side in SIDES do
-		local name = side.name .. "LowerLeg"
-		local shin = Gear.body(rig, name).Size
-		layer(rig, name, 0.05, shin.Y * 0.62, -shin.Y * 0.19, color, mat)
-		layer(rig, name, 0.04, 0.16, shin.Y * 0.12, shade(color, 0.85), mat)
+		local thigh = side.name .. "UpperLeg"
+		local shin = side.name .. "LowerLeg"
+		local foot = side.name .. "Foot"
+		local leg = dressedLimb(rig, thigh)
+		local calf = dressedLimb(rig, shin)
+		local shoe = dressedLimb(rig, foot)
+		local width = math.min(calf.X, calf.Z)
+		band(
+			rig,
+			thigh,
+			math.min(leg.X, leg.Z) * 0.86,
+			leg.Y * 1.12,
+			0,
+			if plate then color else Gear.COLORS.BLACK_CLOTH,
+			if plate then mat else Enum.Material.Fabric
+		)
+		band(rig, shin, width * 0.71, calf.Y * 1.12, -calf.Y * 0.02, color, mat)
+		if plate then
+			oval(
+				rig,
+				shin,
+				Vector3.new(0.8, 0.61, 0.53) * width,
+				CFrame.new(0, calf.Y * 0.45, -width * 0.27),
+				color,
+				mat
+			)
+		else
+			band(rig, shin, width * 0.81, calf.Y * 0.18, calf.Y * 0.3, shade(color, 1.3), mat)
+		end
+		oval(
+			rig,
+			foot,
+			Vector3.new(shoe.X * 0.78, shoe.Y + width * 0.21, shoe.Z * 1.18),
+			CFrame.new(0, width * 0.105, -shoe.Z * 0.18),
+			color,
+			mat
+		)
 	end
 end
 
 -- Helmets and hoods --------------------------------------------------------------
 
--- A kettle hat (wide brim, 4 parts) or a nasal helm (no brim, 4 parts).
+-- A raised skull over a dark padded lining. The shallow dished brim
+-- meets a thin rolled steel edge. The nasal version leaves the ears free.
 function Gear.helmet(rig: Model, color: Color3, brim: boolean)
 	local d = headSize(rig)
+	local steel = color:Lerp(Gear.COLORS.STEEL, 0.38)
+	oval(rig, "Head", Vector3.new(1.16, 0.94, 1.19) * d, CFrame.new(0, 0.31 * d, 0.046 * d), steel, "steel")
+	band(rig, "Head", d * 1.18, d * 0.128, d * 0.281, color, "steel")
 	if brim then
-		Gear.piece(
+		oval(rig, "Head", Vector3.new(1.68, 0.205, 1.68) * d, CFrame.new(0, 0.21 * d, 0), steel, "steel")
+		band(rig, "Head", d * 1.705, 0.047 * d, 0.19 * d, shade(steel, 1.28), "steel")
+		oval(
 			rig,
 			"Head",
-			Vector3.new(0.45 * d, 1.16 * d, 1.16 * d),
-			CFrame.new(0, 0.35 * d, 0) * UPRIGHT,
-			color,
-			"steel",
-			CYLINDER
-		)
-		Gear.piece(rig, "Head", Vector3.one * d, CFrame.new(0, 0.3 * d, 0), color, "steel", BALL)
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.07, 1.9 * d, 1.9 * d),
-			CFrame.new(0, 0.15 * d, 0) * UPRIGHT,
-			color,
-			"steel",
-			CYLINDER
-		)
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.07, 0.12, 0.5 * d),
-			CFrame.new(0, 0.79 * d, 0),
-			shade(color, 0.85),
-			"iron"
+			Vector3.new(1.23, 1.15, 0.98) * d,
+			CFrame.new(0, -0.08 * d, 0.21 * d),
+			Gear.COLORS.IRON,
+			"mail"
 		)
 	else
 		Gear.piece(
 			rig,
 			"Head",
-			Vector3.new(0.4 * d, 1.14 * d, 1.14 * d),
-			CFrame.new(0, 0.32 * d, 0) * UPRIGHT,
-			color,
-			"steel",
-			CYLINDER
-		)
-		Gear.piece(rig, "Head", Vector3.one * d, CFrame.new(0, 0.4 * d, 0), color, "steel", BALL)
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.1, 1.18 * d, 1.18 * d),
-			CFrame.new(0, 0.17 * d, 0) * UPRIGHT,
-			shade(color, 0.8),
-			"iron",
-			CYLINDER
-		)
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.13, 0.42 * d, 0.06),
-			CFrame.new(0, -0.02 * d, -0.6 * d),
-			shade(color, 0.8),
-			"iron"
+			Vector3.new(0.102, 0.48, 0.078) * d,
+			CFrame.new(0, 0.056 * d, -0.611 * d) * CFrame.Angles(math.rad(14), 0, 0),
+			steel,
+			"steel"
 		)
 	end
 end
@@ -942,25 +946,9 @@ end
 -- pointed visor with an eye slit and breaths (3 parts, 7 with the visor).
 function Gear.bascinet(rig: Model, color: Color3, visor: boolean)
 	local d = headSize(rig)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.5 * d, 1.14 * d, 1.14 * d),
-		CFrame.new(0, 0.3 * d, 0) * UPRIGHT,
-		color,
-		"steel",
-		CYLINDER
-	)
-	Gear.piece(rig, "Head", Vector3.one * 1.02 * d, CFrame.new(0, 0.45 * d, 0), color, "steel", BALL)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.5 * d, 1.22 * d, 1.22 * d),
-		CFrame.new(0, -0.32 * d, 0) * UPRIGHT,
-		Gear.COLORS.MAIL,
-		"mail",
-		CYLINDER
-	)
+	oval(rig, "Head", Vector3.new(1.18, 1.47, 1.22) * d, CFrame.new(0, 0.155 * d, 0), color, "steel")
+	band(rig, "Head", 1.21 * d, 0.115 * d, 0.175 * d, shade(color, 0.82), "steel")
+	band(rig, "Head", 1.22 * d, 0.52 * d, -0.32 * d, Gear.COLORS.MAIL, "mail")
 	if visor then
 		Gear.piece(rig, "Head", Vector3.new(0.92 * d, 0.62 * d, 0.2 * d), CFrame.new(0, 0, -0.62 * d), color, "steel")
 		Gear.piece(
@@ -993,10 +981,10 @@ end
 -- A closed great helm: a flat-topped drum with a face of two plates meeting
 -- in a ridge down the middle, an eye slit in each, breaths on the right and a
 -- reinforcing band round the crown, with an optional plume or horns
--- (7 parts, 9 with a plume, 11 with horns).
+-- (7 parts, 10 with a plume, 11 with horns).
 function Gear.greatHelm(rig: Model, color: Color3, plume: Color3?, horns: boolean?)
 	local d = headSize(rig)
-	local band = shade(color, 0.82)
+	local rim = shade(color, 0.82)
 	Gear.piece(
 		rig,
 		"Head",
@@ -1044,25 +1032,29 @@ function Gear.greatHelm(rig: Model, color: Color3, plume: Color3?, horns: boolea
 		"Head",
 		Vector3.new(0.08, 1.25 * d, 1.25 * d),
 		CFrame.new(0, 0.5 * d, 0) * UPRIGHT,
-		band,
+		rim,
 		"steel",
 		CYLINDER
 	)
 	if plume then
 		-- A plume of dyed feathers sweeping back from an iron holder on the crown.
 		local base = Vector3.new(0, 0.64 * d, 0.05)
-		local lean = math.rad(35)
-		local length = 1.2
-		local axis = Vector3.new(0, math.cos(lean), math.sin(lean))
-		Gear.piece(rig, "Head", Vector3.one * 0.22, CFrame.new(base), band, "iron", BALL)
-		Gear.piece(
+		Gear.piece(rig, "Head", Vector3.one * 0.22, CFrame.new(base), rim, "iron", BALL)
+		oval(
 			rig,
 			"Head",
-			Vector3.new(length, 0.34, 0.34),
-			CFrame.new(base + axis * length / 2) * CFrame.Angles(lean, 0, 0) * UPRIGHT,
+			Vector3.new(0.26, 1.12, 0.36),
+			CFrame.new(base + Vector3.new(0, 0.39, 0.29)) * CFrame.Angles(math.rad(45), 0, 0),
 			plume,
-			Enum.Material.Fabric,
-			CYLINDER
+			Enum.Material.Fabric
+		)
+		oval(
+			rig,
+			"Head",
+			Vector3.new(0.21, 1.08, 0.29),
+			CFrame.new(base + Vector3.new(0, 0.53, 0.9)) * CFrame.Angles(math.rad(114), 0, 0),
+			shade(plume, 0.82),
+			Enum.Material.Fabric
 		)
 	end
 	if horns then
@@ -1094,67 +1086,54 @@ end
 function Gear.coif(rig: Model)
 	local d = headSize(rig)
 	local torso = Gear.body(rig, "UpperTorso").Size
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.9 * d, 1.1 * d, 1.1 * d),
-		CFrame.new(0, 0.05 * d, 0.1 * d) * LENGTHWISE,
-		Gear.COLORS.MAIL,
-		"mail",
-		CYLINDER
-	)
-	layer(rig, "UpperTorso", 0.05, 0.32, torso.Y / 2 - 0.15, Gear.COLORS.MAIL, "mail")
-end
-
--- A loose wool hood: the cowl round the head, a liripipe tail down the back,
--- and a shoulder cape that comes to a point on the chest (6 parts).
-function Gear.hood(rig: Model, color: Color3)
-	local d = headSize(rig)
-	local torsoPart = Gear.body(rig, "UpperTorso")
-	local torso = torsoPart.Size
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.95 * d, 1.3 * d, 1.3 * d),
-		CFrame.new(0, 0.15 * d, 0.12 * d) * LENGTHWISE,
-		color,
-		"wool",
-		CYLINDER
-	)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.22, 1.1, 0.14),
-		CFrame.new(0, 0.3 * d, 0.7 * d) * CFrame.Angles(math.rad(-12), 0, 0) * CFrame.new(0, -0.55, 0),
-		shade(color, 0.9),
-		"wool"
-	)
-	local cape = layer(rig, "UpperTorso", 0.07, 0.55, torso.Y / 2 - 0.25, color, "wool")
-	local at = offsetOf(torsoPart, cape).Position
-	local bottom = at.Y - cape.Size.Y / 2 + 0.04
-	local frontZ = at.Z - cape.Size.Z / 2 - 0.02
-	for _, s in { -1, 1 } do
-		triangle(
-			rig,
-			"UpperTorso",
-			Vector3.new(0, bottom, frontZ),
-			-Y_AXIS,
-			0.45,
-			X_AXIS * s,
-			cape.Size.X / 2,
-			0.07,
-			shade(color, 0.96),
-			"wool"
-		)
-	end
-	-- The back of the shoulder cape, hanging a little lower.
-	Gear.piece(
+	oval(rig, "Head", Vector3.new(1.21, 1.32, 1.17) * d, CFrame.new(0, 0, 0.135 * d), Gear.COLORS.MAIL, "mail")
+	oval(
 		rig,
 		"UpperTorso",
-		Vector3.new(cape.Size.X * 0.9, 0.4, 0.07),
-		CFrame.new(0, bottom - 0.16, at.Z + cape.Size.Z / 2 + 0.01) * CFrame.Angles(math.rad(-6), 0, 0),
-		shade(color, 0.92),
-		"wool"
+		Vector3.new(torso.X * 1.13, 0.61, torso.Z * 1.52),
+		CFrame.new(0, torso.Y / 2 - 0.1, 0),
+		Gear.COLORS.MAIL,
+		"mail"
+	)
+end
+
+-- A deep cowl drawn forward over the brow and gathered around the neck.
+function Gear.hood(rig: Model, color: Color3)
+	local d = headSize(rig)
+	local torso = Gear.body(rig, "UpperTorso").Size
+	oval(
+		rig,
+		"Head",
+		Vector3.new(1.18, 1.46, 1.18) * d,
+		CFrame.new(0, 0.074 * d, 0.123 * d),
+		color,
+		Enum.Material.Fabric
+	)
+	oval(
+		rig,
+		"Head",
+		Vector3.new(1.12, 0.86, 1.13) * d,
+		CFrame.new(0, 0.399 * d, -0.084 * d) * CFrame.Angles(math.rad(12), 0, 0),
+		color,
+		Enum.Material.Fabric
+	)
+	for _, sign in { -1, 1 } do
+		oval(
+			rig,
+			"Head",
+			Vector3.new(0.235, 1.03, 0.61) * d,
+			CFrame.new(sign * 0.424 * d, -0.03 * d, -0.191 * d) * CFrame.Angles(0, 0, -sign * math.rad(8)),
+			shade(color, 0.84),
+			Enum.Material.Fabric
+		)
+	end
+	oval(
+		rig,
+		"UpperTorso",
+		Vector3.new(torso.X * 1.19, 0.72, torso.Z * 1.62),
+		CFrame.new(0, torso.Y / 2 - 0.11, 0),
+		color,
+		Enum.Material.Fabric
 	)
 end
 

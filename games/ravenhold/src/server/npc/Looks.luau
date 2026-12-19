@@ -22,7 +22,7 @@ local looks: { [string]: Look } = {}
 -- The Black Banner: charcoal-brown and madder red, with a saltire on their tabards.
 -- Part counts are gear only (each look stays at 60 or fewer); the weapon is extra.
 
--- A bearded raider in a hood, a dull wool tunic and a madder sash (28 parts).
+-- A bearded raider in a hood, a dull wool tunic and a madder sash.
 looks.raider = {
 	scale = 1,
 	dress = function(rig, skin)
@@ -30,7 +30,6 @@ looks.raider = {
 		Gear.tunic(rig, Color3.fromRGB(72, 62, 50), 1.0)
 		Gear.belt(rig)
 		Gear.pouch(rig)
-		Gear.bracers(rig, C.DARK_LEATHER)
 		Gear.boots(rig, Color3.fromRGB(86, 78, 66), "wool")
 		Gear.sash(rig, C.BLOOD)
 		Gear.hood(rig, C.BLACK_CLOTH)
@@ -40,7 +39,7 @@ looks.raider = {
 }
 
 -- A mail hauberk, a charcoal tabard, a coif under a kettle hat, a round
--- shield (47 parts).
+-- shield.
 looks.footman = {
 	scale = 1,
 	dress = function(rig, skin)
@@ -51,21 +50,18 @@ looks.footman = {
 		Gear.helmet(rig, C.IRON, true)
 		Gear.face(rig, skin, HAIR, true)
 		Gear.scabbard(rig)
-		Gear.boots(rig, C.DARK_LEATHER)
 		Gear.shield(rig, "round", C.BLACK_CLOTH, C.BLOOD)
 		WeaponModels.attach(rig, "arming_sword")
 	end,
 }
 
--- A madder hood over a quilted coat, a quiver on the back (46 parts).
+-- A madder hood over a quilted coat, a quiver on the back.
 looks.archer = {
 	scale = 1,
 	dress = function(rig, skin)
 		Gear.outfit(rig, skin, C.LEATHER, C.DARK_LEATHER, Color3.fromRGB(60, 52, 44), C.DARK_LEATHER)
 		Gear.gambeson(rig, Color3.fromRGB(96, 82, 64))
 		Gear.belt(rig)
-		Gear.pouch(rig)
-		Gear.bracers(rig, C.DARK_LEATHER)
 		Gear.boots(rig, C.DARK_LEATHER)
 		Gear.quiver(rig)
 		Gear.hood(rig, C.BLOOD)
@@ -74,7 +70,7 @@ looks.archer = {
 	end,
 }
 
--- A madder-dyed quilted coat, a coif and a nasal helm (37 parts).
+-- A madder-dyed quilted coat, a coif and a nasal helm.
 looks.spearman = {
 	scale = 1,
 	dress = function(rig, skin)
@@ -91,36 +87,31 @@ looks.spearman = {
 }
 
 -- Bare-chested under a fur mantle, a fur kilt, war paint, a beard and a
--- topknot (24 parts).
+-- topknot.
 looks.berserker = {
 	scale = 1.08,
 	dress = function(rig, skin)
 		Gear.outfit(rig, skin, skin, skin, C.DARK_LEATHER, C.FUR)
+		Gear.sleeves(rig, skin, Enum.Material.SmoothPlastic)
 		Gear.skirt(rig, 1.2, C.FUR, "wool")
 		Gear.belt(rig)
-		Gear.bracers(rig, C.DARK_LEATHER)
 		Gear.boots(rig, C.FUR, "wool")
 		Gear.fur(rig)
 		local head = Gear.body(rig, "Head").Size
 		local d = math.min(head.X, head.Y, head.Z)
-		-- War paint: a red band across the eyes.
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(head.X * 1.02, 0.22, head.Z * 1.02),
-			CFrame.new(0, head.Y * 0.08, 0),
-			C.BLOOD,
-			Enum.Material.SmoothPlastic
-		)
+		-- An angled stroke of madder on each cheek.
+		for _, sign in { -1, 1 } do
+			Gear.piece(
+				rig,
+				"Head",
+				Vector3.new(0.07, 0.16, 0.045) * d,
+				CFrame.new(sign * 0.232 * d, -0.106 * d, -0.423 * d)
+					* CFrame.Angles(0, -sign * math.rad(36), sign * math.rad(26)),
+				C.BLOOD,
+				Enum.Material.SmoothPlastic
+			)
+		end
 		local hair = HAIR
-		Gear.piece(
-			rig,
-			"Head",
-			Vector3.new(0.72 * d, 0.5 * d, 0.3 * d),
-			CFrame.new(0, -0.42 * d, -0.42 * d),
-			hair,
-			Enum.Material.Fabric
-		)
 		Gear.piece(
 			rig,
 			"Head",
@@ -135,7 +126,7 @@ looks.berserker = {
 	end,
 }
 
--- Blackened plate, a madder tabard, a plumed great helm, a kite shield (59 parts).
+-- Blackened plate, a madder tabard, a plumed great helm, a kite shield.
 looks.black_knight = {
 	scale = 1.15,
 	dress = function(rig, skin)
@@ -150,7 +141,7 @@ looks.black_knight = {
 }
 
 -- The champion: blackened plate, an ochre saltire, a madder cloak, a horned
--- great helm (57 parts).
+-- great helm.
 looks.grimwald = {
 	scale = 1.6,
 	dress = function(rig, skin)
@@ -164,7 +155,7 @@ looks.grimwald = {
 }
 
 -- The warlord: the darkest plate, a long madder cloak under a fur mantle, a
--- gilt crown on his great helm (60 parts).
+-- gilt crown on his great helm.
 looks.vorgath = {
 	scale = 1.9,
 	dress = function(rig, skin)
@@ -254,7 +245,7 @@ looks.ram = {
 -- Ravenhold's troops ----------------------------------------------------------
 -- Woad blue and ochre, with an ochre chevron on their tabards.
 
--- An undyed quilted coat, a plain woad tabard and a kettle hat (42 parts).
+-- An undyed quilted coat, a plain woad tabard and a kettle hat.
 looks.militia = {
 	scale = 1,
 	dress = function(rig, skin)
@@ -269,7 +260,7 @@ looks.militia = {
 }
 
 -- A mail hauberk, a woad tabard with the ochre chevron, a coif and nasal helm,
--- a round shield (47 parts).
+-- a round shield.
 looks.man_at_arms = {
 	scale = 1,
 	dress = function(rig, skin)
@@ -280,14 +271,13 @@ looks.man_at_arms = {
 		Gear.helmet(rig, C.STEEL, false)
 		Gear.face(rig, skin, HAIR, true)
 		Gear.scabbard(rig)
-		Gear.boots(rig, C.DARK_LEATHER)
 		Gear.shield(rig, "round", C.ROYAL_BLUE, C.GOLD)
 		WeaponModels.attach(rig, "arming_sword")
 	end,
 }
 
 -- Steel plate, the chevron tabard, a great helm with a woad plume, a kite
--- shield (59 parts).
+-- shield.
 looks.royal_knight = {
 	scale = 1.08,
 	dress = function(rig, skin)
@@ -305,7 +295,7 @@ looks.royal_knight = {
 
 -- A long woad gown with an ochre hem over an undyed underskirt, bell sleeves,
 -- a gilt girdle, a pale wool cloak, long chestnut hair, a face and a fine
--- circlet (49 parts).
+-- circlet.
 looks.princess = {
 	scale = 1,
 	dress = function(rig, skin)

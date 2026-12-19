@@ -141,7 +141,7 @@ end
 -- crossguard with its arms swept toward the blade, and a blade that tapers
 -- from `bladeWidth` to half that, with a fuller, bright ground edges and a
 -- point. The blade (with its point) is about 7 times as long as it is wide
--- (16 parts).
+-- (19 parts).
 local function sword(
 	name: string,
 	gripLength: number,
@@ -156,53 +156,54 @@ local function sword(
 		rod(b, 0.08, 0.3, z, guard, "steel") -- ferrules
 	end
 	local pommelZ = -gripLength / 2 - 0.18
-	local pommel = 0.28 + bladeWidth * 0.5
+	local pommel = 0.226 + bladeWidth * 0.45
 	add(b, Vector3.new(0.15, pommel, pommel), CFrame.new(0, 0, pommelZ) * ACROSS, guard, "steel", CYLINDER)
 	add(
 		b,
 		Vector3.new(0.22, pommel * 0.45, pommel * 0.45),
 		CFrame.new(0, 0, pommelZ) * ACROSS,
+		if guard == GOLD then DARK_STEEL else GOLD,
+		"steel",
+		CYLINDER
+	)
+	-- A round central boss with swept quillons and peened terminals.
+	local guardZ = gripLength / 2 + 0.08
+	local arm = 0.35 + bladeWidth * 0.71
+	add(
+		b,
+		Vector3.new(0.235, bladeWidth + 0.035, bladeWidth + 0.035),
+		CFrame.new(0, 0, guardZ) * ACROSS,
 		guard,
 		"steel",
 		CYLINDER
 	)
-	-- The guard: a block at the centre and two arms angled a little toward the blade.
-	local guardZ = gripLength / 2 + 0.08
-	local arm = 0.42 + bladeWidth * 0.9
-	add(b, Vector3.new(bladeWidth + 0.08, 0.2, 0.2), CFrame.new(0, 0, guardZ), guard, "steel")
 	for _, sign in { -1, 1 } do
-		add(
-			b,
-			Vector3.new(arm, 0.15, 0.13),
-			CFrame.new(sign * (bladeWidth / 2 + 0.02), 0, guardZ)
-				* CFrame.Angles(0, sign * math.rad(-10), 0)
-				* CFrame.new(sign * arm / 2, 0, 0),
-			guard,
-			"steel"
-		)
+		local sweep = CFrame.new(sign * bladeWidth * 0.36, 0, guardZ) * CFrame.Angles(0, -sign * math.rad(13), 0)
+		add(b, Vector3.new(arm, 0.124, 0.102), sweep * CFrame.new(sign * arm / 2, 0, 0), guard, "steel")
+		add(b, Vector3.one * 0.16, sweep * CFrame.new(sign * arm, 0, 0), guard, "steel", Enum.PartType.Ball)
 	end
-	-- The blade. Each half and each edge is a long strip leaning in by `lean`,
-	-- so the outline tapers smoothly; the edges are thinner than the middle, so
-	-- the cross-section steps down like a ground bevel.
+	-- A continuous core between two sloping bevels. The old pair of
+	-- overlapping flats occupied the same plane near the tip.
 	local from = guardZ + 0.1
 	local half = bladeWidth / 2
 	local tipHalf = half * 0.5
 	local lean = math.atan((half - tipHalf) / bladeLength)
-	local body = half * 0.72
-	local edge = half * 0.34
-	for _, s in { -1, 1 } do
-		local root = CFrame.new(0, 0, from) * CFrame.Angles(0, -s * lean, 0)
+	local core = tipHalf * 0.78
+	add(b, Vector3.new(core * 2, 0.08, bladeLength), CFrame.new(0, 0, from + bladeLength / 2), blade, "steel")
+	for _, sign in { -1, 1 } do
+		local edge = half * 0.24
+		local root = CFrame.new(0, 0, from) * CFrame.Angles(0, -sign * lean, 0)
 		add(
 			b,
-			Vector3.new(body, 0.075, bladeLength),
-			root * CFrame.new(s * body / 2, 0, bladeLength / 2),
+			Vector3.new(half - core - edge + 0.014, 0.067, bladeLength),
+			root * CFrame.new(sign * (half - edge + core) / 2, 0, bladeLength / 2),
 			blade,
 			"steel"
 		)
 		add(
 			b,
-			Vector3.new(edge, 0.045, bladeLength),
-			root * CFrame.new(s * (half - edge / 2), 0, bladeLength / 2),
+			Vector3.new(edge, 0.04, bladeLength),
+			root * CFrame.new(sign * (half - edge / 2), 0, bladeLength / 2),
 			EDGE,
 			"steel"
 		)
@@ -240,7 +241,7 @@ end
 -- bit stands out from the socket and `bit` the edge's length (6 parts).
 local function axeHead(b: Builder, top: number, reachForward: number, bit: number)
 	local neck = 0.3
-	add(b, Vector3.new(0.34, 0.3, 0.5), CFrame.new(0, 0, top), IRON, "iron") -- socket
+	rod(b, 0.51, 0.34, top, DARK_STEEL, "steel") -- socket
 	add(b, Vector3.new(reachForward, 0.12, neck), CFrame.new(-reachForward / 2 - 0.12, 0, top + 0.05), IRON, "iron")
 	local frontX = -reachForward - 0.12
 	local bitTop = top + 0.05 + neck / 2 + 0.06
@@ -397,7 +398,7 @@ builders.spear = function()
 	local b = haft("Spear", 2.4, 5.6, WOOD)
 	local top = 5.6
 	rod(b, 0.5, 0.26, top - 0.1, IRON, "iron") -- socket
-	rod(b, 0.06, 0.3, top - 0.33, IRON, "iron") -- ring
+	rod(b, 0.078, 0.3, top - 0.33, STEEL, "steel") -- ring
 	local widest = top + 0.42
 	for _, sign in { -1, 1 } do
 		-- The lower leaf flares out from the socket; the upper leaf tapers to the tip.
