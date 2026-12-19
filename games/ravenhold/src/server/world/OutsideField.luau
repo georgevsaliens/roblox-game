@@ -4,9 +4,8 @@
 -- stones (WorldPlan's FIELD_PROPS), a dry-stone wall on the west with a
 -- walled corner holding a burnt-out hut and a burnt haystack, a hedge on the
 -- east with a broken wattle fence, hay and a wrecked cart, boulders heaped at
--- the walls' ends and spent arrows in the turf. Every road has patches of
--- gravel, wet wheel ruts with puddles in them, and a drainage ditch with its
--- spoil bank beside it.
+-- the walls' ends and spent arrows in the turf. The cart roads have wheel ruts
+-- with puddles, loose stones on the shoulders and overgrown drains.
 -- Beyond the river, between the bank and the roads to the camps
 -- (Kit.farmland), lie fields closed by hedgerows with lone oaks, dry-stone
 -- walls, wattle and five-barred gates: bare ridge-and-furrow ploughland,
@@ -480,13 +479,11 @@ local FIELD_STONE = rgb(132, 127, 117)
 local WATTLE = rgb(98, 84, 66)
 local HEDGE = { rgb(66, 78, 46), rgb(72, 82, 50), rgb(78, 86, 54) }
 local HEDGE_CORE = rgb(62, 72, 44)
--- Wet ground is only a little darker than the terrain's earth (108, 96, 79)
--- and mud (90, 80, 67), so it reads as damp, not as a stain.
-local DITCH_MUD = rgb(82, 73, 61)
-local WATER = rgb(58, 66, 64)
-local SPOIL = rgb(104, 92, 74)
-local RUT = rgb(80, 70, 58)
-local GRAVEL = rgb(118, 110, 96)
+local DITCH_MUD = rgb(79, 72, 56)
+local WATER = rgb(67, 75, 72)
+local BANK = rgb(86, 94, 58)
+local RUT = rgb(83, 71, 55)
+local GRAVEL = rgb(120, 112, 99)
 local FURROW, RIDGE = rgb(74, 63, 51), rgb(106, 92, 72)
 local YOUNG_CORN = rgb(92, 106, 60)
 local WHEAT = rgb(170, 146, 92)
@@ -578,27 +575,18 @@ local function wallSection(parent: Instance, cf: CFrame, length: number, tumbled
 	)
 end
 
--- A hedgerow section along cf's Z: a dense core of leaves the full length,
--- with the place's Bush models in two staggered rows over it (or two more
--- rounded masses of leaves). About 4 wide and 5 tall. People pass through it.
+-- Stagger the bushes across the boundary, with taller stretches
+-- separated by low, thin growth. Only the fallback needs a solid core.
 local function hedgeSection(parent: Instance, cf: CFrame, length: number)
-	local turn = CFrame.Angles(0, math.pi / 2, 0)
-	Kit.piece(
-		parent,
-		"cylinder",
-		M.LeafyGrass,
-		Vector3.new(length + 1.2, 3.4, 3.4),
-		at(cf, 0, 1.1, 0) * turn,
-		Build.vary(HEDGE_CORE, 0.05),
-		"shade"
-	)
+	local core = Build.vary(HEDGE_CORE, 0.05)
+	local growth = math.noise(cf.X / 24, cf.Z / 24, 7.4)
 	local placed = false
 	local count = math.max(2, math.round(length / 2.6))
 	for i = 0, count - 1 do
 		local z = -length / 2 + (i + 0.5) * length / count
 		local side = if i % 2 == 0 then -0.8 else 0.8
 		local base = at(cf, side + Kit.range(-0.3, 0.3), -0.4, z) * CFrame.Angles(0, Kit.yaw(), 0)
-		if Kit.asset("Bush", parent, base, Kit.range(4.4, 5.8)) then
+		if Kit.asset("Bush", parent, base, Kit.range(3.6, 5.2) + growth * 3) then
 			placed = true
 		else
 			break
@@ -607,6 +595,16 @@ local function hedgeSection(parent: Instance, cf: CFrame, length: number)
 	if placed then
 		return
 	end
+	local turn = CFrame.Angles(0, math.pi / 2, 0)
+	Kit.piece(
+		parent,
+		"cylinder",
+		M.LeafyGrass,
+		Vector3.new(length + 1.2, 3.4, 3.4),
+		at(cf, 0, 1.1, 0) * turn,
+		core,
+		"shade"
+	)
 	local green = Kit.pick(HEDGE)
 	local d = Kit.range(4.2, 4.8)
 	Kit.piece(
@@ -760,31 +758,30 @@ local function openRoad(x: number, z: number): boolean
 	return z < MapLayout.GATE_FRONT.z - 10
 end
 
--- A puddle lying in a hollow at `cf`: a rim of wet mud and the water in it,
--- each two overlapping discs so its outline is not a circle.
+-- Thin translucent stains taper at both ends. The terrain texture
+-- shows through the tint, including at the joins between wheel marks.
+local function stain(parent: Instance, cf: CFrame, width: number, length: number, color: Color3, opacity: number)
+	local part = Kit.block(parent, M.SmoothPlastic, Vector3.new(width, 0.12, length), cf, color, "decor")
+	part.Transparency = 1 - opacity
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+	return part
+end
+
 local function puddle(parent: Instance, cf: CFrame, size: number)
 	local offset = Vector3.new(Kit.range(-0.4, 0.4), 0, Kit.range(0.5, 1)) * size
 	for k, centre in { Vector3.zero, offset } do
 		local d = size * (if k == 1 then 1 else Kit.range(0.6, 0.85))
-		local flat = cf * CFrame.new(centre) * Kit.UP
-		Kit.piece(parent, "cylinder", M.Mud, Vector3.new(0.1, d + 0.7, d + 0.7), flat, Build.vary(RUT, 0.04), "decor")
-		local water = Kit.piece(
-			parent,
-			"cylinder",
-			M.Glass,
-			Vector3.new(0.1, d, d),
-			flat * CFrame.new(0.03, 0, 0),
-			WATER,
-			"decor"
-		)
-		water.Transparency = 0.35
+		local flat = cf * CFrame.new(centre)
+		stain(parent, flat, d + 0.5, d * 1.65 + 0.6, Build.vary(RUT, 0.04), 0.55)
+		local water = stain(parent, at(flat, 0, 0.025, 0), d, d * 1.65, WATER, 0.68)
 		water.Reflectance = 0.15
 	end
 end
 
--- Every road: patches of gravel worn into the packed earth, two wet wheel
--- ruts down the middle (sometimes wandering or breaking off), and puddles
--- standing in them.
+-- Keep the same number and order of random draws here and in the
+-- ditches: the farm and forest colliders share the outside stream.
 local function ruts(parent: Instance)
 	local model = Build.model("Ruts", parent)
 	local done: { [string]: boolean } = {}
@@ -800,26 +797,28 @@ local function ruts(parent: Instance)
 						return
 					end
 					if Kit.chance(0.6) then
+						-- Wagon wheels kick loose stone to either shoulder.
+						local size = Kit.range(0.35, 0.95)
+						local depth = size * Kit.range(0.5, 0.9)
+						local x = Kit.range(-1, 1)
+						local chip = at(cf, math.sign(x) * 5.8 + x * 2.8, 0, Kit.range(-4, 4))
+							* CFrame.Angles(x * 0.3, Kit.yaw(), -0.25)
 						Kit.block(
 							model,
-							M.Pebble,
-							Vector3.new(Kit.range(3, 6), 0.1, length * Kit.range(0.5, 0.9)),
-							at(cf, Kit.range(-2, 2), 0.01, Kit.range(-2, 2)) * CFrame.Angles(0, Kit.range(-0.1, 0.1), 0),
-							Build.vary(GRAVEL, 0.05),
+							"rock",
+							Vector3.new(size, size * 0.32, depth),
+							chip,
+							Build.vary(GRAVEL, 0.09),
 							"decor"
 						)
 					end
 					for _, side in { -1, 1 } do
 						if Kit.chance(0.92) then
-							Kit.block(
-								model,
-								M.Mud,
-								Vector3.new(Kit.range(0.7, 0.95), 0.1, length * Kit.range(0.85, 1.05)),
-								at(cf, side * 2.2 + Kit.range(-0.3, 0.3), 0.03, 0)
-									* CFrame.Angles(0, Kit.range(-0.03, 0.03), 0),
-								Build.vary(RUT, 0.05),
-								"decor"
-							)
+							local width = Kit.range(0.38, 0.67)
+							local run = length * Kit.range(0.75, 1.15)
+							local track = at(cf, side * 2.2 + Kit.range(-0.16, 0.16), -0.01, 0)
+								* CFrame.Angles(0, Kit.range(-0.03, 0.03), 0)
+							stain(model, track, width, run, Build.vary(RUT, 0.05), 0.43)
 						end
 					end
 					if Kit.chance(0.25) then
@@ -835,45 +834,42 @@ local function ruts(parent: Instance)
 	end
 end
 
--- A drainage ditch along one side of a road segment: a wet bed with water
--- down its middle and the spoil thrown up on the field side.
+-- Water collects in pockets between the roots. Break up the line
+-- of the ditch with stretches of bare grass and clumps of low scrub.
 local function ditch(parent: Instance, a: MapLayout.Point, b: MapLayout.Point, side: number)
 	along(a, b, side * 14.4, 10, function(cf: CFrame, length: number)
 		local centre = cf.Position
 		if not free(centre.X, centre.Z, 0.7) or not openRoad(centre.X, centre.Z) then
 			return
 		end
-		Kit.block(
-			parent,
-			M.Mud,
-			Vector3.new(Kit.range(2, 2.6), 0.1, length + 0.3),
-			at(cf, Kit.range(-0.2, 0.2), 0.03, 0),
-			Build.vary(DITCH_MUD, 0.05),
-			"decor"
-		)
-		-- Standing water only here and there along the bed.
+		local width = Kit.range(1.4, 2.2)
+		local turn = Kit.range(-0.13, 0.13)
+		local bed = cf * CFrame.Angles(0, turn, 0)
+		local soil = Build.vary(DITCH_MUD, 0.05)
 		if Kit.chance(0.45) then
-			local water = Kit.block(
-				parent,
-				M.Glass,
-				Vector3.new(Kit.range(0.6, 1), 0.1, length * Kit.range(0.3, 0.7)),
-				at(cf, 0, 0.06, Kit.range(-length / 4, length / 4)),
-				WATER,
-				"decor"
-			)
-			water.Transparency = 0.35
+			stain(parent, bed, width, length, soil, 0.48)
+			local w = Kit.range(0.6, 1)
+			local run = length * Kit.range(0.3, 0.65)
+			local water = stain(parent, at(bed, 0, 0.03, Kit.range(-1, 1)), w, run, WATER, 0.6)
 			water.Reflectance = 0.15
 		end
-		Kit.piece(
-			parent,
-			"cylinder",
-			M.Ground,
-			Vector3.new(length + 0.4, 1.3, 1.3),
-			-- The frame's +X is the right of travel, the opposite of `side`.
-			at(cf, -side * 1.9, -0.25, 0) * CFrame.Angles(0, math.pi / 2, 0),
-			Build.vary(SPOIL, 0.05),
-			"decor"
-		)
+		local green = Build.vary(BANK, 0.05)
+		local growth = math.noise(centre.X / 23, centre.Z / 23, 4.7)
+		if growth > -0.09 then
+			local base = at(bed, -side * 1.6, -0.32, turn * 22) * CFrame.Angles(0, turn * 18, 0)
+			local height = width + growth * 2
+			if not Kit.asset("Bush", parent, base, height) then
+				Kit.piece(
+					parent,
+					"ball",
+					M.LeafyGrass,
+					Vector3.one * height,
+					at(base, 0, height / 3, 0),
+					green,
+					"decor"
+				)
+			end
+		end
 	end)
 end
 
@@ -968,15 +964,18 @@ local function ploughed(parent: Instance, x0: number, x1: number, zs: number, zn
 end
 
 -- Young corn: ridge and furrow with a line of green shoots along each ridge.
-local function youngCorn(parent: Instance, x0: number, x1: number, zs: number, zn: number)
+local function youngCorn(parent: Instance)
 	local model = Build.model("YoungCorn", parent)
-	strips(x0, x1, zs, zn, 4, function(cf: CFrame, length: number)
+	local corn = Ground.CORN
+	strips(corn.minX, corn.maxX, corn.maxZ, corn.minZ, 4, function(cf: CFrame, length: number)
 		ridgeAndFurrow(model, cf, length, 4)
-		Kit.block(
+		local growth = math.noise(cf.X / 12, cf.Z / 18, 2.8)
+		Kit.piece(
 			model,
+			"cylinder",
 			M.Grass,
-			Vector3.new(1.5, 0.7, length - 0.4),
-			at(cf, 0, 0.6, 0),
+			Vector3.new(length - 0.4, 1.3, 1.3),
+			at(cf, 0, 0.18 + growth * 0.4, 0) * CFrame.Angles(0, math.pi / 2, 0),
 			Build.vary(YOUNG_CORN, 0.04),
 			"decor"
 		)
@@ -997,15 +996,18 @@ local function wheat(parent: Instance, x0: number, x1: number, zs: number, zn: n
 			"decor"
 		)
 		local cut = if Kit.chance(0.12) then Kit.range(0.5, 0.8) else 1
-		local band = length * cut - 0.3
-		Kit.block(
-			model,
-			M.Grass,
-			Vector3.new(2.1, Kit.range(1.8, 2.1), band),
-			at(cf, 0, 1, (length - band) / 2 - 0.15),
-			Build.vary(WHEAT, 0.035),
-			"decor"
-		)
+		-- Stagger the heads in the direction of the wind. Short runs
+		-- tip together where rain has beaten the crop down.
+		local height = Kit.range(1.9, 2.4)
+		local straw = Build.vary(WHEAT, 0.035)
+		local run = length * cut / 3
+		for i = 1, 3 do
+			local z = length / 2 - (i - 0.5) * run
+			local bend = math.noise(cf.X / 8, (cf.Z + z) / 7, 3.3)
+			local h = height + bend * 0.75
+			local foot = at(cf, -0.18, -0.24, z) * CFrame.Angles(0.12 * bend, 0, -0.16 + bend * 0.28)
+			Kit.block(model, M.Grass, Vector3.new(2.3, h, run + 0.1), at(foot, 0, h / 2, 0), straw, "decor")
+		end
 	end)
 end
 
@@ -1391,7 +1393,7 @@ local function farmland(parent: Instance)
 	boundary(model, "hedge", { { 190, -178 }, { 189, NORTH } })
 	boundary(model, "wattle", { { 248, -178 }, { 248, NORTH } })
 	wheat(model, 61, 119, -181, -250)
-	youngCorn(model, 124, 188, -181, -250)
+	youngCorn(model)
 	windmill(model, 220, -214, Kit.faceYaw(220, -214, 90, -120))
 	hedgeTrees(model, {
 		{ -48, -176 },

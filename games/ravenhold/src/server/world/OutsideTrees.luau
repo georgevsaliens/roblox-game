@@ -6,13 +6,15 @@
 -- WorldPlan, so none stands on a road, the field or a camp; none stands in
 -- the farmland between the river and the roads either (Kit.farmland), where
 -- OutsideField puts single oaks in the hedgerows. Undergrowth keeps off the
--- open ground too, and people pass through it (trunks and rocks collide).
+-- open ground too. Separate pass-through thickets skirt the walls, bridge
+-- and abbey trail.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Valley = require(ReplicatedStorage.Shared.logic.Valley)
 local WorldPlan = require(ReplicatedStorage.Shared.logic.WorldPlan)
 local Build = require(script.Parent.Build)
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.OutsideKit)
 
 local OutsideTrees = {}
@@ -199,16 +201,24 @@ local function bush(parent: Instance, x: number, z: number)
 	end
 end
 
--- A fern: five flat fronds fanning out from the middle, tips raised.
+-- A fern: three or five flat fronds fanning out from the middle, tips raised.
 local function fern(parent: Instance, x: number, z: number)
 	local y = Kit.groundUnder(x, z, 0.5)
+	local cliff = Ground.heightAt(x, z) - y > 0.55
+	local distant = openDistance(x, z) > EDGE
 	local green = Kit.pick(FERN_GREENS)
 	local s = Kit.range(0.8, 1.25)
 	local turn = Kit.yaw()
 	for i = 0, 4 do
 		local yaw = turn + i * math.pi * 2 / 5 + Kit.range(-0.25, 0.25)
 		local length = 2.8 * s * Kit.range(0.85, 1.1)
-		-- A thin wedge laid on its side is a frond: broad at the middle, pointed at the tip.
+		local pitch = Kit.range(0.3, 0.6)
+		local color = Build.vary(green, 0.08)
+		-- Skip exposed cliff faces and thin out distant fans. Roll all
+		-- five fronds first so the next tree keeps its size and lean.
+		if cliff or (distant and (i == 1 or i == 3)) then
+			continue
+		end
 		Kit.piece(
 			parent,
 			"wedge",
@@ -216,10 +226,10 @@ local function fern(parent: Instance, x: number, z: number)
 			Vector3.new(0.08, 0.9 * s, length),
 			CFrame.new(x, y + 0.1, z)
 				* CFrame.Angles(0, yaw, 0)
-				* CFrame.Angles(Kit.range(0.3, 0.6), 0, 0)
+				* CFrame.Angles(pitch, 0, 0)
 				* CFrame.new(0, 0, -length / 2)
 				* UP,
-			Build.vary(green, 0.08),
+			color,
 			"decor"
 		)
 	end
@@ -233,7 +243,13 @@ local function log(parent: Instance, x: number, z: number)
 	local dx, dz = math.cos(yaw) * half, math.sin(yaw) * half
 	local a = Vector3.new(x - dx, Kit.groundUnder(x - dx, z - dz, 0) + d * 0.32, z - dz)
 	local b = Vector3.new(x + dx, Kit.groundUnder(x + dx, z + dz, 0) + d * 0.32, z + dz)
-	Kit.beam(parent, a, b, d, "bark", Build.vary(Kit.pick(Kit.colors.bark), 0.08), "decor", true)
+	local bark = Build.vary(Kit.pick(Kit.colors.bark), 0.08)
+	local moss = Build.vary(rgb(70, 92, 46), 0.08)
+	-- A log spanning a drop looks suspended against the cliff.
+	if math.abs(a.Y - b.Y) > half or (a.Y + b.Y) / 2 > Ground.heightAt(x, z) + d * 0.65 then
+		return
+	end
+	Kit.beam(parent, a, b, d, "bark", bark, "decor", true)
 	local lift = Vector3.new(0, d * 0.47, 0)
 	local mossA, mossB = a:Lerp(b, 0.12) + lift, a:Lerp(b, 0.7) + lift
 	Kit.block(
@@ -241,7 +257,7 @@ local function log(parent: Instance, x: number, z: number)
 		M.LeafyGrass,
 		Vector3.new(d * 0.5, 0.12, (mossB - mossA).Magnitude),
 		Kit.along(mossA, mossB),
-		Build.vary(rgb(70, 92, 46), 0.08),
+		moss,
 		"decor"
 	)
 end
@@ -307,6 +323,65 @@ end
 
 ---------------------------------------------------------------------------
 
+-- Low brambles collect in the shelter of the plinths, on field
+-- margins and in pockets along the abbey climb. Leave the doorway,
+-- siege pads and ladder landings open. Each group has a tall heart,
+-- smaller shoots on the sunny edge and a stone breaking the turf.
+local THICKETS = {
+	-- x, z, height, direction along the bank in degrees
+	{ -77, -60, 3.1, 30 },
+	{ -56, -57, 3.8, 4 },
+	{ -45, -56, 2.1, -8 },
+	{ -24, -58, 2.5, 63 },
+	{ 23, -61, 3.2, -42 },
+	{ 32, -57, 2.4, -6 },
+	{ 51, -56, 3.6, 4 },
+	{ 59, -60, 2.6, 38 },
+	{ 75, -61, 3.7, -36 },
+	{ -77, -29, 2.9, 84 },
+	{ 77, -35, 2.2, 94 },
+	{ 77, 25, 3.3, 79 },
+	{ -78, 35, 3.5, 90 },
+	{ -45, 77, 3.3, 2 },
+	{ 27, 77, 2.8, -5 },
+	{ -48, -82, 1.9, -15 },
+	{ 39, -89, 2.1, 24 },
+	{ -101, -98, 3.6, 8 },
+	{ -87, -121, 2.5, 4 },
+	{ 97, -111, 2, 25 },
+	{ 110, -76, 3.2, -37 },
+	{ -12, -120, 2.5, 78 },
+	{ 12, -118, 1.8, -75 },
+	{ -12, -169, 2.2, 45 },
+	{ 13, -170, 3.1, -16 },
+	{ -16, -216, 3.6, 8 },
+	{ 34, -235, 4.5, 55 },
+	{ 24, -253, 3.2, -7 },
+	{ -28, -280, 3.8, 31 },
+	{ 5, -294, 2.4, -15 },
+}
+
+local function thickets(parent: Instance)
+	local random = Random.new(196)
+	for _, group in THICKETS do
+		local frame = CFrame.new(group[1], 0, group[2]) * CFrame.Angles(0, math.rad(group[4]), 0)
+		local function place(name: string, offset: number, height: number)
+			local p = frame * Vector3.new(offset, 0, random:NextNumber(-1, 1))
+			local y = Kit.groundUnder(p.X, p.Z, height * 0.23)
+			local base = CFrame.new(p.X, y - height * 0.22, p.Z)
+				* CFrame.Angles(0, random:NextNumber(0, 2 * math.pi), 0)
+			Kit.asset(name, parent, base, height)
+		end
+		local h = group[3]
+		place("Bush", 0, h)
+		place("Bush", h * 0.85, h * random:NextNumber(0.45, 0.78))
+		place("RockSmall", -h * 0.67, h * random:NextNumber(0.24, 0.48))
+		if h > 3 then
+			place("Bush", -h, h * 0.55)
+		end
+	end
+end
+
 function OutsideTrees.build(map: Instance)
 	local forest = Build.model("Forest", map)
 	local floor = Build.model("Undergrowth", map)
@@ -331,6 +406,7 @@ function OutsideTrees.build(map: Instance)
 			end
 		end
 	end
+	thickets(Build.model("Thickets", map))
 end
 
 return OutsideTrees
