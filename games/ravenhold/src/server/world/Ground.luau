@@ -10,19 +10,17 @@
 -- out a broken range of foothills, then high mountains with rock faces and snow
 -- on the peaks. The river runs in its channel under the bridge and bends north
 -- out of sight through a valley in the mountains.
--- Surface materials are blended with noise: packed-earth roads with dry
--- gravelly stretches and damp hollows, their edges fraying into turf; Grass
--- and LeafyGrass mixed on the meadows, damp earth only in meadow hollows,
--- before the gate and at the wall foot; camps trodden into patches of three
--- earth tones with turf between, barer toward the middle; mud, gravel and
--- stones at the water, banks of earth breaking up into turf; rock on steep
--- slopes. The water stands at WATER_Y, low enough under the bridge deck that
+-- The packed-earth roads have a continuous tread, a worn shoulder and
+-- rough grass at the lip of the ditches. Grass and LeafyGrass mix in broad
+-- drifts in the meadows. Damp soil skirts the foot of the walls.
+-- The camps are barer toward their centres. Mud, gravel and stones
+-- at the water give way to turf on the banks and rock on steep slopes.
+-- The water stands at WATER_Y, low enough under the bridge deck that
 -- its arches read (Bridge.luau springs them just under it); BridgeRiver reads
 -- this level for the reeds and driftwood.
 -- Gotchas (docs/notes/terrain-scripting.md): never set Terrain.Decoration or
--- GrassLength, SetMaterialColor rejects Water, and LeafyGrass grows no blades
--- (Grass is used only on meadows and in the forest, away from the roads, the
--- castle and the camps, where parts lie on the ground).
+-- GrassLength. SetMaterialColor rejects Water. LeafyGrass grows no blades
+-- so it can sit under pads and beside the wheel tracks.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -205,23 +203,29 @@ local function near(x: number, z: number, point: MapLayout.Point, radius: number
 	return dx * dx + dz * dz < radius * radius
 end
 
--- Grass (with blades) grows only this far from road centre lines and the walls.
-local GRASS_ROAD = 19
-local GRASS_WALL = 10
 local CAMPS = { MapLayout.ENEMY_SPAWNS.west, MapLayout.ENEMY_SPAWNS.east }
-local GATE_APRON = { x = MapLayout.GATE_FRONT.x, y = 0, z = MapLayout.GATE_FRONT.z - 4 }
+-- The young corn field in OutsideField. Windblown terrain grass
+-- supplies the fine blades between the planted rows.
+Ground.CORN = { minX = 124, maxX = 188, minZ = -250, maxZ = -181 }
+local SALLY_JOIN = { x = -6, y = 0, z = -95 }
 
--- Turf: Grass and LeafyGrass in broad drifts. Only LeafyGrass (no blades)
--- near the roads, where fences and pads stand, and on the castle's apron.
+-- Blades grow in swathes on the shoulders and up to the stone footings.
+-- Leave short turf in the wheel tracks, on the pads and under the towers.
 local function turf(x: number, z: number, road: number): Enum.Material
-	if
-		road > GRASS_ROAD
-		and WorldPlan.distanceToBox(x, z, MapLayout.WALL) > GRASS_WALL
-		and fbm(x, z, 55, 44.4, 2) > -0.04
-	then
-		return M.Grass
+	local growth = fbm(x, z, 39, 44.4, 2)
+	if road < 11 - growth * 5 or WorldPlan.distanceToBox(x, z, MapLayout.WALL) < 4 then
+		return M.LeafyGrass
 	end
-	return M.LeafyGrass
+	local field = MapLayout.FIELD
+	if inside(x, z, field.minX, field.maxX, field.minZ, field.maxZ) then
+		for _, pad in MapLayout.PADS do
+			if pad.kind == "field" and near(x, z, pad.position, 6) then
+				return M.LeafyGrass
+			end
+		end
+	end
+	-- Ditch banks stay green longer than exposed meadow.
+	return if growth > (if road < 18 then -0.23 else -0.09) then M.Grass else M.LeafyGrass
 end
 
 -- The surface material of the column at (x, z): ground height h, `open` and
@@ -243,7 +247,7 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 			return M.Pavement
 		end
 		return M.Cobblestone
-	elseif inside(x, z, -21, 21, -66, wall.minZ) then
+	elseif inside(x, z, -10, 10, -64, wall.minZ) then
 		return M.Cobblestone -- gate passage and gatehouse approach
 	end
 	local fine = math.noise(x / 13, z / 13, 3.3) -- patches a few columns wide, -0.5..0.5
@@ -275,28 +279,25 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 		end
 	end
 
-	if Valley.onPath(x, z) then
-		return if fine > 0.24 then M.Mud else M.Ground
-	end
-	-- Roads: packed earth with dry gravelly stretches down the middle and
-	-- damp hollows, the edges fraying into turf.
-	local edge = 6.5 + patch * 4
-	if road < edge then
-		if damp > 0.26 and fine > -0.15 then
-			return M.Mud
-		elseif road < 4.5 and fine < -0.12 then
-			return M.Sand
-		end
+	-- Keep one material across the wheel tracks. A second texture in even
+	-- one voxel makes a four-stud square of light sand or black mud.
+	if Valley.onPath(x, z) or road < 7.5 + patch * 3.5 + fine then
 		return M.Ground
-	elseif road < edge + 5 and fine > (road - edge) / 7 - 0.1 then
-		return if fine > 0.3 then M.Sand else M.Ground
 	end
-	-- Trodden earth before the gate and the sally port, damp at the wall foot.
-	if near(x, z, GATE_APRON, 22 + patch * 12) or near(x, z, MapLayout.SALLY_PORT_OUTSIDE, 9 + patch * 6) then
-		return if damp > 0.1 then M.Mud else M.Ground
+	-- The cart road flares to the gate. Boots from the sally port have
+	-- worn a narrower shortcut into its west shoulder.
+	if z <= wall.minZ and z >= SALLY_JOIN.z - 5 then
+		local apron = 7.5 + 8 * smoothstep(1 - (MapLayout.GATE_FRONT.z - z) / 25)
+		if
+			math.abs(x) < apron + patch * 4
+			or WorldPlan.distanceToSegment(x, z, MapLayout.SALLY_PORT_OUTSIDE, SALLY_JOIN) < 3.8 + patch * 2
+			or near(x, z, MapLayout.SALLY_PORT_OUTSIDE, 7 + patch * 2)
+		then
+			return M.Ground
+		end
 	end
-	if WorldPlan.distanceToBox(x, z, wall) < 3 + patch * 4 then
-		return if damp > 0 then M.Mud else M.Ground
+	if WorldPlan.distanceToBox(x, z, wall) < 4 + patch * 5 then
+		return if damp > 0.22 then M.Mud else M.Ground
 	end
 	-- The war camps: trampled patches of three earth tones (earth, dark mud,
 	-- pale dust) with turf between them, the turf giving out toward the middle
@@ -320,32 +321,25 @@ local function materialAt(x: number, z: number, h: number, open: number, road: n
 			return M.Ground
 		end
 	end
-	-- The field, the castle's apron and the meadow round them: turf trodden to
-	-- earth near the roads, damp earth in the meadow hollows.
+	local corn = Ground.CORN
+	if inside(x, z, corn.minX, corn.maxX, corn.minZ, corn.maxZ) and road > 17 then
+		return M.Grass
+	end
 	if open <= FLAT_MARGIN then
-		local worn = (1 - math.min(road / 40, 1)) * 0.32 + fine * 0.5 + patch * 0.25
-		if worn > 0.42 then
-			return M.Ground
-		end
-		if h < -0.35 then
-			return if damp > -0.05 then M.Mud else M.Ground
-		end
 		return turf(x, z, road)
 	end
 
-	-- Hills and mountains.
-	local rocky = math.noise(x / 23, z / 23, 8.1)
-	if slope > 1.2 + rocky * 0.3 then
-		return if rocky > 0.1 then M.Slate else M.Rock -- cliffs and crags
+	-- Broad seams of slate run through the bluffs. Keep the snowline
+	-- continuous on the high ridges, with exposed rock on the steep faces.
+	if h > 152 then
+		local snowline = 174 + math.noise(x / 155, z / 155, 31.3) * 25
+		if h > snowline + math.max(0, slope - 0.85) * 34 then
+			return M.Snow
+		end
 	end
-	if h > 170 + fbm(x, z, 90, 31.3, 2) * 50 then
-		return M.Snow
-	end
-	if slope > 0.6 + rocky * 0.4 then
-		return if rocky > 0.15 then M.Slate else M.Rock
-	end
-	if h > 90 then
-		return if rocky > -0.1 then M.Rock else M.Ground -- bare upper slopes
+	local seam = math.noise(x / 86, z / 86, 8.1)
+	if h > 88 + seam * 31 or slope > 0.75 + seam * 0.3 then
+		return if seam > 0.18 then M.Slate else M.Rock
 	end
 	if open > 40 and math.noise(x / 60, z / 60, 41.1) > 0.33 then
 		return M.Rock -- outcrops
@@ -435,21 +429,19 @@ local function writeChunk(terrain: Terrain, x0: number, z0: number, x1: number, 
 end
 
 -- Natural, muted colours: two close olive greens so the Grass and LeafyGrass
--- drifts read as one meadow, earth near Surfaces' dirt (112, 96, 76) but
--- less red, mud only a little darker than earth, Sand a grey-brown that reads
--- as wet gravel at the water and dry dust on roads and in camps, cool grey
--- rock.
+-- drifts read as one meadow. Mud and earth meet at the river and the wall.
+-- Reserve pale sand for the waterline and the camps.
 local COLOURS = {
-	[M.LeafyGrass] = Color3.fromRGB(90, 102, 64),
-	[M.Grass] = Color3.fromRGB(93, 105, 63),
-	[M.Ground] = Color3.fromRGB(108, 96, 79),
-	[M.Mud] = Color3.fromRGB(90, 80, 67),
+	[M.LeafyGrass] = Color3.fromRGB(94, 100, 70),
+	[M.Grass] = Color3.fromRGB(93, 103, 65),
+	[M.Ground] = Color3.fromRGB(119, 106, 86),
+	[M.Mud] = Color3.fromRGB(104, 93, 77),
 	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),
 	[M.Pavement] = Color3.fromRGB(112, 108, 100),
 	[M.Sand] = Color3.fromRGB(91, 83, 72),
-	[M.Rock] = Color3.fromRGB(116, 115, 112),
-	[M.Slate] = Color3.fromRGB(90, 92, 95),
-	[M.Snow] = Color3.fromRGB(232, 236, 240),
+	[M.Rock] = Color3.fromRGB(103, 102, 98),
+	[M.Slate] = Color3.fromRGB(97, 98, 96),
+	[M.Snow] = Color3.fromRGB(211, 218, 222),
 }
 
 function Ground.build()
