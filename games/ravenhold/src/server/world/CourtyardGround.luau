@@ -3,14 +3,9 @@
 -- terrain's patchwork), trodden and damp patches, a darker band where the
 -- ground meets the curtain wall and the buildings, worn cobbled paths with
 -- frayed edges between the gate, the keep, the stairs and the doors, flagstones
--- round the well, stone gutters to iron grates, cart ruts from the gate, a few
--- puddles, loose stones at the wall feet and wisps of straw. All of it is flat,
--- a few hundredths of a stud above the ground, and none of it collides.
---
--- Heights (tops): terrain 0; the earth floor 0.05; trodden patches up to 0.07;
--- the wall and building bands 0.075; path edges 0.09; cobbles 0.12 to 0.18;
--- the flagstones round the well 0.19; gutter kerbs 0.21; the keep's plaza
--- (Keep) 0.24.
+-- round the well, shallow drains, loose stones and wisps of straw.
+-- Earth sits at 0.05, margins below 0.11, paving and wear below 0.2,
+-- the well apron at 0.19 and the keep plaza at 0.24. All pass-through.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,6 +23,10 @@ local vary = Build.vary
 local between = CK.between
 local YARD = MapLayout.COURTYARD
 local FLOOR_TOP = 0.05
+local SETT = tone.cobble:Lerp(tone.earth, 0.4)
+-- Extra chips and broken edges have their own stream. Build.random also
+-- places buildings and obstacles downstream of this floor.
+local wear = Random.new(814)
 
 -- Paths, each from a to b (x, z) and so wide. The paths past the keep keep
 -- clear of its corner buttresses (x = +-23.5 from z = 29.5) and its battered
@@ -78,7 +77,7 @@ local DAMP: { { number } } = {
 
 -- Puddles: x, z, the y of their top surface, size.
 local PUDDLES: { { number } } = {
-	{ -4.2, -24, 0.15, 2.4 }, -- on the gate path
+	{ -5.5, -24, 0.15, 1.45 }, -- on the gate path
 	{ 22, -9.5, 0.085, 1.8 }, -- at the training yard's edge
 	{ 50, 51, 0.085, 2.2 }, -- before the stables
 	{ -41.2, -11.5, 0.085, 1.4 }, -- by the market stalls
@@ -126,11 +125,32 @@ local function flat(
 	color: Color3,
 	surface: string,
 	name: string
-): Part
-	local part =
-		Kit.block(model, CFrame.new(x, top - 0.15, z) * CFrame.Angles(0, yaw, 0), v(sx, 0.3, sz), color, surface, name)
-	part.MaterialVariant = if surface == "cobbles" then part.MaterialVariant else ""
-	return part
+)
+	Kit.block(model, CFrame.new(x, top - 0.15, z) * CFrame.Angles(0, yaw, 0), v(sx, 0.3, sz), color, surface, name)
+end
+
+-- Overlapping patches of dust worked into the low spots between stones.
+local function scuff(
+	model: Model,
+	centre: Vector3,
+	along: Vector3,
+	length: number,
+	width: number,
+	top: number,
+	color: Color3
+)
+	local side = along:Cross(Vector3.yAxis)
+	for i = -2, 2 do
+		local p = centre + along * (i * length / 5) + side * (width * wear:NextNumber(-0.22, 0.22))
+		local d = width * (1 - math.abs(i) * 0.19) * wear:NextNumber(0.75, 1.2)
+		Build.cylinder(model, {
+			name = "WornThrough",
+			size = v(0.3, d, d),
+			cframe = Build.upright(v(p.X, top - 0.15 + i * 0.001, p.Z)),
+			color = color,
+			material = Enum.Material.Ground,
+		})
+	end
 end
 
 local function floor(model: Model)
@@ -268,59 +288,80 @@ local function path(model: Model, from: Vector2, to: Vector2, width: number, ind
 	local yaw = math.atan2(-along.X, -along.Z)
 	local pieces = math.max(1, math.ceil(length / 11))
 	local step = length / pieces
-	local top = 0.12 + index * 0.0045
+	-- Leave enough separation between the overlapping roads at spawn
+	-- for their broken edges to sit below the next course of paving.
+	local top = if index < 5 then 0.117 + index * 0.017 else 0.12 + index * 0.0045
 	for i = 0, pieces - 1 do
 		local s0 = math.max(0, i * step - 0.6)
 		local s1 = math.min(length, (i + 1) * step + 0.6)
-		local shift = side * between(-0.3, 0.3)
+		local shift = side * between(-0.48, 0.48)
 		local mid = a + along * ((s0 + s1) / 2) + shift
-		local wiggle = between(-0.5, 0.5)
+		local wiggle = between(-0.65, 0.55)
 		local lift = (i % 2) * 0.0015
-		local turn = yaw + between(-0.01, 0.01)
+		local turn = yaw + between(-0.045, 0.045)
 		flat(
 			model,
 			mid.X,
 			mid.Z,
-			width + 2.2 + wiggle,
+			width + 1.5 + wiggle,
 			s1 - s0,
 			0.09 + index * 0.0005 + lift,
 			turn,
-			vary(tone.earthWorn, 0.03),
+			vary(tone.earth:Lerp(tone.earthWorn, 0.5), 0.025),
 			"dirt",
 			"PathEdge"
 		)
-		flat(model, mid.X, mid.Z, width + wiggle, s1 - s0, top + lift, turn, vary(T.cobbles, 0.035), "cobbles", "Path")
-		-- Worn through to the earth in places.
+		-- Retain a paved spine. Shorter, staggered shoulders lose whole
+		-- courses of setts to the soil at different places on each side.
+		local core = (width + wiggle) * 0.69
+		local stone = vary(SETT, 0.04)
+		flat(model, mid.X, mid.Z, core, s1 - s0, top + lift, turn, stone, "rubble", "Path")
 		if i % 2 == 1 then
-			local p = mid + side * between(-0.25, 0.25) * width + along * between(-2, 2)
-			flat(
-				model,
-				p.X,
-				p.Z,
-				width * between(0.25, 0.45),
-				between(1.5, 3),
-				top + lift + 0.003,
-				yaw + between(-0.5, 0.5),
-				vary(tone.earthWorn, 0.03),
-				"dirt",
-				"WornThrough"
-			)
+			local p = mid + side * between(-0.32, 0.32) * width + along * between(-2, 2)
+			local size = width * between(0.22, 0.42)
+			local run = between(1.6, 3.2)
+			local drift = (along + side * between(-0.6, 0.6)).Unit
+			scuff(model, p, drift, run, size, top + lift + 0.003, vary(tone.earthWorn, 0.04))
 		end
-		-- Stray setts past the edge on either side.
 		for _, s in { -1, 1 } do
-			local p = mid + side * s * (width / 2 + between(0, 0.5)) + along * between(-3.5, 3.5)
-			flat(
-				model,
-				p.X,
-				p.Z,
-				between(0.9, 1.8),
-				between(0.9, 2),
-				top + lift - 0.003,
-				yaw + between(-0.6, 0.6),
-				vary(T.cobbles, 0.04),
-				"cobbles",
-				"Fray"
-			)
+			local stride = (s1 - s0) / 3
+			for j = -1, 1 do
+				local reach = width * wear:NextNumber(0.06, 0.23)
+				local p = mid + side * s * (core / 2 + reach / 2 - 0.25) + along * (j * stride)
+				flat(
+					model,
+					p.X,
+					p.Z,
+					reach + 0.5,
+					stride + 0.3,
+					top - 0.006 + lift + j * 0.001,
+					yaw + wear:NextNumber(-0.13, 0.13),
+					stone,
+					"rubble",
+					"Fray"
+				)
+			end
+			-- A handful of individual, partly buried stones beyond the paving.
+			local edge = mid + side * s * (width / 2 + between(0, 0.6)) + along * between(-3.5, 3.5)
+			local w, d = between(0.4, 0.85), between(0.5, 1.1)
+			local angle = yaw + between(-0.6, 0.6)
+			local tint = vary(SETT, 0.05)
+			for j = 1, wear:NextInteger(2, 4) do
+				local p = edge + along * wear:NextNumber(-1.3, 1.3) + side * wear:NextNumber(-0.6, 0.6)
+				local scale = wear:NextNumber(0.55, 1)
+				flat(
+					model,
+					p.X,
+					p.Z,
+					w * scale,
+					d * scale,
+					top + lift + j * 0.0025,
+					angle + wear:NextNumber(-0.4, 0.4),
+					tint,
+					"flagstone",
+					"Sett"
+				)
+			end
 		end
 	end
 end
@@ -337,38 +378,23 @@ local function gutter(model: Model, from: Vector2, to: Vector2)
 	for i = 0, pieces - 1 do
 		local mid = a + along * ((i + 0.5) * step)
 		for _, s in { -1, 1 } do
-			local p = mid + side * s * (0.6 + between(-0.03, 0.03))
+			local p = mid + side * s * (0.55 + between(-0.1, 0.1))
 			flat(
 				model,
 				p.X,
 				p.Z,
-				0.45,
-				step - 0.06,
-				0.21,
-				yaw + between(-0.02, 0.02),
-				vary(tone.flag, 0.05),
-				"flagstone",
+				0.42,
+				step - 0.08,
+				0.19,
+				yaw + between(-0.045, 0.045),
+				vary(tone.grime, 0.05),
+				"rubble",
 				"Kerb"
 			)
 		end
 	end
 	local mid = (a + b) / 2
-	flat(
-		model,
-		mid.X,
-		mid.Z,
-		0.78,
-		length,
-		0.195,
-		yaw,
-		vary(tone.earthDamp, 0.03):Lerp(T.soot, 0.4),
-		"rubble",
-		"GutterBed"
-	)
-	local water = flat(model, mid.X, mid.Z, 0.5, length * 0.8, 0.2, yaw, T.water, "rock", "Water")
-	water.Material = Enum.Material.Glass
-	water.Reflectance = 0.15
-	water.Transparency = 0.25
+	flat(model, mid.X, mid.Z, 0.78, length, 0.155, yaw, vary(tone.earthDamp, 0.03), "dirt", "GutterBed")
 	-- The grate: a dark pit under an iron frame and bars.
 	local g = CFrame.new(b + along * 0.8) * CFrame.Angles(0, yaw, 0)
 	local pit = Kit.block(model, g * CFrame.new(0, 0.12, 0), v(1.5, 0.2, 1.5), T.soot, "rock", "GratePit")
@@ -390,22 +416,18 @@ local function wellApron(model: Model)
 	end
 end
 
--- Two worn ruts up the gate path, a cart's width apart, in a few lengths.
-local function ruts(model: Model)
-	local rut = vary(CK.mud, 0.04)
-	for _, x in { -2.3, 2.3 } do
+-- Dirt carried in at the gate collects in broken patches across the road.
+local function gateWear(model: Model)
+	local dust = vary(tone.earthWorn, 0.035)
+	for _, side in { -1, 1 } do
 		local z = -43
 		while z < -7 do
-			local length = math.min(between(7, 10), -7 - z)
-			Kit.block(
-				model,
-				CFrame.new(x + between(-0.12, 0.12), 0.12, z + length / 2) * CFrame.Angles(0, between(-0.012, 0.012), 0),
-				v(between(0.5, 0.65), 0.03, length + 0.3),
-				rut,
-				"dirt",
-				"Rut"
-			)
-			z += length
+			local step = math.min(between(7, 10), -7 - z)
+			local centre = v(side * between(0.6, 4.8), 0, z + step / 2)
+			local drift = v(between(-0.7, 0.7), 0, 1).Unit
+			local width = between(0.7, 1.9)
+			scuff(model, centre, drift, step * 0.42, width, 0.129 + side * 0.003, dust)
+			z += step
 		end
 	end
 end
@@ -422,7 +444,7 @@ function Ground.build(map: Folder)
 	for _, g in GUTTERS do
 		gutter(model, g.a, g.b)
 	end
-	ruts(model)
+	gateWear(model)
 	for _, p in PUDDLES do
 		CK.puddle(model, p[1], p[2], p[3], p[4])
 	end
