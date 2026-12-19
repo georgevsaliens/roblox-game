@@ -52,6 +52,13 @@ Plan.BASKETS = box(-42, -39.8, -28, -25.5)
 -- The front three studs of each box are the projecting cloth sunshades.
 Plan.WEAVERS = box(-19, -11, -36, -26)
 Plan.WATCH = box(11, 20, -36, -25)
+-- Lean-tos on the outer gallery posts. Their south eaves stop short of
+-- the diagonal walks from spawn to the sally port and the east stair.
+Plan.CLOTH_STORE = box(-23.1, -18.45, -36, -31.6)
+Plan.WATCH_STORE = box(19.45, 24.3, -36, -31.6)
+-- Goods set down beside the lantern posts at (-12,-24) and (12,-20).
+Plan.WOOL_BALES = box(-15.6, -12.9, -25.1, -22.1)
+Plan.PROVISIONS = box(10.4, 14.3, -24.5, -21.1)
 Plan.DYER = box(-23, -15, -7, -2)
 Plan.SHIELDS = box(22, 32, -9, -4)
 

@@ -1,6 +1,7 @@
 --!strict
 -- The gate street. In each frame +Z faces the player at spawn. The braziers
--- stand under open timber arches, with no new walls at walking height.
+-- stand under open timber arches between the two covered work bays.
+local Assets = require(script.Parent.Assets)
 local Build = require(script.Parent.Build)
 local CK = require(script.Parent.CourtyardKit)
 local Kit = require(script.Parent.PropsKit)
@@ -21,7 +22,16 @@ local function awning(model: Model, f: CFrame, width: number, dye: Color3)
 		local c = f:PointToWorldSpace(v(x, 8.2, 3))
 		Kit.slab(model, a, b, f.RightVector, width / 5, 0.09, color, "wool", "Canvas")
 		Kit.slab(model, b, c, f.RightVector, width / 5, 0.09, color, "wool", "Canvas")
-		Kit.block(model, f * CFrame.new(x, 7.86, 2.96), v(width / 5, 0.72, 0.08), color, "wool", "Valance")
+		local drop = 0.64 + (2 - math.abs(i)) * 0.1
+		Kit.block(model, f * CFrame.new(x, 8.2 - drop / 2, 2.96), v(width / 5, drop, 0.08), color, "wool", "Valance")
+		Kit.block(
+			model,
+			f * CFrame.new(x, 8.31 - drop, 3.01),
+			v(width / 5, 0.07, 0.04),
+			color:Lerp(dyes[2], 0.48),
+			"wool",
+			"Hem"
+		)
 	end
 	CK.timber(model, f, v(-width / 2, 8, 2.78), v(width / 2, 8, 2.78), 0.24)
 	for _, side in { -1, 1 } do
@@ -51,8 +61,8 @@ local function arcadeFloor(model: Model, f: CFrame, half: number, depth: number,
 				model,
 				f * CFrame.new(side * half / 2, 0.03, 1 - (row - 0.5) * run),
 				v(half - 0.05, 0.2, run - 0.05),
-				Build.vary(tone.flag, 0.045),
-				"flagstone",
+				Build.vary(tone.grime, 0.045),
+				"rubble",
 				"HearthStone"
 			)
 		end
@@ -86,6 +96,137 @@ local function arcadeFloor(model: Model, f: CFrame, half: number, depth: number,
 	end
 end
 
+-- A pentice against the outside of the arcade. Its back is boarded
+-- against the weather, leaving the front open for the bench and its wares.
+local function workBay(model: Model, box: Plan.Box, watch: boolean)
+	local half = (box.maxX - box.minX) / 2
+	local depth = box.maxZ - box.minZ
+	local f = CFrame.new(box.minX + half, 0, box.maxZ)
+	local outer = if watch then 1 else -1
+	local x = outer * (half - 0.45)
+	local high = if watch then 10.7 else 11.8
+	local low = if watch then 7.6 else 8.5
+	local wall = -outer * half
+	local edge = outer * half
+	Kit.slab(
+		model,
+		f:PointToWorldSpace(v(wall, high, -depth / 2)),
+		f:PointToWorldSpace(v(edge, low, -depth / 2)),
+		f.ZVector,
+		depth,
+		0.35,
+		if watch then tone.slate else tone.shingle,
+		"slateRoof",
+		"Pentice"
+	)
+	for _, z in { -depth + 0.45, -0.55 } do
+		Kit.block(model, f * CFrame.new(x, 0.42, z), v(0.85, 0.84, 0.85), tone.grime, "ashlar", "Foot")
+		CK.timber(model, f, v(x, 0.78, z), v(x, low, z), 0.49, tone.oak)
+		CK.timber(model, f, v(edge, low - 0.34, z), v(wall, high - 0.34, z), 0.38, tone.oakDark)
+		CK.timber(model, f, v(x, low - 2.4, z), v(0, (low + high) / 2 - 0.4, z), 0.31, tone.oakGrey)
+	end
+	Kit.block(model, f * CFrame.new(x, low - 0.24, -depth / 2), v(0.43, 0.48, depth), tone.oakDark, "beam", "Plate")
+	Kit.block(
+		model,
+		f * CFrame.new(0, low / 2, -depth + 0.37),
+		v(half * 2 - 0.7, low, 0.2),
+		tone.board,
+		"planks",
+		"Back"
+	)
+	for _, side in { -1, 1 } do
+		Kit.block(model, f * CFrame.new(side * 1.16, 1.31, -1.55), v(0.28, 2.62, 1.48), tone.oak, "beam", "Trestle")
+	end
+	Kit.block(model, f * CFrame.new(0, 2.7, -1.55), v(3.15, 0.24, 1.8), tone.board, "planks", "Bench")
+	if watch then
+		Kit.shield(
+			model,
+			f * CFrame.new(0, 5.56, -depth + 0.57) * CFrame.Angles(0, -math.pi / 2, 0),
+			2.9,
+			Kit.heraldry.ravenhold,
+			1
+		)
+		for i = 0, 2 do
+			Kit.drum(model, f * CFrame.new(-0.48, 2.95 + i * 0.26, -1.53), 0.25, 0.86, tone.board, "planks", "Blank")
+		end
+		Kit.stick(model, f, v(0.51, 2.91, -0.81), v(1.03, 2.91, -1.94), 0.16, tone.oakGrey, "beam", true)
+		Kit.cylinder(
+			model,
+			f * CFrame.new(1, 3.03, -1.91) * CFrame.Angles(0, -0.4, 0),
+			v(0.86, 0.47, 0.47),
+			tone.oak,
+			"beam",
+			"Mallet"
+		)
+	else
+		for _, side in { -1, 1 } do
+			local hook = side * 1.72
+			local roofY = low + (high - low) * (hook + half) / (2 * half)
+			Kit.stick(model, f, v(hook, 7.2, -2.5), v(hook, roofY, -2.5), 0.08, tone.iron, "iron", true)
+		end
+		CK.timber(model, f, v(-1.9, 7.2, -2.5), v(1.9, 7.2, -2.5), 0.18, tone.oakGrey)
+		for i = -1, 1 do
+			local length = 3.1 + i * 0.38
+			Kit.block(
+				model,
+				f * CFrame.new(i * 1.09, 7.25 - length / 2, -2.38),
+				v(1.03, length, 0.1),
+				dyes[i + 2],
+				"wool",
+				"Cloth"
+			)
+			Kit.block(
+				model,
+				f * CFrame.new(i * 1.09, 7.55 - length, -2.315),
+				v(1.03, 0.1, 0.04),
+				dyes[5],
+				"wool",
+				"Selvedge"
+			)
+			Kit.cylinder(
+				model,
+				f * CFrame.new(i * 0.85, 3.22, -1.49) * CFrame.Angles(0, math.pi / 2, 0),
+				v(1.63, 0.8, 0.8),
+				dyes[4 - i],
+				"wool",
+				"Bolt"
+			)
+		end
+	end
+end
+
+-- The watch looks out from a recessed, sheltered balcony. A boarded
+-- door and iron straps close off the room at the back of the loft.
+local function watchRoom(model: Model, f: CFrame, post: number, plate: number)
+	local back = f * CFrame.new(0, 10.25, -3.9)
+	CK.plain(
+		Kit.block(
+			model,
+			back * CFrame.new(0, (plate - 10.25) / 2, 0),
+			v(post * 2, plate - 10.25, 0.36),
+			tone.plaster,
+			"plaster",
+			"Infill"
+		)
+	)
+	Kit.block(model, back * CFrame.new(0, 3.62, 0.22), v(3.46, 7.24, 0.19), tone.board, "planks", "Door")
+	Kit.block(model, back * CFrame.new(0, 7.38, 0.32), v(4.35, 0.38, 0.42), tone.oak, "beam", "Lintel")
+	for _, side in { -1, 1 } do
+		local x = side * 1.9
+		CK.timber(model, back, v(x, 0, 0.32), v(x, 7.4, 0.32), 0.38, tone.oakDark)
+		Kit.block(
+			model,
+			back * CFrame.new(-0.56, 3.5 + side * 2.35, 0.35),
+			v(2.5, 0.19, 0.08),
+			tone.iron,
+			"iron",
+			"Strap"
+		)
+		Kit.block(model, f * CFrame.new(side * post, 15.1, -5.6), v(0.23, 9.35, 3.9), tone.board, "planks", "Boarding")
+	end
+	Kit.block(model, f * CFrame.new(0, 11.55, 0.12), v(post * 2, 2.6, 0.18), tone.board, "planks", "Breastwork")
+end
+
 local function gallery(map: Folder, box: Plan.Box, watch: boolean)
 	local model = Build.model(if watch then "WatchGallery" else "WeaversHall", map)
 	local half = (box.maxX - box.minX) / 2
@@ -94,17 +235,43 @@ local function gallery(map: Folder, box: Plan.Box, watch: boolean)
 	local plate = if watch then 20 else 17.8
 	local post = half - 0.55
 	arcadeFloor(model, f, half, depth, watch)
+	workBay(model, if watch then Plan.WATCH_STORE else Plan.CLOTH_STORE, watch)
+	-- Stone piers carry the arcade up to the spring of the oak braces.
+	local spring = if watch then 6.2 else 4.6
 	for _, z in { -depth + 0.55, 0 } do
 		for _, s in { -1, 1 } do
-			local x = s * post
-			Kit.block(model, f * CFrame.new(x, 0.72, z), v(1.1, 1.44, 1.1), tone.grime, "rubble", "Pier")
-			Kit.block(model, f * CFrame.new(x, 1.5, z), v(1.2, 0.28, 1.2), tone.flag, "flagstone", "Cap")
-			CK.timber(model, f, v(x, 1.6, z), v(x, 9.6, z), 0.64)
-			CK.timber(model, f, v(x, 6.9, z), v(s * 0.85, 9.45, z), 0.48)
+			-- Widen the foot outwards to keep the passage through the arcade.
+			local x = s * (post + 0.24)
+			Kit.block(model, f * CFrame.new(x, 0.46, z), v(1.57, 0.92, 1.1), tone.grime, "rubble", "Plinth")
+			Kit.block(
+				model,
+				f * CFrame.new(x, (spring + 0.9) / 2, z),
+				v(1.31, spring - 0.9, 1.03),
+				tone.stone,
+				"ashlar",
+				"Pier"
+			)
+			Kit.block(model, f * CFrame.new(x, spring, z), v(1.54, 0.35, 1.2), tone.grime, "flagstone", "Cap")
+			CK.timber(model, f, v(x, spring, z), v(x, 9.6, z), 0.84)
+			Kit.block(model, f * CFrame.new(x, spring + 0.47, z), v(0.9, 0.22, 0.9), tone.iron, "iron", "Collar")
+			CK.timber(model, f, v(x, 6.9, z), v(s * 0.85, 9.45, z), 0.64)
 			CK.timber(model, f, v(x, 7, z), v(x, 9.5, z + (if z == 0 then -2.5 else 2.5)), 0.4)
 		end
-		CK.timber(model, f, v(-half, 9.5, z), v(half, 9.5, z), 0.64)
+		CK.timber(model, f, v(-half, 9.5, z), v(half, 9.5, z), 0.8)
 	end
+	-- Exposed joist ends and a projecting sill cast a shadow below the jetty.
+	for i = -2, 2 do
+		local x = i * post / 2
+		Kit.block(
+			model,
+			f * CFrame.new(x, 9.69, -depth / 2 + 0.56),
+			v(0.48, 0.55, depth + 1.12),
+			tone.oakDark,
+			"beam",
+			"Joist"
+		)
+	end
+	Kit.block(model, f * CFrame.new(0, 10.23, 0.56), v(half * 2 + 0.28, 0.54, 0.74), tone.oak, "beam", "Jetty")
 	Kit.block(
 		model,
 		f * CFrame.new(0, 10, -depth / 2 + 0.3),
@@ -131,6 +298,7 @@ local function gallery(map: Folder, box: Plan.Box, watch: boolean)
 		end
 	end
 	if watch then
+		watchRoom(model, f, post, plate)
 		for _, z in { 0.32, -depth + 0.32 } do
 			for i = -3, 3 do
 				CK.timber(model, f, v(i, 10.2, z), v(i, 13, z), 0.24)
@@ -160,6 +328,26 @@ local function gallery(map: Folder, box: Plan.Box, watch: boolean)
 		)
 		CK.leadedWindow(model, f * CFrame.Angles(0, math.pi, 0), 0, 14.9, -0.62, 2.6, 3)
 		herbs(model, f * CFrame.new(0, 12.7, 1))
+		-- Braced spandrels, a rain hood and strap hinges on the shutters.
+		for _, side in { -1, 1 } do
+			local x = side * post
+			CK.timber(model, f, v(x, 10.46, 0.62), v(side * 1.2, 13, 0.62), 0.31, tone.oak)
+			CK.timber(model, f, v(side * 1.42, 12.6, 1.33), v(side * 1.42, 11.64, 0.62), 0.18, tone.oakGrey)
+			for _, y in { 13.89, 15.91 } do
+				Kit.block(model, f * CFrame.new(side * 2.15, y, 0.83), v(1.09, 0.13, 0.07), tone.iron, "iron", "Strap")
+			end
+		end
+		Kit.slab(
+			model,
+			f:PointToWorldSpace(v(0, 17.44, 0.5)),
+			f:PointToWorldSpace(v(0, 16.79, 1.74)),
+			f.RightVector,
+			6.14,
+			0.19,
+			tone.slate,
+			"slateRoof",
+			"WindowHood"
+		)
 	end
 	local roof: CK.Roof = {
 		width = depth + 0.6,
@@ -197,6 +385,8 @@ local function stall(map: Folder, box: Plan.Box, shields: boolean)
 	CK.timber(model, f, v(-x, 5.9, 0), v(x, 5.9, 0), 0.25)
 	Kit.block(model, f * CFrame.new(0, 2.7, 1.2), v(width - 0.55, 0.24, 2), tone.board, "planks", "Counter")
 	Kit.block(model, f * CFrame.new(0, 2.2, 1.95), v(width - 1.3, 0.8, 0.15), tone.oak, "beam", "Apron")
+	Kit.block(model, f * CFrame.new(0, 1.03, 1.76), v(width - 1.9, 1.74, 0.18), tone.board, "planks", "Boarding")
+	Kit.block(model, f * CFrame.new(0, 0.32, 1.92), v(width - 1.35, 0.29, 0.24), tone.oakDark, "beam", "FootRail")
 	awning(model, f, width, if shields then dyes[2] else dyes[4])
 	if shields then
 		for i = -1, 1 do
@@ -231,12 +421,47 @@ local function stall(map: Folder, box: Plan.Box, shields: boolean)
 				"ClothBolt"
 			)
 		end
+		-- One length has been unrolled over the counter.
+		Kit.block(model, f * CFrame.new(-1.25, 2.85, 1.68), v(1.59, 0.07, 1.14), dyes[4], "wool", "Runner")
+		Kit.block(model, f * CFrame.new(-1.25, 1.95, 2.23), v(1.59, 1.82, 0.07), dyes[4], "wool", "Runner")
+		for _, y in { 1.18, 1.34 } do
+			Kit.block(model, f * CFrame.new(-1.25, y, 2.27), v(1.59, 0.065, 0.035), dyes[5], "wool", "Border")
+		end
 		CK.basket(model, f * CFrame.new(2, 0, -1), 0.8, 1.2, dyes[5])
 	end
 	Kit.settle(model)
 end
 
+-- Deliveries wait by the lamps, out of the traffic through the arches.
+local function deliveries(map: Folder)
+	local model = Build.model("Deliveries", map)
+	local b = Plan.WOOL_BALES
+	local bale = CFrame.new((b.minX + b.maxX) / 2, 0.06, (b.minZ + b.maxZ) / 2) * CFrame.Angles(0, 0.1, 0)
+	for i = 0, 1 do
+		local bundle = bale * CFrame.new(0, 0.64 + i * 1.29, 0) * CFrame.Angles(0, -i * 0.21, 0)
+		Kit.block(model, bundle, v(2.25, 1.28, 2.54), if i == 0 then dyes[4] else dyes[5], "wool", "WoolBale")
+		for _, side in { -1, 1 } do
+			Kit.block(model, bundle * CFrame.new(0.65 * side, 0, 0), v(0.09, 1.33, 2.6), tone.oak, "wool", "Twine")
+		end
+	end
+	local store = Plan.PROVISIONS
+	local base = CFrame.new((store.minX + store.maxX) / 2, 0.06, (store.minZ + store.maxZ) / 2)
+	local barrel = base * CFrame.new(-0.71, 0, -0.56)
+	if not Assets.place("Barrel", model, barrel, 2.54) then
+		Kit.drum(model, barrel * CFrame.new(0, 1.27, 0), 2.54, 0.89, tone.board, "planks", "Barrel")
+		for _, y in { 0.42, 2.13 } do
+			Kit.drum(model, barrel * CFrame.new(0, y, 0), 0.16, 0.93, tone.iron, "iron", "Hoop")
+		end
+	end
+	local crate = base * CFrame.new(0.98, 0, 0.78) * CFrame.Angles(0, -0.14, 0)
+	if not Assets.place("Crate", model, crate, 1.48) then
+		Kit.block(model, crate * CFrame.new(0, 0.74, 0), Vector3.one * 1.48, tone.board, "planks", "Crate")
+	end
+	Kit.settle(model)
+end
+
 function Square.build(map: Folder)
+	deliveries(map)
 	gallery(map, Plan.WEAVERS, false)
 	gallery(map, Plan.WATCH, true)
 	stall(map, Plan.DYER, false)
