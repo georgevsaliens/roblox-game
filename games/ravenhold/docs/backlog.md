@@ -10,6 +10,8 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Next
 
+- [ ] Recheck the final cloth, straps and seams from behind in Studio. Verify close camera fading on touch and gamepad, then check a large wave on a phone and on two clients.
+
 - [ ] Check militia following up both keep stairs and two knights fighting side by side with hired troops. Solo player traversal passed, but generic no-jump paths did not find both stairs.
 
 - [ ] Physical mouse check of shoulder camera sensitivity, zoom and bow aim, including close to a wall
@@ -27,6 +29,8 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
 
 ## Done
+
+- [x] [Codex] Built skinned character meshes for the four armour tiers, three troop types, eight invaders and Elara. Checked the lineup, shop swaps, hiring and respawn in Studio. Refined shields, weapons, masonry, courtyard flags, candles and dusk grass.
 
 - [x] [Codex] Reworked Ravenhold’s stonework, light, flags, market, terrain, armour, weapons and build markers. Compared fixed cameras, daylight and dusk in Studio. Verified all four armour tiers, hiring, the sally port and a wave 11 respawn. Check phone performance in a large wave and appearance to a second client before release.
 

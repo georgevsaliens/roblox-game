@@ -94,6 +94,7 @@ function Rigs.make(lookId: string, keepSkin: boolean?): Model
 	if not keepSkin then
 		local skin = Gear.SKINS[math.random(1, #Gear.SKINS)]
 		local hair = Gear.HAIRS[math.random(1, #Gear.HAIRS)]
+		rig:SetAttribute("RavenHair", hair)
 		for _, child in rig:GetChildren() do
 			if child:IsA("BasePart") then
 				if child.Color == Gear.SKINS[1] then
@@ -103,6 +104,10 @@ function Rigs.make(lookId: string, keepSkin: boolean?): Model
 				end
 			end
 		end
+	end
+	if lookId ~= "ram" then
+		rig:SetAttribute("RavenLook", lookId)
+		rig:AddTag("RavenholdCharacter")
 	end
 	return rig
 end

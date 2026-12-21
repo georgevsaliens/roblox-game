@@ -444,6 +444,21 @@ local COLOURS = {
 	[M.Snow] = Color3.fromRGB(211, 218, 222),
 }
 
+-- Terrain grass blades lose much more fill light in evening shade than
+-- the soil. Change the tint only when a channel actually steps.
+local lastStep = 0
+function Ground.meadow(dusk: number)
+	local step = math.round(dusk * 32)
+	if step == lastStep then
+		return
+	end
+	lastStep = step
+	for _, material in { M.Grass, M.LeafyGrass } do
+		local source = COLOURS[material]
+		workspace.Terrain:SetMaterialColor(material, source:Lerp(Color3.fromRGB(117, 126, 97), step / 32))
+	end
+end
+
 function Ground.build()
 	local terrain = workspace.Terrain
 	terrain:Clear()

@@ -62,12 +62,12 @@ end
 local function start(name: string, gripLength: number, gripColor: Color3): Builder
 	local model = Instance.new("Model")
 	model.Name = name
-	local handle = newPart(Vector3.new(0.25, 0.25, gripLength), gripColor, "leather")
+	local handle = newPart(Vector3.new(0.168, 0.168, gripLength), gripColor, "leather")
 	handle.Name = "Handle"
 	handle.CFrame = CFrame.new()
 	handle.Parent = model
 	model.PrimaryPart = handle
-	local octagon = newPart(Vector3.new(0.25, 0.25, gripLength), gripColor, "leather")
+	local octagon = newPart(Vector3.new(0.168, 0.168, gripLength), gripColor, "leather")
 	octagon.CFrame = CFrame.Angles(0, 0, math.rad(45))
 	octagon.Parent = model
 	return { model = model, handle = handle }
@@ -153,10 +153,10 @@ local function sword(
 ): Model
 	local b = start(name, gripLength, grip)
 	for _, z in { -gripLength / 2 + 0.05, gripLength / 2 - 0.05 } do
-		rod(b, 0.08, 0.3, z, guard, "steel") -- ferrules
+		rod(b, 0.064, 0.208, z, guard, "steel") -- ferrules
 	end
 	local pommelZ = -gripLength / 2 - 0.18
-	local pommel = 0.226 + bladeWidth * 0.45
+	local pommel = 0.165 + bladeWidth * 0.361
 	add(b, Vector3.new(0.15, pommel, pommel), CFrame.new(0, 0, pommelZ) * ACROSS, guard, "steel", CYLINDER)
 	add(
 		b,
@@ -168,15 +168,8 @@ local function sword(
 	)
 	-- A round central boss with swept quillons and peened terminals.
 	local guardZ = gripLength / 2 + 0.08
-	local arm = 0.35 + bladeWidth * 0.71
-	add(
-		b,
-		Vector3.new(0.235, bladeWidth + 0.035, bladeWidth + 0.035),
-		CFrame.new(0, 0, guardZ) * ACROSS,
-		guard,
-		"steel",
-		CYLINDER
-	)
+	local arm = 0.288 + bladeWidth * 0.664
+	add(b, Vector3.new(0.184, bladeWidth, bladeWidth), CFrame.new(0, 0, guardZ) * ACROSS, guard, "steel", CYLINDER)
 	for _, sign in { -1, 1 } do
 		local sweep = CFrame.new(sign * bladeWidth * 0.36, 0, guardZ) * CFrame.Angles(0, -sign * math.rad(13), 0)
 		add(b, Vector3.new(arm, 0.124, 0.102), sweep * CFrame.new(sign * arm / 2, 0, 0), guard, "steel")
@@ -242,10 +235,10 @@ end
 local function axeHead(b: Builder, top: number, reachForward: number, bit: number)
 	local neck = 0.3
 	rod(b, 0.51, 0.34, top, DARK_STEEL, "steel") -- socket
-	add(b, Vector3.new(reachForward, 0.12, neck), CFrame.new(-reachForward / 2 - 0.12, 0, top + 0.05), IRON, "iron")
+	add(b, Vector3.new(reachForward, 0.12, neck), CFrame.new(-reachForward / 2 - 0.12, 0, top + 0.05), IRON, "steel")
 	local frontX = -reachForward - 0.12
 	local bitTop = top + 0.05 + neck / 2 + 0.06
-	add(b, Vector3.new(0.22, 0.1, bit), CFrame.new(frontX + 0.11, 0, bitTop - bit / 2), IRON, "iron") -- bit
+	add(b, Vector3.new(0.22, 0.1, bit), CFrame.new(frontX + 0.11, 0, bitTop - bit / 2), IRON, "steel") -- bit
 	-- The beard: from the bottom of the neck down to the foot of the bit.
 	local neckBottom = top + 0.05 - neck / 2
 	triangle(
@@ -257,28 +250,28 @@ local function axeHead(b: Builder, top: number, reachForward: number, bit: numbe
 		reachForward - 0.08,
 		0.1,
 		IRON,
-		"iron"
+		"steel"
 	)
 	add(b, Vector3.new(0.07, 0.07, bit + 0.04), CFrame.new(frontX - 0.02, 0, bitTop - bit / 2), EDGE, "steel") -- edge
-	add(b, Vector3.new(0.2, 0.24, 0.3), CFrame.new(0.26, 0, top), DARK_STEEL, "iron") -- poll
+	add(b, Vector3.new(0.2, 0.24, 0.3), CFrame.new(0.26, 0, top), DARK_STEEL, "steel") -- poll
 end
 
 local builders: { [string]: () -> Model } = {}
 
 builders.arming_sword = function()
-	return sword("Arming Sword", 0.8, 2.3, 0.38, IRON, LEATHER, STEEL)
+	return sword("Arming Sword", 0.71, 2.3, 0.315, IRON, LEATHER, STEEL)
 end
 
 builders.longsword = function()
-	return sword("Longsword", 1.2, 2.6, 0.44, STEEL, LEATHER, STEEL)
+	return sword("Longsword", 1.02, 2.6, 0.37, STEEL, LEATHER, STEEL)
 end
 
 builders.ravenhold_blade = function()
-	return sword("Ravenhold Greatsword", 1.5, 3.1, 0.52, GOLD, ROYAL_BLUE, STEEL)
+	return sword("Ravenhold Greatsword", 1.28, 3.1, 0.456, GOLD, ROYAL_BLUE, STEEL)
 end
 
 builders.warlord_blade = function()
-	return sword("Warlord's Blade", 1.8, 4.2, 0.7, BLOOD, BLACKENED, DARK_STEEL)
+	return sword("Warlord's Blade", 1.46, 3.54, 0.54, BLOOD, BLACKENED, DARK_STEEL)
 end
 
 -- A flanged mace: six iron flanges round a core, each deepest at the top and
@@ -286,14 +279,24 @@ end
 builders.flanged_mace = function()
 	local b = haft("Flanged Mace", 0.5, 2.4, DARK_WOOD)
 	local top = 2.4
-	rod(b, 0.7, 0.3, top - 0.05, IRON, "iron")
-	rod(b, 0.12, 0.34, top - 0.45, IRON, "iron") -- collar
+	rod(b, 0.7, 0.3, top - 0.05, IRON, "steel")
+	rod(b, 0.12, 0.34, top - 0.45, IRON, "steel") -- collar
 	for i = 0, 5 do
 		local angle = i * math.pi / 3
 		local out = Vector3.new(math.cos(angle), math.sin(angle), 0)
-		triangle(b, out * 0.1 + Vector3.new(0, 0, top + 0.32), -Vector3.zAxis, 0.72, out, 0.3, 0.07, DARK_STEEL, "iron")
+		triangle(
+			b,
+			out * 0.1 + Vector3.new(0, 0, top + 0.32),
+			-Vector3.zAxis,
+			0.72,
+			out,
+			0.3,
+			0.07,
+			DARK_STEEL,
+			"steel"
+		)
 	end
-	add(b, Vector3.one * 0.24, CFrame.new(0, 0, top + 0.4), IRON, "iron", Enum.PartType.Ball)
+	add(b, Vector3.one * 0.24, CFrame.new(0, 0, top + 0.4), IRON, "steel", Enum.PartType.Ball)
 	return b.model
 end
 

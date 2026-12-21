@@ -448,4 +448,30 @@ function Build.torch(parent: Instance, at: Vector3, out: Vector3)
 	Build.flame(head, 2.2, 16, 1.3)
 end
 
+function Build.candle(parent: Model, position: Vector3): Part
+	local wick = Build.part(parent, {
+		name = "Wick",
+		size = Vector3.new(0.04, 0.09, 0.04),
+		cframe = CFrame.new(position),
+		material = Enum.Material.Wood,
+		color = rgb(45, 38, 28),
+		collide = false,
+		decor = true,
+	})
+	local flame = Instance.new("ParticleEmitter")
+	flame.Name = "CandleFlame"
+	flame.Texture = "rbxasset://textures/particles/fire_main.dds"
+	flame.Color = ColorSequence.new(rgb(255, 216, 133), rgb(226, 105, 29))
+	flame.LightEmission = 0.75
+	flame.LightInfluence = 0
+	flame.Rate = 32
+	flame.Lifetime = NumberRange.new(0.22, 0.31)
+	flame.Speed = NumberRange.new(0.96, 1.18)
+	flame.SpreadAngle = Vector2.new(5, 5)
+	flame.Size = NumberSequence.new(0.24, 0.03)
+	flame.Transparency = NumberSequence.new(0.13, 0.78)
+	flame.Parent = wick
+	return wick
+end
+
 return Build

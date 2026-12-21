@@ -1092,21 +1092,7 @@ local function candles(model: Model, centre: Vector3, top: number)
 			rgb(197, 171, 125),
 			"ledge"
 		)
-		local wick =
-			Castle.block(model, "Wick", v(0.04, 0.09, 0.04), CFrame.new(x, base + 0.74, z), "beam", T.soot, "decor")
-		local flame = Instance.new("ParticleEmitter")
-		flame.Name = "CandleFlame"
-		flame.Texture = "rbxasset://textures/particles/fire_main.dds"
-		flame.Color = ColorSequence.new(rgb(255, 216, 133), rgb(226, 105, 29))
-		flame.LightEmission = 0.75
-		flame.LightInfluence = 0
-		flame.Rate = 32
-		flame.Lifetime = NumberRange.new(0.22, 0.31)
-		flame.Speed = NumberRange.new(0.96, 1.18)
-		flame.SpreadAngle = Vector2.new(5, 5)
-		flame.Size = NumberSequence.new(0.24, 0.03)
-		flame.Transparency = NumberSequence.new(0.13, 0.78)
-		flame.Parent = wick
+		local wick = Build.candle(model, v(x, base + 0.74, z))
 		if i == 2 then
 			Build.light(wick, 12, 0.65, rgb(255, 190, 120))
 		end

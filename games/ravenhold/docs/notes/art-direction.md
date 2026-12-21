@@ -62,14 +62,17 @@ Seen in the round-2 screenshots:
   - door frames with iron strap hinges and studs;
   - worn steps;
   - gutters and drains.
-- **People.** Faces are built from parts (`Gear.face`), and skin and hair
-  come from `Gear.SKINS` and `Gear.HAIRS`, picked per NPC by `Rigs.make`. No
-  other part may use `SKINS[1]` or `HAIRS[1]`: `Rigs.make` swaps by exact colour.
+- **People.** The client fits `Raiment` meshes to the animated R15 joints.
+  Keep boots at the foot sole, hands on the grip attachments and the upper
+  rim of each coif under its helmet. Check both sides of a moving figure.
+  Skin and hair vary by NPC. The server keeps `Gear.face` and the dressed rig
+  as a fallback. Reserve `SKINS[1]` and `HAIRS[1]` for the correct pieces
+  because `Rigs.make` swaps them by exact colour.
 - **Colour.** Keep the range muted and narrow.
   - Match stone tones by rendered value. Rubble stays within ±6% of its base.
     Use roughly (84, 80, 74) on cut sandstone. On bare Cobblestone the
     same tint as the textured wall gives a white stripe across the footings.
-    Use (69, 66, 61) there and (73, 70, 65) in the loop reveals.
+    Use (60, 57, 52) there and (73, 70, 65) in the loop reveals.
     Keep wall repairs in the same rubble material or they show up as white rectangles.
   - Roofs are dark grey slate, about rgb(84, 86, 90), or weathered lead.
   - Timber is weathered grey-brown, about rgb(80, 64, 50), never orange.

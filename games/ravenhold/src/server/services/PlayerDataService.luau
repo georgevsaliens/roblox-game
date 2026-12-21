@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Armor = require(ReplicatedStorage.Shared.config.Armor)
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Progression = require(ReplicatedStorage.Shared.logic.Progression)
@@ -189,7 +190,15 @@ local function dressCharacter(character: Model, tier: number)
 			Gear.bascinet(character, C.STEEL, true)
 		end
 	end)
-	if not ok then
+	if ok then
+		for _, armor in Armor do
+			if armor.tier == tier then
+				character:SetAttribute("RavenLook", armor.id)
+				character:AddTag("RavenholdCharacter")
+				break
+			end
+		end
+	else
 		warn(`[PlayerData] could not dress {character.Name}: {err}`)
 	end
 end

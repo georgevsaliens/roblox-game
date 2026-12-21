@@ -50,6 +50,11 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   ranges. Knights wear the same gold raven as the castle banners. Armour
   ranges from a gambeson and kettle hat to articulated plate with a plumed
   great helm. Elara wears braids, a circlet and a gold-trimmed gown.
+  Each client builds skinned meshes for knights, troops, invaders and Elara.
+  They follow the R15 body and use a Ravenhold face in place of the avatar
+  face during play. The original equipped rig remains visible if a costume
+  cannot load. Weapons still follow the original hand grips. The ram keeps
+  its timber model.
   Courtyard clutter, market stalls, market galleries and ground detail are pass-through;
   buildings, sheds, camp tents, field walls, rocks, the shrine and tree
   trunks collide. Extra hillside trees and low thickets are pass-through. On the castle, walls,
@@ -120,7 +125,8 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
    open this game's place, then Rojo panel > Connect.
 2. The place must have `Lighting.LightingStyle` = Realistic (and
    PrioritizeLightingQuality on) saved in it; scripts cannot set it. It is set
-   in the published place.
+   in the published place. For fitted costumes, keep **Allow Mesh / Image APIs**
+   enabled under Experience Settings → Security.
 3. Press F5. The Output window shows "[WorldService] built N parts", then
    "[server] started" and "[client] started".
 4. Move the mouse without holding a button, then press B. The pointer should
@@ -134,6 +140,18 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
    Falls or east for the mill footbridge. Across the central bridge, follow
    the lamps uphill from the fork to the ruined abbey. Climb the west
    belfry for a view back over the siege.
+
+## Checking fitted costumes
+
+1. Inspect the kettle hat, sword hand and boots while walking out of spawn.
+   Turn back to see Elara on the dais. In the client Explorer, look for
+   `Workspace.RavenholdCostumes` and a single model per visible character.
+2. Use the shortcuts below to start at wave 11 and give the knight gold.
+   Buy mail, plate and royal plate in order. Hire a Royal Knight, then
+   swing, run and respawn. Check the visor, shield, cloak and sword during
+   movement and confirm the old costume disappears on each swap.
+3. Compare the same knight on another client. Check frame pacing, especially
+   on a phone as a mixed wave first appears. Watch Output for mesh warnings.
 
 ## Testing shortcuts (Studio only)
 

@@ -1,5 +1,5 @@
 ---
-description: Where Ravenhold's realistic surfaces and 3D models live (saved in the place, not the repo), where each came from, and why trees and rocks are Creator Store packs rather than generated meshes
+description: Sources for Ravenhold’s saved surfaces and props, and how runtime character meshes fit the editable memory budget
 type: decision
 ---
 
@@ -21,7 +21,7 @@ content live only in the saved place, because they are uploaded assets:
   and courtyard paths use bare Cobblestone because `RH_Cobbles` looked wet
   in full daylight. Keep upright cylinder textures
   off the gatehouse front because they turn the courses vertical. Flat facing
-  panels carry the courses horizontally. The unused variants stay in the place, harmless.
+  panels carry the courses horizontally around the towers and turrets as well. The unused variants stay in the place, harmless.
   Steel is the exception: `steel` in Surfaces uses Roblox's own Metal with no
   variant, because every generated `RH_Steel` alternate rendered near-black on
   armour and blades, at any part colour and with or without its metalness map.
@@ -57,3 +57,25 @@ If the place loses these (a new place, or a reset), the world still builds:
 the main forest and props have part-built fallbacks. Optional undergrowth
 and hillside stands are omitted. An unknown `MaterialVariant` name renders
 as the plain base material.
+
+## Character meshes
+
+`Raiment`, `Portrait` and `Accoutrements` generate indexed, vertex-coloured
+geometry with up to two joint influences per vertex. The rest pose faces
+negative Z, with the soles 3.12 studs below the origin. `Fitting` uses each
+rig’s height, attachments and actual limb frames. Keep custom parts out of
+the server rig so they cannot change physics, paths or combat queries.
+
+Keep **Allow Mesh / Image APIs** enabled in Experience Settings → Security.
+Each client builds a pattern once per look and clones it for subsequent
+characters. Even retaining fixed-size EditableMeshes exhausted the Studio
+client budget in a mixed lineup. `Costume` builds one surface at a time,
+calls `CreateDataModelContentAsync` and releases the EditableMesh before
+creating the MeshPart. The content lasts for the session. There is no
+asset upload. Each copy has independent Bones. Hide the original rig
+locally only after all layers bind. Incomplete rigs and unavailable mesh
+APIs keep the equipped R15 fallback.
+
+Use `RH_Chainmail` on mail. In the gate close-up `RH_Wool` magnified
+individual fibres across the arms and obscured the raven, so the fitted
+surcoat uses Fabric. The world still uses the saved wool on larger props.

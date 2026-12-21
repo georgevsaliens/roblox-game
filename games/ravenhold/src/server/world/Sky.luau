@@ -15,6 +15,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.PropsKit)
 
 local Sky = {}
@@ -96,6 +97,7 @@ local windowsLit = false
 local function follow(atmosphere: Atmosphere, grade: ColorCorrectionEffect)
 	local c = math.clamp((Lighting.ClockTime - WARM_FROM) / (WARM_TO - WARM_FROM), 0, 1)
 	local t = c * c * (3 - 2 * c)
+	Ground.meadow(t)
 	Lighting.Brightness = lerp(DAY.brightness, DUSK.brightness, t)
 	Lighting.ExposureCompensation = lerp(DAY.exposure, DUSK.exposure, t)
 	Lighting.Ambient = DAY.ambient:Lerp(DUSK.ambient, t)

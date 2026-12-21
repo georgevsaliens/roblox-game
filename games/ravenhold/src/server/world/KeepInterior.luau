@@ -63,7 +63,7 @@ local function chandelier(m: Model)
 		end
 		Kit.drum(m, at(p), 0.18, 0.38, BRASS, "steel", "Cup")
 		Kit.drum(m, at(p + v(0, 0.55, 0)), 1, 0.16, T.linen, "plaster", "Wax")
-		local wick = Kit.glow(m, at(p + v(0, 1.26, 0)), v(0.15, 0.42, 0.15), Build.rgb(255, 204, 125), "Flame")
+		local wick = Build.candle(m, p + v(0, 1.09, 0))
 		if i % 4 == 0 then
 			Build.light(wick, 13, 0.54, Build.rgb(255, 211, 158))
 		end
@@ -161,15 +161,7 @@ local function feast(m: Model, x: number)
 	Kit.drum(m, at(x, 14.54, 49), 0.9, 0.1, BRASS, "steel", "Stem")
 	Kit.drum(m, at(x, 15, 49), 0.14, 0.35, BRASS, "steel", "DripPan")
 	Kit.drum(m, at(x, 15.55, 49), 1, 0.18, T.linen, "plaster", "Wax")
-	local flame = Build.ball(m, {
-		name = "Wick",
-		cframe = at(x, 16.26, 49),
-		size = v(0.18, 0.42, 0.18),
-		material = Enum.Material.Neon,
-		color = Build.rgb(255, 204, 125),
-		collide = false,
-		decor = true,
-	})
+	local flame = Build.candle(m, v(x, 16.09, 49))
 	Build.light(flame, 9, 0.68, Build.rgb(255, 200, 137))
 	for _, z in { 47.5, 50.5 } do
 		Kit.drum(m, at(x, 13.94, z), 0.12, 0.75, T.iron, "steel", "Salver")
