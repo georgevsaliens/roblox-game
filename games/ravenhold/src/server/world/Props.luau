@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pennant = require(ReplicatedStorage.Shared.logic.Pennant)
 local Build = require(script.Parent.Build)
+local Castle = require(script.Parent.CastleKit)
 local Heraldry = require(script.Parent.Heraldry)
 local CK = require(script.Parent.CourtyardKit)
 local Kit = require(script.Parent.PropsKit)
@@ -507,7 +508,7 @@ function Props.flag(parent: Instance, base: Vector3, height: number, flagLength:
 end
 
 local function bannerPole(parent: Instance, cf: CFrame, side: Side)
-	block(parent, at(cf, 0, 0.4, 0), v(1.5, 0.8, 1.5), vary(T.rubble, 0.08), "rubble", "Footing")
+	block(parent, at(cf, 0, 0.4, 0), v(1.5, 0.8, 1.5), vary(Castle.colors.foot, 0.08), "rubble", "Footing")
 	drum(parent, at(cf, 0, 5.4, 0), 10, 0.2, T.darkBeam, "beam", "Pole")
 	Kit.ball(parent, at(cf, 0, 10.6, 0), 0.6, T.gilt, "iron", "Finial", true)
 	Props.banner(parent, at(cf, 0, 9.6, -0.3), 2.8, 5.4, side)
@@ -562,17 +563,30 @@ end
 -- foot, a dark shaft and water far down, two braced oak posts carrying a
 -- windlass wound with rope, a crank, and a small slate roof with a ridge.
 local function wellParts(parent: Instance, cf: CFrame)
-	local stone = T.rubble
 	for i = 0, 7 do
 		local a = i * math.pi / 4
 		local ring = at(cf, math.cos(a) * 2.6, 0, math.sin(a) * 2.6) * CFrame.Angles(0, -a, 0)
-		block(parent, ring * CFrame.new(0, 0.4, 0), v(1.3, 0.8, 2.35), vary(Kit.tone.grime, 0.03), "rubble", "WellFoot")
-		block(parent, ring * CFrame.new(0, 1.55, 0), v(1.2, 1.5, 2.3), vary(stone, 0.04), "rubble", "WellStone")
+		block(
+			parent,
+			ring * CFrame.new(0, 0.4, 0),
+			v(1.3, 0.8, 2.35),
+			vary(Castle.colors.foot, 0.03),
+			"rubble",
+			"WellFoot"
+		)
+		block(
+			parent,
+			ring * CFrame.new(0, 1.55, 0),
+			v(1.2, 1.5, 2.3),
+			vary(Castle.colors.stone, 0.04),
+			"ashlar",
+			"WellStone"
+		)
 		block(
 			parent,
 			ring * CFrame.new(0.05, 2.45, 0),
 			v(1.45, 0.3, 2.4),
-			vary(Kit.tone.flag, 0.04),
+			vary(Castle.colors.worn, 0.04),
 			"flagstone",
 			"Coping"
 		)
@@ -677,7 +691,7 @@ end
 -- horn-paned lantern with a candle's light.
 local function lanternPost(parent: Instance, cf: CFrame)
 	local wood = vary(T.beam, 0.06)
-	block(parent, at(cf, 0, 0.4, 0), v(1.2, 0.8, 1.2), vary(T.rubble, 0.05), "rubble", "Footing")
+	block(parent, at(cf, 0, 0.4, 0), v(1.2, 0.8, 1.2), vary(Castle.colors.foot, 0.05), "rubble", "Footing")
 	block(parent, at(cf, 0, 4.6, 0), v(0.45, 9.2, 0.45), wood, "beam", "Post")
 	block(parent, at(cf, 0, 9.3, 0), v(0.6, 0.2, 0.6), wood, "beam", "PostCap")
 	stick(parent, cf, v(0, 8.8, 0), v(0, 8.8, -1.9), 0.3, wood, "beam")

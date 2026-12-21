@@ -493,12 +493,14 @@ local function cornerTower(model: Model, cx: number, cz: number, roofed: boolean
 		table.insert(taken, { angle = angle, y0 = y0, y1 = y1 })
 	end
 
-	Kit.column(model, "TowerCore", cx, cz, BASE_Y, TOP - PAVING, inner + 0.3, "ashlar", K.stone)
+	local core: Kit.Drum = { x = cx, z = cz, radius = inner + 0.3, sides = d.sides }
+	Kit.column(model, "TowerCore", cx, cz, BASE_Y, TOP - PAVING, core.radius, "ashlar", K.stone)
 	Kit.column(model, "TowerFloor", cx, cz, TOP - PAVING, TOP - 0.05, inner + 0.3, "flagstone", K.paving)
 	for i = 0, TOWER_SIDES - 1 do
 		local angle = Kit.faceAngle(d, i, start)
 		local top = if underTurret(angle) then TOWER_SILL - 0.3 else CORBEL_TOP
 		if facesIn(angle) then
+			Kit.drumFacing(model, core, angle, BASE_Y, TOP - PAVING)
 			Kit.drumFace(model, d, angle, inner, TOWER_R, ARCH_TOP, top, "ashlar", K.stone)
 			-- A dressed threshold where the walk crosses the shell.
 			Kit.drumFace(
@@ -699,6 +701,9 @@ local function cornerTower(model: Model, cx: number, cz: number, roofed: boolean
 		Kit.column(model, "TurretCorbel", t.X, t.Z, base - 0.6, base, 2.75, "dressed", K.light, "trim")
 		Kit.column(model, "Turret", t.X, t.Z, base, top, 3, "ashlar", K.stone)
 		local turret: Kit.Drum = { x = t.X, z = t.Z, radius = 3, sides = 12 }
+		for i = 0, turret.sides - 1 do
+			Kit.drumFacing(model, turret, Kit.faceAngle(turret, i, inAngle), base, top)
+		end
 		Kit.column(model, "Coping", t.X, t.Z, top, top + 0.3, 3.2, "dressed", K.light, "ledge")
 		for k = 0, 3 do
 			local angle = inAngle + math.pi / 4 + k * math.pi / 2
@@ -739,6 +744,7 @@ local function sideTower(model: Model, side: number)
 	for i = 0, d.sides - 1 do
 		local angle = Kit.faceAngle(d, i, outAngle + math.pi / d.sides)
 		if outward(angle) then
+			Kit.drumFacing(model, d, angle, BASE_Y, head)
 			Kit.drumBatter(model, d, angle, -1, PLINTH_TOP, SIDE_TOWER_BATTER)
 		end
 	end

@@ -264,7 +264,7 @@ local function edges(model: Model)
 					CFrame.new(p.X, s * 0.25, p.Z)
 						* CFrame.Angles(between(-0.4, 0.4), between(0, 3), between(-0.4, 0.4)),
 					v(s * between(1, 1.5), s * 0.7, s),
-					vary(tone.stone, 0.06),
+					vary(SETT, 0.06),
 					"rubble",
 					"Stone"
 				)
@@ -389,7 +389,7 @@ local function gutter(model: Model, from: Vector2, to: Vector2)
 				step - 0.08,
 				0.19,
 				yaw + between(-0.045, 0.045),
-				vary(tone.grime, 0.05),
+				vary(SETT, 0.05),
 				"rubble",
 				"Kerb"
 			)
@@ -414,7 +414,7 @@ end
 -- Flagstones round the well: two squares a quarter-turn apart make an octagon.
 local function wellApron(model: Model)
 	for i, yaw in { 0, math.pi / 4 } do
-		flat(model, -26, 12, 9.4, 9.4, 0.185 + i * 0.002, yaw, vary(tone.flag, 0.03), "flagstone", "WellApron")
+		flat(model, -26, 12, 9.4, 9.4, 0.185 + i * 0.002, yaw, vary(SETT, 0.03), "flagstone", "WellApron")
 	end
 end
 
@@ -455,10 +455,21 @@ function Ground.build(map: Folder)
 			CK.straw(model, s[1] + between(-s[5], s[5]), s[2] + between(-s[5], s[5]), s[3])
 		end
 	end
-	-- Flagstones before the keep, under the dais.
-	for i, z in { 13, 21.5 } do
-		local cf = CFrame.new(0, 0.24 - 0.37 + (i - 1) * 0.002, z + 4.25)
-		Kit.block(model, cf, v(26, 0.74, 8.7), vary(tone.flag, 0.03), "flagstone", "Plaza")
+	-- Broad, staggered slate flags over a dark mortar bed. Keep the two
+	-- old colour draws so the rest of the courtyard keeps its seed.
+	local bed = vary(Build.rgb(63, 60, 55), 0.03)
+	local stone = vary(Build.rgb(92, 90, 86), 0.03)
+	flat(model, 0, 21.5, 26, 17.2, 0.215, 0, bed, "flagstone", "PlazaBed")
+	local length, depth = 26 / 7, 17.2 / 7
+	for row = 0, 6 do
+		local z = 12.9 + (row + 0.5) * depth
+		local offset = (row % 2) * 0.5
+		for col = 0, 6 + row % 2 do
+			local x0 = math.max(-13, -13 + (col - offset) * length)
+			local x1 = math.min(13, -13 + (col + 1 - offset) * length)
+			local tint = stone:Lerp(bed, (math.noise(col * 0.71, row * 0.43) + 0.5) * 0.17)
+			flat(model, (x0 + x1) / 2, z, x1 - x0 - 0.04, depth - 0.04, 0.24, 0, tint, "flagstone", "Plaza")
+		end
 	end
 	Kit.settle(model)
 	-- Only the bigger flat parts cast shadows by Kit.settle's rule; nothing

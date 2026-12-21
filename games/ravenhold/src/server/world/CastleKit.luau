@@ -30,7 +30,7 @@ Kit.colors = {
 	stone = rgb(160, 154, 142), -- wall faces
 	light = rgb(84, 80, 74), -- dressings: copings, quoins, string courses, jambs
 	dark = rgb(150, 145, 135), -- weathered courses in the wall texture
-	foot = rgb(69, 66, 61), -- bare Cobblestone renders much brighter than the coursed wall
+	foot = rgb(60, 57, 52), -- bare Cobblestone renders much brighter than the coursed wall
 	splay = rgb(73, 70, 65),
 	-- Walk flagstones: worn grey-brown, darker than the walls (Slate renders
 	-- light, and at 156, 150, 140 it read pinkish-white in the sun).
@@ -361,13 +361,45 @@ function Kit.drumFace(
 	)
 end
 
--- A battered (sloping) foot on one drum face: `depth` out at y0, meeting the
--- face at y1.
+-- The texture turns sideways on an upright cylinder. Face the exposed
+-- arcs with thin, upright panels while keeping the round collision body.
+function Kit.drumFacing(parent: Instance, d: Drum, angle: number, y0: number, y1: number)
+	Kit.drumFace(
+		parent,
+		d,
+		angle,
+		d.radius - 0.15,
+		d.radius + 0.025,
+		y0,
+		y1,
+		"ashlar",
+		Kit.colors.stone,
+		"trim",
+		"Facing"
+	)
+end
+
+-- A drum face is wider at the toe than at the top. Preserve the original
+-- broad collision wedge but taper the visible stone to meet its neighbours.
 function Kit.drumBatter(parent: Instance, d: Drum, angle: number, y0: number, y1: number, depth: number)
-	local outer = d.radius + depth
-	local width = 2 * outer * math.tan(math.pi / d.sides) + 0.08
+	local tangent = math.tan(math.pi / d.sides)
+	local width = 2 * (d.radius + depth) * tangent + 0.08
+	local height = y1 - y0
 	local frame = Kit.drumFrame(d, angle, (y0 + y1) / 2, depth / 2)
-	Kit.wedge(parent, "Batter", v(width, y1 - y0, depth), frame, "rubble", Kit.colors.foot)
+	local color = Kit.colors.foot
+	Kit.wedge(parent, "Batter", v(width, height, depth), frame, "rubble", color).Transparency = 1
+
+	-- A solid centre with a triangular strip on either side, flush with
+	-- the sloping face. The narrow end of each strip is at the top.
+	local half = d.radius * tangent
+	local flare = depth * tangent
+	local slope = frame * CFrame.Angles(math.atan2(depth, height), 0, 0)
+	local slant = math.sqrt(height * height + depth * depth)
+	Kit.wedge(parent, "BatterStone", v(2 * half, height, depth), frame, "rubble", color, "trim")
+	for _, side in { -1, 1 } do
+		local edge = slope * CFrame.new(side * (half + flare / 2), 0, 0.04) * CFrame.Angles(0, -side * math.pi / 2, 0)
+		Kit.wedge(parent, "BatterEdge", v(0.08, slant, flare), edge, "rubble", color, "trim")
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -684,21 +716,32 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 	end
 	local tip = at(0, 1.45, 1.08)
 	Kit.rod(parent, "Torch", foot, tip, 0.2, "bark", c.beam, true)
-	local head = Kit.cylinder(
+	Kit.cylinder(
 		parent,
 		"TorchHead",
-		v(0.55, 0.36, 0.36),
-		Build.upright(tip),
+		v(0.33, 0.31, 0.31),
+		Build.upright(tip - v(0, 0.15, 0)),
 		Enum.Material.Fabric,
 		rgb(44, 34, 28),
 		"decor"
 	)
+	-- Start the fire above the charred wrapping so the head does not
+	-- silhouette against the centre of the flame.
+	local ember = Kit.cylinder(
+		parent,
+		"Ember",
+		v(0.08, 0.27, 0.27),
+		Build.upright(tip + v(0, 0.05, 0)),
+		Enum.Material.Neon,
+		PropsKit.emberColor,
+		"decor"
+	)
 	local fire = Instance.new("Fire")
-	fire.Size = 1.7
-	fire.Heat = 4
-	fire.Color = rgb(255, 128, 40)
-	fire.SecondaryColor = rgb(255, 60, 10)
-	fire.Parent = head
+	fire.Size = 1.15
+	fire.Heat = 5
+	fire.Color = rgb(235, 110, 32)
+	fire.SecondaryColor = rgb(255, 176, 78)
+	fire.Parent = ember
 	local light = Instance.new("PointLight")
 	light.Range = opts.range or 14
 	local full = opts.brightness or 1.1
@@ -707,7 +750,7 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 	light:AddTag("RavenholdTorch")
 	light.Color = rgb(255, 183, 112)
 	light.Shadows = opts.shadows == true
-	light.Parent = head
+	light.Parent = ember
 end
 
 ---------------------------------------------------------------------------

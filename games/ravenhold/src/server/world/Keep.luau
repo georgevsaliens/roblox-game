@@ -929,19 +929,11 @@ local function dais(model: Model): (Vector3, number)
 		CFrame.new(c3 + v(0, (top / 2 - 1) / 2, 0)),
 		top / 2 + 1,
 		radius,
-		vary(T.flagstone, 0.03),
+		vary(Castle.colors.worn, 0.03),
 		"flagstone",
 		"DaisStep"
 	)
-	Kit.drum(
-		model,
-		CFrame.new(c3 + v(0, (top - 1) / 2, 0)),
-		top + 1,
-		radius - 1.6,
-		Build.rgb(206, 200, 188),
-		"ashlar",
-		"DaisTop"
-	)
+	Kit.drum(model, CFrame.new(c3 + v(0, (top - 1) / 2, 0)), top + 1, radius - 1.6, DRESSED, "dressed", "DaisTop")
 	local cloth = Kit.drum(
 		model,
 		CFrame.new(c3 + v(0, top + 0.03, 0)),
@@ -1086,27 +1078,37 @@ local function candles(model: Model, centre: Vector3, top: number)
 		local a = math.rad(25 + i * 26)
 		local x, z = centre.X + math.cos(a) * 6.2, centre.Z + math.sin(a) * 6.2
 		Kit.drum(model, CFrame.new(x, top / 2 + 1.2, z), 2.4, 0.15, T.iron, "iron", "CandleStand", true)
-		Kit.drum(
+		local base = top / 2 + 2.4
+		Castle.column(model, "DripPan", x, z, base - 0.06, base + 0.02, 0.3, "steel", T.gilt, "decor")
+		Castle.column(
 			model,
-			CFrame.new(x, top / 2 + 2.75, z),
-			0.7,
-			0.18,
-			Build.rgb(236, 228, 206),
-			"plaster",
 			"Candle",
-			true
+			x,
+			z,
+			base,
+			base + 0.7,
+			0.18,
+			Enum.Material.SmoothPlastic,
+			rgb(197, 171, 125),
+			"ledge"
 		)
-		local flame = Build.ball(model, {
-			name = "CandleFlame",
-			size = v(0.25, 0.4, 0.25),
-			cframe = CFrame.new(x, top / 2 + 3.35, z),
-			color = Build.rgb(255, 196, 110),
-			material = Enum.Material.Neon,
-			collide = false,
-			decor = true,
-		})
+		local wick =
+			Castle.block(model, "Wick", v(0.04, 0.09, 0.04), CFrame.new(x, base + 0.74, z), "beam", T.soot, "decor")
+		local flame = Instance.new("ParticleEmitter")
+		flame.Name = "CandleFlame"
+		flame.Texture = "rbxasset://textures/particles/fire_main.dds"
+		flame.Color = ColorSequence.new(rgb(255, 216, 133), rgb(226, 105, 29))
+		flame.LightEmission = 0.75
+		flame.LightInfluence = 0
+		flame.Rate = 32
+		flame.Lifetime = NumberRange.new(0.22, 0.31)
+		flame.Speed = NumberRange.new(0.96, 1.18)
+		flame.SpreadAngle = Vector2.new(5, 5)
+		flame.Size = NumberSequence.new(0.24, 0.03)
+		flame.Transparency = NumberSequence.new(0.13, 0.78)
+		flame.Parent = wick
 		if i == 2 then
-			Build.light(flame, 12, 1, Build.rgb(255, 190, 120))
+			Build.light(wick, 12, 0.65, rgb(255, 190, 120))
 		end
 	end
 end

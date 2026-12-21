@@ -144,14 +144,13 @@ local function towerBody(model: Model, side: number)
 	local x0, x1 = sorted(side * TOWER_INNER, side * TOWER_OUTER)
 	Kit.box(model, "Tower", v(x0, BASE_Y, DRUM_Z), v(x1, HEAD, WALL_FACE), "ashlar", K.stone)
 	Kit.column(model, "Tower", d.x, d.z, BASE_Y, HEAD, DRUM_R, "ashlar", K.stone)
-	-- Upright cylinders turn the masonry courses vertical. Lay a thin
-	-- faceted skin over the exposed half, leaving the collision drum intact.
 	for _, angle in drumFaces(side, math.pi) do
-		Kit.drumFace(model, d, angle, DRUM_R - 0.15, DRUM_R + 0.025, BASE_Y, HEAD, "ashlar", K.stone, "trim", "Facing")
+		Kit.drumFacing(model, d, angle, BASE_Y, HEAD)
 	end
 	-- A battered foot round the front and the outer flank, none on the
 	-- passage side (nothing may stand in the gateway below its top).
-	for _, angle in drumFaces(side, math.rad(124)) do
+	local battered = drumFaces(side, math.rad(124))
+	for _, angle in battered do
 		Kit.drumBatter(model, d, angle, -1, PLINTH_TOP, BATTER)
 		Kit.drumFace(
 			model,
@@ -167,6 +166,11 @@ local function towerBody(model: Model, side: number)
 			"PlinthCourse"
 		)
 	end
+	-- Close the exposed end of the taper on the passage side.
+	local corner = battered[#battered] - side * math.pi / DRUM_SIDES
+	local scale = 1 / math.cos(math.pi / DRUM_SIDES)
+	local endFrame = Kit.drumFrame(d, corner, (PLINTH_TOP - 1) / 2, (DRUM_R + BATTER / 2) * scale - DRUM_R)
+	Kit.wedge(model, "BatterEnd", v(0.06, PLINTH_TOP + 1, BATTER * scale), endFrame, "rubble", K.foot, "trim")
 	local flank = flankOf(side)
 	Kit.plinth(model, flank, DRUM_Z, WALL_FACE, PLINTH_TOP, BATTER)
 	-- String courses: one level with the curtain's, one at the upper floor.
@@ -284,6 +288,9 @@ local function towerTop(model: Model, side: number)
 	local tx, tz = side * (TOWER_OUTER - 2.9), WALL_FACE - 2.6
 	local turret: Kit.Drum = { x = tx, z = tz, radius = TURRET_R, sides = 12 }
 	Kit.column(model, "Turret", tx, tz, HEAD - 0.5, TURRET_TOP, TURRET_R, "ashlar", K.stone)
+	for i = 0, turret.sides - 1 do
+		Kit.drumFacing(model, turret, Kit.faceAngle(turret, i), HEAD, TURRET_TOP)
+	end
 	Kit.column(model, "Coping", tx, tz, TURRET_TOP, TURRET_TOP + 0.35, TURRET_R + 0.25, "dressed", K.light, "trim")
 	for _, phi in { 0, 90 } do
 		Kit.loop(model, Kit.drumFrame(turret, angleAt(side, math.rad(phi)), TURRET_TOP - 3.5), 2)
@@ -437,6 +444,17 @@ local function portcullis(model: Model)
 			"trim"
 		)
 	end
+	-- Dark oak behind the upper lattice hides the slit of sky between
+	-- hall and parapet. Leave the oil chute behind the hoist open.
+	Kit.box(
+		model,
+		"HoistCase",
+		v(-GATE_HALF, bottom + 3 * 1.7, PORTCULLIS_Z + 0.25),
+		v(GATE_HALF, top, PORTCULLIS_Z + 0.65),
+		"beam",
+		K.recess,
+		"trim"
+	)
 	-- The bottom rail, bound in iron, across the bars' feet.
 	Kit.block(
 		model,

@@ -432,8 +432,8 @@ end
 -- drifts read as one meadow. Mud and earth meet at the river and the wall.
 -- Reserve pale sand for the waterline and the camps.
 local COLOURS = {
-	[M.LeafyGrass] = Color3.fromRGB(94, 100, 70),
-	[M.Grass] = Color3.fromRGB(93, 103, 65),
+	[M.LeafyGrass] = Color3.fromRGB(87, 94, 74),
+	[M.Grass] = Color3.fromRGB(79, 89, 67),
 	[M.Ground] = Color3.fromRGB(119, 106, 86),
 	[M.Mud] = Color3.fromRGB(104, 93, 77),
 	[M.Cobblestone] = Color3.fromRGB(100, 96, 88),
