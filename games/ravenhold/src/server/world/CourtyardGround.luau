@@ -23,7 +23,9 @@ local vary = Build.vary
 local between = CK.between
 local YARD = MapLayout.COURTYARD
 local FLOOR_TOP = 0.05
-local SETT = tone.cobble:Lerp(tone.earth, 0.4)
+-- Match the paving to the earth in shade so a broken edge is a change
+-- of texture without a bright stripe down the whole street.
+local SETT = Build.rgb(96, 89, 78)
 -- Extra chips and broken edges have their own stream. Build.random also
 -- places buildings and obstacles downstream of this floor.
 local wear = Random.new(814)
@@ -318,7 +320,7 @@ local function path(model: Model, from: Vector2, to: Vector2, width: number, ind
 		flat(model, mid.X, mid.Z, core, s1 - s0, top + lift, turn, stone, "rubble", "Path")
 		if i % 2 == 1 then
 			local p = mid + side * between(-0.32, 0.32) * width + along * between(-2, 2)
-			local size = width * between(0.22, 0.42)
+			local size = width * between(0.13, 0.32)
 			local run = between(1.6, 3.2)
 			local drift = (along + side * between(-0.6, 0.6)).Unit
 			scuff(model, p, drift, run, size, top + lift + 0.003, vary(tone.earthWorn, 0.04))

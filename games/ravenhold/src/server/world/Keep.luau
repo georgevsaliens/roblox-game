@@ -14,13 +14,14 @@
 -- roofs "slateRoof", with colours from Surfaces.luau's comment.
 -- The porch leads into a double-height hall with a gallery at the east end.
 -- Dais: two round tiers, the throne on its south side behind the princess, a
--- canopy on four posts, candles, and a royal carpet from the player spawn to
+-- canopy on four posts, candles, and a short runner up to
 -- the dais. PRINCESS's own spot stays free.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapLayout = require(ReplicatedStorage.Shared.config.MapLayout)
 local Build = require(script.Parent.Build)
+local Castle = require(script.Parent.CastleKit)
 local CourtyardKit = require(script.Parent.CourtyardKit)
 local Props = require(script.Parent.Props)
 local Kit = require(script.Parent.PropsKit)
@@ -38,8 +39,8 @@ local K = MapLayout.KEEP
 
 -- Colours: stone in three tones matched by eye. Sandstone renders
 -- lighter than coursed rubble at the same tint.
-local STONE = rgb(150, 144, 134)
-local DRESSED = rgb(89, 85, 79) -- quoins, window and door dressings
+local STONE = rgb(160, 154, 142)
+local DRESSED = rgb(84, 80, 74) -- quoins, window and door dressings
 local LOW = rgb(142, 137, 127) -- the plinth and the grime at the foot
 local ROOF_SLATE = rgb(84, 86, 90)
 local LEAD = rgb(96, 98, 100)
@@ -171,6 +172,9 @@ local function glazing(model: Instance, base: CFrame, w: number, h: number, clea
 			glass.Color = rgb(154, 171, 182)
 			glass.CanCollide = true
 		end
+	elseif w >= 1.4 then
+		pane:AddTag("RavenholdCasement")
+		head:AddTag("RavenholdCasement")
 	end
 	-- Iron glazing bars set in the reveal of the great hall lights.
 	if w >= 1.4 then
@@ -384,7 +388,7 @@ local function tower(model: Model)
 	-- The four turrets close the corners. Between them the shell is 2.5
 	-- studs deep. Split the masonry at each window to admit real daylight.
 	box(model, v(X0, -4, Z0), v(X1, FLOOR - 0.4, Z1), STONE, "ashlar", "KeepWall")
-	box(model, v(X0, FLOOR - 0.4, Z0), v(X1, FLOOR, Z1), Kit.tone.flag, "flagstone", "HallFloor")
+	box(model, v(X0, FLOOR - 0.4, Z0), v(X1, FLOOR, Z1), Build.rgb(110, 106, 100), "flagstone", "HallFloor")
 	box(model, v(X0, WALK - 0.7, Z0), v(X1, WALK, Z1), Kit.tone.board, "planks", "RoofDeck")
 	local function bay(
 		face: CFrame,
@@ -499,6 +503,40 @@ local function tower(model: Model)
 	batter(model, faceAt(X1 + PROJECT, MID_Z, Vector3.xAxis), -oz - out, oz + out, out)
 end
 
+-- The rear pair shelter the roof stair. The louvres are open between
+-- oak posts, with an overhanging slate cap and lead rolls along the hips.
+local function stairRoof(model: Model, x: number, z: number)
+	local base = CFrame.new(x, TURRET_TOP + 0.3, z)
+	local eave, half = 5.3, 4.45
+	local apex = base * v(0, eave + 13, 0)
+	Castle.block(model, "RoofStair", v(5.7, 5, 5.7), base * CFrame.new(0, 2.5, 0), "beam", OAK_SEAM, "trim")
+	for i = 0, 3 do
+		local f = base * CFrame.Angles(0, i * math.pi / 2, 0)
+		local edge = f * v(0, eave, -half)
+		Castle.facet(model, edge, f.RightVector, half * 2 + 0.18, apex, 0.42, "slateRoof", ROOF_SLATE)
+		Castle.rod(model, "HipRoll", f * v(half, eave, -half), apex, 0.18, "steel", LEAD, true)
+		Castle.onFace(model, f, "Eaves", -half, half, eave - 0.38, eave, half - 0.55, half, "beam", OAK_SEAM, "trim")
+		for _, side in { -1, 1 } do
+			local u = side * 2.65
+			Castle.rod(model, "Knee", f * v(u, 3.4, -2.75), f * v(u, 5, -4.1), 0.32, "beam", OAK_SEAM, false, "trim")
+		end
+		Castle.onFace(model, f, "LoftShadow", -2, 2, 2.3, 4.9, 2.8, 2.88, "beam", HOLE, "decor")
+		for j = 1, 4 do
+			Castle.block(
+				model,
+				"Louvre",
+				v(4, 0.18, 0.68),
+				f * CFrame.new(0, 2.72 + j * 0.49, -3.05) * CFrame.Angles(-0.65, 0, 0),
+				"beam",
+				Kit.tone.oakGrey,
+				"trim"
+			)
+		end
+	end
+	Castle.column(model, "Finial", x, z, apex.Y - 1, apex.Y + 1.9, 0.13, "steel", LEAD, "trim")
+	Kit.ball(model, CFrame.new(apex + v(0, 1, 0)), 0.78, T.gilt, "steel", "Knop", true).CanCollide = false
+end
+
 -- The corner turrets, a storey above the parapet, with their own crenellation.
 local function turrets(model: Model)
 	for _, t in TURRETS do
@@ -535,6 +573,9 @@ local function turrets(model: Model)
 		local cz = if t.sz < 0 then t.z0 else t.z1
 		quoins(model, cx, cz, t.sx, t.sz, PLINTH_TOP, 51.4)
 		local midX, midZ = (t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2
+		if t.sz > 0 then
+			stairRoof(model, midX, midZ)
+		end
 		local faceX = faceAt(midX, cz, v(0, 0, t.sz))
 		local faceZ = faceAt(cx, midZ, v(t.sx, 0, 0))
 		for _, y in { 15, 30, 46.5 } do
@@ -593,10 +634,10 @@ local function roof(model: Model)
 	local x0, x1 = X0 + PARAPET, X1 - PARAPET
 	local z0, z1 = Z0 + PARAPET, Z1 - PARAPET
 	local valley = (z0 + z1) / 2
+	local rise = 12
 	-- The hall and solar fireplaces share the two roof ridges.
-	CourtyardKit.chimney(model, CFrame.identity, -8, (z0 + valley) / 2, WALK, WALK + 13, true)
-	CourtyardKit.chimney(model, CFrame.identity, 6, (z1 + valley) / 2, WALK, WALK + 11, false)
-	local rise = 8
+	CourtyardKit.chimney(model, CFrame.identity, -8, (z0 + valley) / 2, WALK, WALK + rise + 5, true)
+	CourtyardKit.chimney(model, CFrame.identity, 6, (z1 + valley) / 2, WALK, WALK + rise + 3, false)
 	local width = x1 - x0
 	for _, span in { { z0, valley }, { valley, z1 } } do
 		local mid = (span[1] + span[2]) / 2
@@ -632,6 +673,23 @@ end
 
 ---------------------------------------------------------------------------
 -- The forebuilding, the stair and the door.
+
+-- A blind arcade under the chapel parapet. Recessed spandrels and
+-- a common sill break the tall face without another tier of battlements.
+local function arcade(model: Model)
+	local face = FB_FRONT * CFrame.new(2, 23.25, 0)
+	for i = 0, 7 do
+		local x = (i - 3.5) * 2.7
+		local frame = face * CFrame.new(x, 2.68, 0)
+		Castle.roundArch(model, frame, 1.08, 0.36, 0, math.pi, 7, -0.1, 0.52, { color = DRESSED })
+	end
+	for i = -4, 4 do
+		local x = i * 2.7
+		Castle.column(model, "ArcadeShaft", 2 + x, FB_Z0 - 0.22, 23.25, 25.78, 0.25, "dressed", DRESSED, "trim")
+		Castle.onFace(model, face, "Abacus", x - 0.45, x + 0.45, 2.31, 2.68, 0, 0.72, "dressed", DRESSED, "trim")
+	end
+	Castle.onFace(model, face, "Drip", -11.6, 11.6, 4.22, 4.55, -0.1, 0.73, "dressed", DRESSED, "trim")
+end
 
 local function forebuilding(model: Model)
 	-- The chapel bay is solid; under the porch, the podium carries the landing.
@@ -683,8 +741,7 @@ local function forebuilding(model: Model)
 	window(model, FB_FRONT, chapel, 14, 2.2, 4.2)
 	loop(model, FB_EAST, 0, 5, 2.2)
 	window(model, FB_EAST, 0, 14, 1.8, 3.6)
-	putlog(model, FB_FRONT, 2.4, 25)
-	putlog(model, FB_FRONT, 11.6, 25)
+	arcade(model)
 	-- Banners in Ravenhold's woad and ochre either side of the chapel window.
 	for _, x in { chapel - 4.4, chapel + 4.4 } do
 		Props.banner(model, CFrame.new(x, 21.6, FB_Z0 - 0.55), 2.4, 8.5, "ravenhold")
@@ -987,7 +1044,40 @@ local function canopy(model: Model, centre: Vector3, top: number)
 			true
 		)
 	end
-	Kit.ball(model, CFrame.new(centre.X, h + 0.8, centre.Z), 1, T.gilt, "iron", "CanopyFinial", true)
+	-- Tension the cloth over a central peak. A stitched welt runs down
+	-- each hip to a carved post head, above the short pendant dags.
+	local peak = centre + v(0, h + 5.15, 0)
+	local edge = corner + 0.4
+	for i = 0, 3 do
+		local f = CFrame.new(centre + v(0, h + 0.29, 0)) * CFrame.Angles(0, i * math.pi / 2, 0)
+		Castle.facet(model, f * v(0, 0, -edge), f.RightVector, edge * 2 + 0.04, peak, 0.11, "wool", blue)
+		Castle.rod(model, "Welt", f * v(edge, 0.08, -edge), peak + v(0, 0.08, 0), 0.14, "wool", gold, true)
+		for j = -3, 3 do
+			local hem = f * CFrame.new(j * 1.41, -1.65, -edge) * CFrame.Angles(0, 0, math.pi)
+			for _, dag in Kit.triangle(model, hem, 1.38, 0.72, 0.09, blue, "wool", true) do
+				dag.CanCollide = false
+			end
+		end
+		local post = f * CFrame.new(corner, 0, -corner)
+		for _, dy in { -0.6, -1.2, -10.15 } do
+			Kit.drum(model, post * CFrame.new(0, dy, 0), 0.19, 0.36, T.gilt, "steel", "PostBand", true).CanCollide =
+				false
+		end
+		for _, dir in { v(-2, 0, 0), v(0, 0, 2) } do
+			Castle.rod(
+				model,
+				"Brace",
+				post * v(0, -2.6, 0),
+				post * (dir - v(0, 0.45, 0)),
+				0.23,
+				"beam",
+				Kit.tone.oak,
+				false,
+				"trim"
+			)
+		end
+	end
+	Kit.ball(model, CFrame.new(peak), 0.8, T.gilt, "steel", "CanopyFinial", true).CanCollide = false
 end
 
 -- Candles on stands around the back of the dais, one light for them all.
@@ -1021,12 +1111,11 @@ local function candles(model: Model, centre: Vector3, top: number)
 	end
 end
 
--- The royal carpet from the player spawn to the dais. It lies on the plaza
+-- The short runner at the foot of the dais lies on the plaza
 -- paving and nothing collides with it.
 local function carpet(model: Model)
-	local spawn = MapLayout.PLAYER_SPAWN
 	local daisFront = MapLayout.DAIS_CENTER.z - MapLayout.DAIS_RADIUS
-	local z0, z1 = spawn.z - 4, daisFront + 0.2
+	local z0, z1 = daisFront - 3.8, daisFront + 0.2
 	local function strip(x0: number, x1: number, color: Color3, y: number)
 		local part = box(model, v(x0, -0.1, z0), v(x1, y, z1), color, "wool", "Carpet")
 		part.CanCollide = false

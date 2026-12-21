@@ -10,7 +10,7 @@ waves they spend gold on better weapons and armour, hire soldiers who fight
 beside them, and build defences on the walls. During waves they fight in
 person: out through the sally port onto the field, or from the walls.
 
-Easy to start: click to swing, walk to glowing pads and press E to build, one
+Easy to start: click to swing, walk to brass-marked pads and press E to build, one
 SHOP button for everything else. The challenge is in the choices: what to buy,
 where to build, when to repair the gate, and who guards the side walls once
 ladder squads appear. More knights on the server means a bigger, tougher horde.
@@ -35,19 +35,24 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   raised portcullis. Its oak doors scorch and splinter as the gate loses
   health, then burst into debris when it breaks. The keep is a Norman great tower with corner turrets,
   a forebuilding with a stone stair into a furnished great hall, a walkable east gallery and a slate
-  roof with chimney stacks behind its battlements. The courtyard has two-storey barracks and
+  roof with twin ridges, chimney stacks and louvred stair turrets. The courtyard has two-storey barracks and
   bakehouse (stone below, jettied timber framing above), a stone smithy, lean-to
-  sheds and a market on one packed-earth floor with worn cobbled paths, gutters
-  and ruts. Timber galleries frame the gate above a dyer and shield merchant. Outside are a dense pine and oak forest, farmland walled and hedged
+  sheds and a market on packed earth with worn cobbled paths and stone drains.
+  Timber galleries on stone piers frame the gate above a dyer and shield
+  merchant. Outside are a pine and oak forest, farmland walled and hedged
   into fields with a farmstead and a windmill, a three-span stone arch bridge,
   and two war camps with linen tents along curved lanes, a commander's
   pavilion, a siege yard, horse lines and a stockade. The sky is pale and hazy and
-  the colours muted. The terrain is one height map
+  the colours muted. Flags ripple in the wind and chimney smoke drifts east.
+  At dusk the torchlight grows stronger and windows light up over the gate
+  and market. The terrain is one height map
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
-  ranges. Knights show their armour tier, from a gambeson and kettle hat to plumed plate.
+  ranges. Knights wear the same gold raven as the castle banners. Armour
+  ranges from a gambeson and kettle hat to articulated plate with a plumed
+  great helm. Elara wears braids, a circlet and a gold-trimmed gown.
   Courtyard clutter, market stalls, market galleries and ground detail are pass-through;
   buildings, sheds, camp tents, field walls, rocks, the shrine and tree
-  trunks collide (the rest of the camps is pass-through). On the castle, walls,
+  trunks collide. Extra hillside trees and low thickets are pass-through. On the castle, walls,
   towers, parapets, merlons, plinths, embrasure ledges and stair rails collide;
   corbels, string courses, loop reveals and the portcullis are pass-through.
 - **The run:** a 12 s Intermission, then for each wave a Prepare break (50 s
@@ -83,7 +88,7 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   They find their way through the sally port, up the wall stairs and around
   buildings, and one who is stuck for 4 s or 120 studs behind reappears beside
   the knight.
-- **Defences** (glowing pads labelled "BUILD" with the cheapest price, or the
+- **Defences** (stone pads labelled "BUILD" with the cheapest price, or the
   wave they open at; press E): Ballista on the walls, Boiling Oil over the
   gate, Caltrops on the road. Each upgrades to level 3. Ranged shots (ballista
   bolts, invader arrows, the knight's bow) need a clear line, so walls stop

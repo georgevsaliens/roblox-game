@@ -212,8 +212,8 @@ local SALLY_JOIN = { x = -6, y = 0, z = -95 }
 -- Blades grow in swathes on the shoulders and up to the stone footings.
 -- Leave short turf in the wheel tracks, on the pads and under the towers.
 local function turf(x: number, z: number, road: number): Enum.Material
-	local growth = fbm(x, z, 39, 44.4, 2)
-	if road < 11 - growth * 5 or WorldPlan.distanceToBox(x, z, MapLayout.WALL) < 4 then
+	local growth = fbm(x, z, 39, 44.4, 2) + 0.3 * math.noise(x / 11, z / 11, 1.1)
+	if road < 9 - growth * 4 or WorldPlan.distanceToBox(x, z, MapLayout.WALL) < 4 then
 		return M.LeafyGrass
 	end
 	local field = MapLayout.FIELD
@@ -225,7 +225,7 @@ local function turf(x: number, z: number, road: number): Enum.Material
 		end
 	end
 	-- Ditch banks stay green longer than exposed meadow.
-	return if growth > (if road < 18 then -0.23 else -0.09) then M.Grass else M.LeafyGrass
+	return if growth > (if road < 18 then -0.37 else -0.3) then M.Grass else M.LeafyGrass
 end
 
 -- The surface material of the column at (x, z): ground height h, `open` and

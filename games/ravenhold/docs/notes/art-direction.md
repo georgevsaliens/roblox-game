@@ -67,7 +67,9 @@ Seen in the round-2 screenshots:
   other part may use `SKINS[1]` or `HAIRS[1]`: `Rigs.make` swaps by exact colour.
 - **Colour.** Keep the range muted and narrow.
   - Match stone tones by rendered value. Rubble stays within ±6% of its base.
-    Cut sandstone renders much brighter and needs a tint near (89, 85, 79).
+    Use roughly (84, 80, 74) on cut sandstone. On bare Cobblestone the
+    same tint as the textured wall gives a white stripe across the footings.
+    Use (69, 66, 61) there and (73, 70, 65) in the loop reveals.
     Keep wall repairs in the same rubble material or they show up as white rectangles.
   - Roofs are dark grey slate, about rgb(84, 86, 90), or weathered lead.
   - Timber is weathered grey-brown, about rgb(80, 64, 50), never orange.
@@ -86,9 +88,16 @@ Seen in the round-2 screenshots:
 - **Ground.** Break up big flat areas with worn paths, edge transitions,
   drainage, low walls, scattered stones and clutter. Put it densely near
   buildings and doors, and sparsely in the open.
-- **Budget.** The map was about 14,700 parts in round 2. Keep the whole map
-  under about 20,000 parts. Larger forms usually lower an area's count;
-  spend the savings on human-scale detail.
+- **Performance.** The owner retired the 20,000-part target in December 2026.
+  Spend detail where it changes a view at player height. Check build time,
+  frame pacing in a large wave, memory and phone performance. Count BaseParts
+  under `workspace.Map` after it appears. The build log omits some saved
+  models and the number varies with the chosen tree meshes.
+- **Motion and light.** SceneryController bends nearby pennants at their seams
+  and flickers nearby sconces on the client. The server sets the sky and
+  switches the tagged casements at 17.45. Keep the clear great hall windows
+  transparent so players can see the fire through them. Compare both
+  15.2 and 18.3 in Play, then restore daylight to check the next siege.
 
 ## Checking a look
 

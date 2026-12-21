@@ -104,7 +104,7 @@ Kit.muted = muted
 -- Heraldry: Ravenhold's woad blue and ochre gold; the Black Banner's black and
 -- blood red. Dyed, not painted, so neither is saturated.
 Kit.heraldry = {
-	ravenhold = { main = rgb(40, 54, 94), accent = rgb(176, 140, 66) },
+	ravenhold = { main = rgb(52, 64, 92), accent = rgb(166, 133, 74) },
 	invader = { main = rgb(30, 28, 28), accent = rgb(106, 24, 22) },
 } :: { [string]: { main: Color3, accent: Color3 } }
 

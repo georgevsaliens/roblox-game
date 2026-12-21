@@ -660,6 +660,26 @@ local function cornerTower(model: Model, cx: number, cz: number, roofed: boolean
 		spiral += 0.62
 		y += 1.05
 	end
+	-- Oak lintel and braces under the open quarter of each tower. All
+	-- overhead pieces stay clear of a knight entering from either walk.
+	local mouth = Kit.drumFrame(d, inAngle, ARCH_TOP, -2.8)
+	Kit.onFace(model, mouth, "Tie", -7.85, 7.85, -0.55, 0.16, -0.52, 0.52, "beam", K.beam, "trim")
+	for _, sign in { -1, 1 } do
+		local x = sign * 7.48
+		Kit.onFace(model, mouth, "Post", x - 0.34, x + 0.34, -3, 0, -0.33, 0.33, "beam", K.beam, "trim")
+		Kit.rod(
+			model,
+			"Brace",
+			mouth * v(x, -2.72, 0),
+			mouth * v(sign * 4.9, -0.38, 0),
+			0.42,
+			"beam",
+			K.beam,
+			false,
+			"trim"
+		)
+		Kit.onFace(model, mouth, "Springer", x - 0.61, x + 0.61, -3.5, -2.87, -0.67, 0.67, "dressed", K.light, "trim")
+	end
 	-- A torch inside, by the walk.
 	local dir = Kit.dir(snap(outAngle))
 	local mount = v(cx, TOP + 2.6, cz) + dir * inner

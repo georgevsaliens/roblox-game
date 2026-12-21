@@ -54,12 +54,14 @@ end
 
 function WorldService.Init()
 	local started = os.clock()
-	clearTemplate()
 	-- Built unparented, so nothing replicates or simulates until it is whole.
 	local map = Instance.new("Folder")
 	map.Name = "Map"
 	Sky.build()
 	Ground.build()
+	-- A joining knight can spawn during the yielding terrain build. Leave
+	-- the template floor under them until the courtyard has solid ground.
+	clearTemplate()
 	task.wait()
 	Walls.build(map)
 	Gates.build(map)

@@ -7,6 +7,7 @@ local Hall = {}
 local v, at = Kit.v, CFrame.new
 local T = Kit.muted
 local oak, stone = Kit.tone.oak, Build.rgb(89, 85, 79)
+local BRASS = Build.rgb(134, 107, 59)
 local arms = Kit.heraldry.ravenhold
 
 local function trusses(m: Model)
@@ -60,11 +61,11 @@ local function chandelier(m: Model)
 		if i % 2 == 0 then
 			Kit.rod(m, p, hub, 0.09, T.iron, "iron", true)
 		end
-		Kit.drum(m, at(p), 0.18, 0.38, T.gilt, "steel", "Cup")
+		Kit.drum(m, at(p), 0.18, 0.38, BRASS, "steel", "Cup")
 		Kit.drum(m, at(p + v(0, 0.55, 0)), 1, 0.16, T.linen, "plaster", "Wax")
 		local wick = Kit.glow(m, at(p + v(0, 1.26, 0)), v(0.15, 0.42, 0.15), Build.rgb(255, 204, 125), "Flame")
 		if i % 4 == 0 then
-			Build.light(wick, 14, 0.85, Build.rgb(255, 211, 158))
+			Build.light(wick, 13, 0.54, Build.rgb(255, 211, 158))
 		end
 	end
 end
@@ -97,7 +98,7 @@ local function hearth(m: Model)
 			"Log"
 		)
 		local coal = Kit.glow(m, at(i * 1.55, 12.12, 55.5), v(1.4, 0.3, 0.75), Kit.emberColor, "Coal")
-		Build.flame(coal, if i == 0 then 3.6 else 2.2, 13, 1.25)
+		Build.flame(coal, if i == 0 then 3.6 else 2.2, 12, 0.72)
 	end
 end
 
@@ -152,13 +153,13 @@ local function feast(m: Model, x: number)
 		end
 		for _, z in { 46, 49, 52 } do
 			Kit.drum(m, at(x + s * 1.08, 13.86, z), 0.12, 0.58, T.linen, "plaster", "Trencher")
-			Kit.drum(m, at(x + s * 1.1, 14.1, z + s * 0.88), 0.6, 0.23, T.gilt, "steel", "Cup")
+			Kit.drum(m, at(x + s * 1.1, 14.1, z + s * 0.88), 0.6, 0.23, BRASS, "steel", "Cup")
 		end
 	end
 	Kit.block(m, at(x, 13.84, 49), v(0.88, 0.08, 8.55), Kit.dyes[1], "wool", "Runner")
-	Kit.drum(m, at(x, 14, 49), 0.23, 0.37, T.gilt, "steel", "Foot")
-	Kit.drum(m, at(x, 14.54, 49), 0.9, 0.1, T.gilt, "steel", "Stem")
-	Kit.drum(m, at(x, 15, 49), 0.14, 0.35, T.gilt, "steel", "DripPan")
+	Kit.drum(m, at(x, 14, 49), 0.23, 0.37, BRASS, "steel", "Foot")
+	Kit.drum(m, at(x, 14.54, 49), 0.9, 0.1, BRASS, "steel", "Stem")
+	Kit.drum(m, at(x, 15, 49), 0.14, 0.35, BRASS, "steel", "DripPan")
 	Kit.drum(m, at(x, 15.55, 49), 1, 0.18, T.linen, "plaster", "Wax")
 	local flame = Build.ball(m, {
 		name = "Wick",
@@ -169,7 +170,7 @@ local function feast(m: Model, x: number)
 		collide = false,
 		decor = true,
 	})
-	Build.light(flame, 9, 1.2, Build.rgb(255, 200, 137))
+	Build.light(flame, 9, 0.68, Build.rgb(255, 200, 137))
 	for _, z in { 47.5, 50.5 } do
 		Kit.drum(m, at(x, 13.94, z), 0.12, 0.75, T.iron, "steel", "Salver")
 		Kit.ball(m, at(x, 14.16, z), 0.85, Kit.dyes[2], "plaster", "Loaf")

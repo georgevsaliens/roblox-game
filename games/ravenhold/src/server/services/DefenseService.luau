@@ -1,7 +1,7 @@
 --!strict
 -- Build pads and the defences on them (config/Defenses).
 --
--- Each pad is a glowing slab in workspace.BuildPads with attributes PadId,
+-- Each pad is a stone slab in workspace.BuildPads with attributes PadId,
 -- PadKind, Built (defence id or "") and Level. Walking up to an empty pad
 -- shows one prompt per defence it can hold (E, and F for a second choice);
 -- on a built pad the prompt upgrades it. The knight who builds a defence is
@@ -35,7 +35,7 @@ local KEYS = {
 	{ keyboard = Enum.KeyCode.E, gamepad = Enum.KeyCode.ButtonX },
 	{ keyboard = Enum.KeyCode.F, gamepad = Enum.KeyCode.ButtonB },
 }
-local GOLD = Color3.fromRGB(230, 186, 70)
+local GOLD = Color3.fromRGB(238, 210, 147)
 local WOOD = Color3.fromRGB(104, 72, 44)
 local DARK_WOOD = Color3.fromRGB(70, 48, 30)
 local IRON = Color3.fromRGB(66, 66, 72)
@@ -476,7 +476,7 @@ local function buildCaltrops(pad: PadState, model: Model, frame: CFrame)
 	end
 end
 
--- An empty pad glows and says BUILD with its cheapest price when something can
+-- An empty pad shows gilt corners and says BUILD with its cheapest price when something can
 -- be built on it now, or names the wave it opens at; a built pad shows no marker.
 local function refreshMarker(pad: PadState, cheapest: number?)
 	local canBuild = cheapest ~= nil
@@ -494,8 +494,8 @@ local function refreshMarker(pad: PadState, cheapest: number?)
 		end
 	end
 	for _, child in pad.part:GetChildren() do
-		if child:IsA("BasePart") and child.Name == "Glow" then
-			child.Transparency = if pad.built == nil and canBuild then 0.48 else 1
+		if child:IsA("BasePart") and child.Name == "Inlay" then
+			child.Transparency = if pad.built == nil and canBuild then 0.08 else 1
 		end
 	end
 end
@@ -776,20 +776,24 @@ local function makePad(info: MapLayout.Pad): PadState
 	slab:SetAttribute("PadKind", info.kind)
 	slab:SetAttribute("Built", "")
 	slab:SetAttribute("Level", 0)
-	-- A glowing gold border marks an empty pad.
+	-- Brass at the four corners catches the sun. The label carries the
+	-- price even when the inlay is in shade.
 	for i = 0, 3 do
-		local glow = Instance.new("Part")
-		glow.Name = "Glow"
-		glow.Anchored = true
-		glow.CanCollide = false
-		glow.CanQuery = false
-		glow.CanTouch = false
-		glow.CastShadow = false
-		glow.Material = Enum.Material.Neon
-		glow.Color = GOLD
-		glow.Size = Vector3.new(PAD_SIZE, 0.09, 0.15)
-		glow.CFrame = slab.CFrame * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0.2, PAD_SIZE / 2 - 0.075)
-		glow.Parent = slab
+		local edge = slab.CFrame * CFrame.Angles(0, i * math.pi / 2, 0)
+		for _, side in { -1, 1 } do
+			local strip = Instance.new("Part")
+			strip.Name = "Inlay"
+			strip.Anchored = true
+			strip.CanCollide = false
+			strip.CanQuery = false
+			strip.CanTouch = false
+			strip.CastShadow = false
+			strip.Material = Enum.Material.Metal
+			strip.Color = Color3.fromRGB(211, 168, 88)
+			strip.Size = Vector3.new(1.45, 0.06, 0.19)
+			strip.CFrame = edge * CFrame.new(side * (PAD_SIZE / 2 - 0.93), 0.2, PAD_SIZE / 2 - 0.3)
+			strip.Parent = slab
+		end
 	end
 	local promptPoint = Instance.new("Attachment")
 	promptPoint.Name = "PromptPoint"
@@ -800,8 +804,8 @@ local function makePad(info: MapLayout.Pad): PadState
 	-- Sized in pixels so it stays small up close, and hidden far away so the
 	-- pads across the castle do not clutter the screen.
 	marker.Size = UDim2.fromOffset(124, 24)
-	marker.StudsOffset = Vector3.new(0, 5.5, 0)
-	marker.MaxDistance = 38
+	marker.StudsOffset = Vector3.new(0, 4.6, 0)
+	marker.MaxDistance = 25
 	marker.LightInfluence = 0
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -809,8 +813,8 @@ local function makePad(info: MapLayout.Pad): PadState
 	label.Text = "BUILD"
 	label.TextColor3 = GOLD
 	label.TextStrokeTransparency = 0.3
-	label.TextScaled = true
-	label.FontFace = Font.new("rbxasset://fonts/families/Fondamento.json", Enum.FontWeight.Bold)
+	label.TextSize = 18
+	label.FontFace = Font.fromEnum(Enum.Font.Garamond)
 	label.Parent = marker
 	marker.Parent = slab
 	slab.Parent = folder

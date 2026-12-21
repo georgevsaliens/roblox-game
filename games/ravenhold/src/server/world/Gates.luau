@@ -412,6 +412,18 @@ local function portcullis(model: Model)
 			"trim"
 		)
 		tooth(model, x)
+		for j = 1, 5 do
+			local y = bottom + j * 1.7
+			Kit.cylinder(
+				model,
+				"ClenchBolt",
+				v(0.17, 0.21, 0.21),
+				CFrame.new(x, y, railZ - 0.2) * CFrame.Angles(0, math.pi / 2, 0),
+				"steel",
+				K.lead,
+				"decor"
+			)
+		end
 		x += 1.5
 	end
 	for y = bottom + 1.7, top - 0.3, 1.7 do
@@ -460,6 +472,36 @@ local function portcullis(model: Model)
 			K.recess,
 			"decor"
 		)
+	end
+end
+
+-- The warder's paired lights sit either side of the arms. The reveal,
+-- roll moulding and projecting sill put each pane in a pocket of shade.
+local function warderLights(model: Model)
+	for _, side in { -1, 1 } do
+		local f = Kit.frame(HALL, side * 5.25, 35.7)
+		Kit.onFace(model, f, "Recess", -1.24, 1.24, -3.8, 0, 0, 0.12, "flagstone", K.recess, "decor")
+		Kit.cylinder(
+			model,
+			"Recess",
+			v(0.18, 2.48, 2.48),
+			f * CFrame.new(0, 0, -0.06) * CFrame.Angles(0, math.pi / 2, 0),
+			"flagstone",
+			K.recess,
+			"decor"
+		)
+		Kit.roundArch(model, f, 1.24, 0.54, 0, math.pi, 9, -0.05, 0.47)
+		Kit.roundArch(model, f, 1.78, 0.22, 0, math.pi, 9, 0, 0.67)
+		for _, sign in { -1, 1 } do
+			local x = sign * 1.51
+			Kit.onFace(model, f, "Reveal", x - 0.27, x + 0.27, -3.8, 0, -0.05, 0.46, "dressed", K.light, "trim")
+			Kit.onFace(model, f, "Capital", x - 0.45, x + 0.45, -0.3, 0, -0.05, 0.64, "dressed", K.light, "trim")
+		end
+		for y = -3, -1 do
+			Kit.onFace(model, f, "SaddleBar", -1.24, 1.24, y, y + 0.09, 0.12, 0.21, "iron", K.iron, "decor")
+		end
+		Kit.onFace(model, f, "Mullion", -0.13, 0.13, -3.8, 1.25, 0, 0.31, "dressed", K.light, "trim")
+		Kit.onFace(model, f, "Sill", -2, 2, -4.23, -3.8, -0.05, 0.74, "dressed", K.light, "trim")
 	end
 end
 
@@ -550,6 +592,36 @@ local function rearArch(model: Model)
 	end
 end
 
+-- A pent roof protects the two door leaves and the men working the bar.
+-- Its back edge stops at the courtyard face, short of the wall walk.
+local function pentRoof(model: Model)
+	local f = Kit.frame(NORTH_IN, 0, 0)
+	local a, b = f * v(0, 21.85, 0), f * v(0, 19.85, -4.5)
+	Kit.block(
+		model,
+		"GatePent",
+		v(21.5, 0.35, (a - b).Magnitude),
+		CFrame.lookAt((a + b) / 2, b),
+		"slateRoof",
+		K.slate,
+		"trim"
+	)
+	Kit.onFace(model, f, "Bressummer", -10.65, 10.65, 19.23, 19.78, 3.56, 4.06, "beam", K.beam, "trim")
+	Kit.onFace(model, f, "LeadFlashing", -10.86, 10.86, 21.7, 22, 0, 0.32, "steel", K.lead, "trim")
+	for i = -5, 5 do
+		local x = i * 1.96
+		Kit.rod(model, "Rafter", f * v(x, 21.49, 0), f * v(x, 19.49, -4.5), 0.29, "beam", K.beam, false, "trim")
+	end
+	for _, side in { -1, 1 } do
+		local x = side * 9.87
+		Kit.onFace(model, f, "WallPost", x - 0.36, x + 0.36, 13.85, 21.6, 0, 0.64, "beam", K.beam, "trim")
+		Kit.rod(model, "Knee", f * v(x, 15.35, -0.35), f * v(x, 19.45, -3.9), 0.54, "beam", K.beam, false, "trim")
+		for _, y in { 14.3, 16.2, 19.55 } do
+			Kit.onFace(model, f, "Strap", x - 0.41, x + 0.41, y, y + 0.23, 0, 0.7, "iron", K.iron, "decor")
+		end
+	end
+end
+
 -- The horn loft bridges the inner towers. Its steep slate roof and
 -- louvred lantern mark the gate from both roads, above the archers' walk.
 local function hornLoft(model: Model)
@@ -606,9 +678,11 @@ local function gatehouse(map: Folder)
 	hallArch(model)
 	portcullis(model)
 	arms(model)
+	warderLights(model)
 	hallParapet(model)
 	hornLoft(model)
 	rearArch(model)
+	pentRoof(model)
 end
 
 ---------------------------------------------------------------------------
@@ -629,7 +703,7 @@ local function sign(model: Model, z: number, facing: Enum.NormalId)
 	label.BackgroundTransparency = 1
 	label.Text = "SALLY PORT"
 	label.TextScaled = true
-	label.FontFace = Font.fromEnum(Enum.Font.Fantasy)
+	label.FontFace = Font.fromEnum(Enum.Font.Garamond)
 	label.TextColor3 = Build.rgb(236, 204, 120)
 	label.TextStrokeTransparency = 0.4
 	label.TextStrokeColor3 = Build.rgb(30, 20, 12)

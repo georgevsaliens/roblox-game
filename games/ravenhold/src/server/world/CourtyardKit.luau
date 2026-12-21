@@ -7,6 +7,7 @@
 -- The building parts below (windows, doors, chimneys, quoins, roofs, gables
 -- and whole timber-framed houses) are solid.
 
+local Assets = require(script.Parent.Assets)
 local Build = require(script.Parent.Build)
 local Kit = require(script.Parent.PropsKit)
 
@@ -120,13 +121,19 @@ function CK.basket(parent: Instance, f: CFrame, radius: number, height: number, 
 	end
 end
 
--- A low leafy plant (herbs, flowers in a window box): a ball of leaves.
+-- A low leafy plant (herbs, flowers in a window box): use the saved foliage when present.
 function CK.plant(parent: Instance, at: Vector3, size: number, color: Color3?)
+	-- Keep the fallback tint draw on the same seeded stream in both places.
+	local tint = vary(color or Build.pick(CK.greens), 0.08)
+	local base = CFrame.new(at - v(0, size * 0.36, 0)) * CFrame.Angles(0, at.X + 2 * at.Z, 0)
+	if Assets.place("Bush", parent, base, size) then
+		return
+	end
 	Build.ball(parent, {
 		name = "Plant",
 		size = Vector3.one * size,
 		cframe = CFrame.new(at),
-		color = vary(color or Build.pick(CK.greens), 0.08),
+		color = tint,
 		material = Enum.Material.LeafyGrass,
 	})
 end
@@ -254,10 +261,10 @@ end
 -- hooked back against the wall. Centred at (x, y); `w` by `h`.
 function CK.leadedWindow(parent: Instance, f: CFrame, x: number, y: number, face: number, w: number, h: number)
 	local glass = Kit.block(parent, f * CFrame.new(x, y, face + 0.05), v(w, h, 0.1), tone.glass, "rock", "Glass")
-	glass.Material = Enum.Material.Glass
-	glass.MaterialVariant = ""
-	glass.Reflectance = 0.06
-	glass.CastShadow = false
+	Kit.pane(glass, false)
+	if x >= 0 then
+		glass:AddTag("RavenholdCasement")
+	end
 	local oak = vary(tone.oak, 0.05)
 	local out = face - 0.12
 	Kit.block(parent, f * CFrame.new(x, y - h / 2 - 0.12, out - 0.1), v(w + 0.7, 0.24, 0.5), oak, "beam", "Sill")

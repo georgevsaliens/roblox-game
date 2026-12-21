@@ -13,7 +13,9 @@
 -- saved place: scripts may not write them (see
 -- docs/notes/script-capability-limits.md).
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local Kit = require(script.Parent.PropsKit)
 
 local Sky = {}
 
@@ -34,35 +36,35 @@ type Key = {
 }
 
 -- Mid-afternoon: neutral daylight, a pale grey-blue sky, shadows that read
--- but are never black. EnvironmentDiffuseScale adds the sky's own light, so the
--- ambient colours stay low.
+-- but are never black. A little less blue skylight leaves a warm stone bounce
+-- in the shade of the gate without flattening the sunlit faces.
 local DAY: Key = {
-	brightness = 2.6,
-	exposure = 0,
-	ambient = Color3.fromRGB(52, 55, 61),
-	outdoorAmbient = Color3.fromRGB(115, 126, 142),
-	sunTint = Color3.fromRGB(10, 6, 2),
-	airColour = Color3.fromRGB(196, 204, 212),
-	airDecay = Color3.fromRGB(150, 156, 164),
-	density = 0.33,
-	haze = 2.42,
-	glare = 0,
-	grade = Color3.fromRGB(255, 246, 232),
-	contrast = 0.075,
-	saturation = -0.2,
+	brightness = 3.25,
+	exposure = 0.045,
+	ambient = Color3.fromRGB(67, 65, 62),
+	outdoorAmbient = Color3.fromRGB(131, 132, 134),
+	sunTint = Color3.fromRGB(17, 9, 2),
+	airColour = Color3.fromRGB(218, 216, 211),
+	airDecay = Color3.fromRGB(160, 163, 167),
+	density = 0.347,
+	haze = 2.5,
+	glare = 0.14,
+	grade = Color3.fromRGB(255, 244, 228),
+	contrast = 0.074,
+	saturation = -0.14,
 }
 
 -- Evening: a lower, warmer sun and a soft warm-grey haze, lifted a little so
 -- the field stays readable as the light fades.
 local DUSK: Key = {
 	brightness = 2,
-	exposure = 0.3,
-	ambient = Color3.fromRGB(44, 44, 50),
-	outdoorAmbient = Color3.fromRGB(104, 102, 108),
+	exposure = 0.46,
+	ambient = Color3.fromRGB(67, 62, 66),
+	outdoorAmbient = Color3.fromRGB(147, 146, 157),
 	sunTint = Color3.fromRGB(24, 12, 4),
 	airColour = Color3.fromRGB(206, 196, 186),
 	airDecay = Color3.fromRGB(132, 132, 144),
-	density = 0.35,
+	density = 0.33,
 	haze = 2.2,
 	glare = 0.2,
 	grade = Color3.fromRGB(255, 246, 234),
@@ -90,6 +92,7 @@ local function lerp(a: number, b: number, t: number): number
 end
 
 -- Sets everything that follows the time of day.
+local windowsLit = false
 local function follow(atmosphere: Atmosphere, grade: ColorCorrectionEffect)
 	local c = math.clamp((Lighting.ClockTime - WARM_FROM) / (WARM_TO - WARM_FROM), 0, 1)
 	local t = c * c * (3 - 2 * c)
@@ -106,17 +109,29 @@ local function follow(atmosphere: Atmosphere, grade: ColorCorrectionEffect)
 	grade.TintColor = DAY.grade:Lerp(DUSK.grade, t)
 	grade.Contrast = lerp(DAY.contrast, DUSK.contrast, t)
 	grade.Saturation = lerp(DAY.saturation, DUSK.saturation, t)
+
+	-- Light the guard rooms and occupied lodgings just once at dusk.
+	-- Real openings into the great hall still show the hearth behind them.
+	local lit = Lighting.ClockTime >= 17.45
+	if lit ~= windowsLit then
+		windowsLit = lit
+		for _, glass in CollectionService:GetTagged("RavenholdCasement") do
+			if glass:IsA("BasePart") then
+				Kit.pane(glass, lit)
+			end
+		end
+	end
 end
 
 function Sky.build()
 	Lighting.ClockTime = 15.2 -- GameService's first-wave clock
 	-- Light the north-facing gate and hall from the road side of the castle.
-	Lighting.GeographicLatitude = -12
+	Lighting.GeographicLatitude = -16
 	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
-	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentDiffuseScale = 0.64
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.28
+	Lighting.ShadowSoftness = 0.34
 
 	-- Keep any skybox textures the place has; a new Sky has Roblox's default.
 	-- A small sun disc: a large one reads as a cartoon sun through the haze.
@@ -128,7 +143,7 @@ function Sky.build()
 
 	-- Offset low enough that the far mountains fade into the haze.
 	local atmosphere = effect(Lighting, "Atmosphere") :: Atmosphere
-	atmosphere.Offset = 0.15
+	atmosphere.Offset = 0.07
 
 	-- Faint, tight bloom that only the brightest highlights reach.
 	local bloom = effect(Lighting, "BloomEffect") :: BloomEffect
@@ -152,7 +167,7 @@ function Sky.build()
 	-- Broken white-grey cumulus. Terrain:Clear() leaves the Terrain's children.
 	local clouds = effect(workspace.Terrain, "Clouds") :: Clouds
 	clouds.Enabled = true
-	clouds.Cover = 0.7
+	clouds.Cover = 0.6
 	clouds.Density = 0.66
 	clouds.Color = Color3.fromRGB(228, 228, 228)
 

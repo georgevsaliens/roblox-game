@@ -12,7 +12,10 @@
 -- models looked like toys beside the pack models). Every prop is decoration: nothing collides with
 -- it, touches it or raycasts it, and only its bigger parts cast shadows.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Pennant = require(ReplicatedStorage.Shared.logic.Pennant)
 local Build = require(script.Parent.Build)
+local Heraldry = require(script.Parent.Heraldry)
 local CK = require(script.Parent.CourtyardKit)
 local Kit = require(script.Parent.PropsKit)
 
@@ -423,7 +426,7 @@ end
 -- Banners and flags.
 
 -- A hanging banner: a crossbar at `top`, cloth falling `length` below it with
--- a gentle hang away from the wall, a pointed foot, edging, a lozenge and
+-- a gentle hang away from the wall, a pointed foot, edging, a device and
 -- tassels. It faces top's front (-Z).
 function Props.banner(parent: Instance, top: CFrame, width: number, length: number, side: Side)
 	local model = Build.model("Banner", parent)
@@ -454,14 +457,25 @@ function Props.banner(parent: Instance, top: CFrame, width: number, length: numb
 	for _, x in { -width / 2 + 0.14, width / 2 - 0.14 } do
 		block(model, cloth * CFrame.new(x, -0.15 - body / 2, -0.02), v(0.28, body, 0.16), accent, "wool", "Trim")
 	end
-	local s = width * 0.42
-	local emblem = cloth * CFrame.new(0, -0.15 - body * 0.48, 0) * CFrame.Angles(0, 0, math.pi / 4)
-	block(model, emblem * CFrame.new(0, 0, -0.03), v(s, s, 0.16), accent, "wool", "Emblem")
-	block(model, emblem * CFrame.new(0, 0, -0.05), v(s * 0.45, s * 0.45, 0.16), main, "wool", "Emblem")
+	local crest = cloth * CFrame.new(0, -0.15 - body * 0.48, 0)
+	if side == "ravenhold" then
+		local span = width * 0.93
+		Heraldry.raven(function(x, y, w, h, angle, layer)
+			local f = crest
+				* CFrame.new(x * span, y * span, -0.105 - layer * 0.006)
+				* CFrame.Angles(0, 0, math.rad(angle))
+			block(model, f, v(w * span, h * span, 0.035), accent, "wool", "Raven")
+		end)
+	else
+		local s = width * 0.42
+		local emblem = crest * CFrame.Angles(0, 0, math.pi / 4)
+		block(model, emblem * CFrame.new(0, 0, -0.03), v(s, s, 0.16), accent, "wool", "Emblem")
+		block(model, emblem * CFrame.new(0, 0, -0.05), v(s * 0.45, s * 0.45, 0.16), main, "wool", "Emblem")
+	end
 	Kit.settle(model)
 end
 
--- A flag on a pole, flying east (+X) in three wavy, drooping panels.
+-- An atomic flag keeps the braid and its cloth together when streaming.
 function Props.flag(parent: Instance, base: Vector3, height: number, flagLength: number, side: Side)
 	local model = Build.model("Flag", parent)
 	local colors = Kit.heraldry[side]
@@ -470,25 +484,26 @@ function Props.flag(parent: Instance, base: Vector3, height: number, flagLength:
 	drum(model, at(pole, 0, height / 2, 0), height, 0.2, T.darkBeam, "beam", "Pole", true)
 	drum(model, at(pole, 0, 0.3, 0), 0.6, 0.35, T.iron, "iron", "Collar", true)
 	Kit.ball(model, at(pole, 0, height + 0.3, 0), 0.7, T.gilt, "iron", "Finial", true)
-	local flagHeight = flagLength * 0.6
-	local panel = flagLength / 3
-	local x = 0.2
-	for i = 1, 3 do
-		local yaw = if i == 2 then 0.16 else -0.12
-		local droop = (i - 1) * flagHeight * 0.05
-		local centre = at(pole, x + panel / 2, height - flagHeight / 2 - 0.3 - droop, 0) * CFrame.Angles(0, yaw, 0)
-		block(model, centre, v(panel + 0.1, flagHeight, 0.12), main, "wool", "Flag")
+	local flagHeight = flagLength * 0.54
+	local width = flagLength / Pennant.PANELS
+	local hoist = base + v(0.08, height - flagHeight / 2 - 0.25, 0)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:SetAttribute("Hoist", hoist)
+	model:SetAttribute("PanelWidth", width)
+	for i = 1, Pennant.PANELS do
+		local centre = CFrame.new(hoist + v((i - 0.5) * width, 0, 0))
+		block(model, centre, v(width + 0.024, flagHeight, 0.055), main, "wool", "Cloth" .. i)
 		block(
 			model,
-			centre * CFrame.new(0, -flagHeight * 0.05, 0),
-			v(panel + 0.1, flagHeight * 0.22, 0.14),
+			centre * CFrame.new(0, -flagHeight * 0.25, 0),
+			v(width + 0.024, flagHeight * 0.12, 0.075),
 			accent,
 			"wool",
-			"FlagStripe"
+			"Braid" .. i
 		)
-		x += panel * 0.99
 	end
 	Kit.settle(model)
+	model:AddTag("RavenholdFlag")
 end
 
 local function bannerPole(parent: Instance, cf: CFrame, side: Side)

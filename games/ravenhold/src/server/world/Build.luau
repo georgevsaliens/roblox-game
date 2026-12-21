@@ -399,13 +399,27 @@ function Build.light(part: BasePart, range: number, brightness: number, color: C
 	light.Parent = part
 end
 
--- Grey smoke rising from a part (chimneys, campfires).
+-- Narrow at the chimney, then entrained in the same wind as the standards.
 function Build.smoke(part: BasePart, size: number, opacity: number?)
-	local smoke = Instance.new("Smoke")
-	smoke.Size = size
-	smoke.Opacity = opacity or 0.15
-	smoke.RiseVelocity = 4
-	smoke.Color = rgb(120, 114, 108)
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Woodsmoke"
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Color = ColorSequence.new(rgb(128, 121, 112), rgb(191, 186, 177))
+	smoke.Lifetime = NumberRange.new(3.8, 6)
+	smoke.Rate = 4
+	smoke.Speed = NumberRange.new(3, 5)
+	smoke.Acceleration = Vector3.new(0, 1.2, 0)
+	smoke.Drag = 0.42
+	smoke.WindAffectsDrag = true
+	smoke.SpreadAngle = Vector2.new(9, 9)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.RotSpeed = NumberRange.new(-26, 26)
+	smoke.Size = NumberSequence.new(size * 0.45, size * 3.5)
+	smoke.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.12, 1 - (opacity or 0.15)),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	smoke.Parent = part
 end
 

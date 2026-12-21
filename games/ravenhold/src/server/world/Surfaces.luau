@@ -12,7 +12,7 @@
 -- roof and dirt textures read as cartoons (moss painted in, black outlines, a
 -- blue tint, orange pebbles), so those surfaces use Roblox's own materials
 -- (an empty variant). Part colours multiply the texture; colours that looked
--- right in that test: rubble masonry rgb(150, 144, 134), Cobblestone
+-- right in that test: rubble masonry rgb(160, 154, 142), Cobblestone
 -- (128, 124, 116), a Slate or RoofShingles roof (84, 86, 90), Wood (90, 70, 52),
 -- Ground (112, 96, 76). Roblox's Limestone and Plaster render near white even
 -- at rgb(160, 154, 142), so they need darker colours still.
@@ -23,9 +23,10 @@ local M = Enum.Material
 
 -- The saved eight-stud swatch made individual stones nearly head-high.
 -- Set the scale before constructing the map, without editing the place.
-local masonry = game:GetService("MaterialService"):FindFirstChild("RH_RubbleStone", true)
+local materials = game:GetService("MaterialService")
+local masonry = materials:FindFirstChild("RH_RubbleStone3", true) or materials:FindFirstChild("RH_RubbleStone", true)
 if masonry and masonry:IsA("MaterialVariant") then
-	masonry.StudsPerTile = 4.5
+	masonry.StudsPerTile = 3.75
 end
 
 local Surfaces = {}
@@ -33,7 +34,7 @@ local Surfaces = {}
 Surfaces.list = {
 	-- Castle masonry
 	dressed = { material = M.Sandstone, variant = "" }, -- cut blocks around openings
-	ashlar = { material = M.Cobblestone, variant = "RH_RubbleStone" }, -- coursed wall masonry
+	ashlar = { material = M.Cobblestone, variant = if masonry then masonry.Name else "" }, -- coursed wall masonry
 	rubble = { material = M.Cobblestone, variant = "" }, -- rough footings, bridge piers, small stone
 	flagstone = { material = M.Slate, variant = "" }, -- walkways, keep floor, steps, copings
 	cobbles = { material = M.Pebble, variant = "RH_Cobbles" }, -- courtyard and road paving

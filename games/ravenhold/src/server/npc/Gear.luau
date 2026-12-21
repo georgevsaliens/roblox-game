@@ -15,6 +15,7 @@
 -- Ball here has one size and every Cylinder (its axis along local X) has
 -- equal Y and Z.
 
+local Heraldry = require(script.Parent.Parent.world.Heraldry)
 local Surfaces = require(script.Parent.Parent.world.Surfaces)
 
 export type Material = Enum.Material | string
@@ -29,7 +30,7 @@ Gear.COLORS = {
 	ROYAL_BLUE = Color3.fromRGB(52, 64, 92), -- woad
 	DEEP_BLUE = Color3.fromRGB(38, 46, 68),
 	GOLD = Color3.fromRGB(160, 124, 64), -- ochre yellow, or worn gilt on metal
-	STEEL = Color3.fromRGB(148, 151, 156),
+	STEEL = Color3.fromRGB(111, 115, 119),
 	IRON = Color3.fromRGB(92, 90, 88),
 	DARK_STEEL = Color3.fromRGB(72, 70, 68), -- blackened (fire-darkened) steel
 	MAIL = Color3.fromRGB(118, 119, 120),
@@ -93,9 +94,8 @@ local Z_AXIS = Vector3.zAxis
 local BALL = Enum.PartType.Ball
 local CYLINDER = Enum.PartType.Cylinder
 local WEDGE = Enum.PartType.Wedge
--- Turns a cylinder's axis (its local X) upright, or to run front to back.
+-- Turns a cylinder's axis (its local X) upright.
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
-local LENGTHWISE = CFrame.Angles(0, math.rad(90), 0)
 local SLIT = Color3.fromRGB(28, 26, 24) -- eye slits and breaths, in shadow
 local EYE = Color3.fromRGB(44, 34, 28)
 
@@ -178,19 +178,6 @@ function Gear.piece(
 	weld.Parent = part
 	part.Parent = rig
 	return part
-end
-
--- A shell slightly bigger than a body part (plate, mail, a tunic over it).
-function Gear.wrap(
-	rig: Model,
-	bodyName: string,
-	scale: Vector3,
-	color: Color3,
-	material: Material,
-	offset: Vector3?
-): Part
-	local body = Gear.body(rig, bodyName)
-	return Gear.piece(rig, bodyName, body.Size * scale, CFrame.new(offset or Vector3.zero), color, material)
 end
 
 -- How far the body part and the gear already welded to it reach from the
@@ -412,15 +399,21 @@ function Gear.sleeves(rig: Model, color: Color3, material: Material)
 		)
 		band(rig, upper, width * 0.76, arm.Y * 0.86, -arm.Y * 0.16, color, material)
 		if plate then
-			Gear.piece(
-				rig,
-				upper,
-				Vector3.new(0.19, width * 1.11, width * 1.11),
-				CFrame.new(inset, -arm.Y * 0.045, 0) * CFrame.Angles(0, 0, math.rad(90 - side.sign * 13)),
-				shade(color, 0.84),
-				material,
-				CYLINDER
-			)
+			-- Overlapping lames turn down toward the elbow.
+			for i = 0, 2 do
+				local span = width * (1.14 - i * 0.125)
+				local edge = CFrame.new(inset, -arm.Y * (0.02 + i * 0.135), 0)
+					* CFrame.Angles(0, 0, math.rad(90 - side.sign * (13 - 4 * i)))
+				Gear.piece(
+					rig,
+					upper,
+					Vector3.new(0.16, span, span),
+					edge,
+					shade(color, 0.76 + 0.09 * i),
+					material,
+					CYLINDER
+				)
+			end
 		end
 		band(rig, lower, wrist * 0.65, forearm.Y * 0.94, forearm.Y * 0.11, color, material)
 		band(
@@ -632,15 +625,15 @@ end
 -- A tabard over the chest and back, joined over the shoulders, with a skirt
 -- that hangs to the knee: folds at the back and front panels split by a riding
 -- vent, flaring a little and wrapping round the legs. An optional heraldic
--- charge in `emblem` (a chevron for Ravenhold, or a saltire), and a belt over
+-- charge in `emblem` (a raven for Ravenhold, or a saltire), and a belt over
 -- it.
-function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevron" | "saltire")?)
+function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("raven" | "saltire")?)
 	local torsoPart = Gear.body(rig, "UpperTorso")
 	local torso = torsoPart.Size
 	local t = 0.06
 	local width = torso.X * 0.8
 	if color == Gear.COLORS.ROYAL_BLUE then
-		color = shade(color, 1.21) -- let woad read in the shadow of the helmet
+		color = shade(color, 0.88) -- leave the gold thread visible in direct sun
 	end
 	local chestFront = reach(rig, torsoPart, -Z_AXIS) + t / 2 + 0.01
 	local chestBack = reach(rig, torsoPart, Z_AXIS) + t / 2 + 0.01
@@ -665,16 +658,27 @@ function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevr
 	-- The skirt. A panel's hinge is at the belt; it hangs `length` below it.
 	local panel = hips.X * 0.4
 	for _, s in { -1, 1 } do
+		local fold = CFrame.new(s * (panel / 2 + 0.015), top, -hipsFront)
+			* CFrame.Angles(math.rad(4), s * math.rad(-7), 0)
+			* CFrame.new(0, -length / 2, 0)
 		Gear.piece(
 			rig,
 			"LowerTorso",
 			Vector3.new(panel, length, t),
-			CFrame.new(s * (panel / 2 + 0.015), top, -hipsFront)
-				* CFrame.Angles(math.rad(4), s * math.rad(-7), 0)
-				* CFrame.new(0, -length / 2, 0),
-			color,
+			fold,
+			shade(color, if s == 1 then 0.89 else 1),
 			Enum.Material.Fabric
 		)
+		if emblem and charge ~= "saltire" then
+			Gear.piece(
+				rig,
+				"LowerTorso",
+				Vector3.new(panel, 0.067, 0.024),
+				fold * CFrame.new(0, -length / 2 + 0.115, -t / 2),
+				emblem,
+				Enum.Material.Fabric
+			)
+		end
 	end
 	-- Two rear folds turn in at the hips and flare away from the legs.
 	for _, sign in { -1, 1 } do
@@ -714,20 +718,24 @@ function Gear.tabard(rig: Model, color: Color3, emblem: Color3?, charge: ("chevr
 				)
 			end
 		else
-			-- A chevron: two bands meeting in a point on the chest.
-			local arm = torso.X * 0.42
-			local apex = torso.Y * 0.18
-			for i, sign in { -1, 1 } do
-				local center = Vector3.new(
-					sign * math.cos(math.rad(40)) * arm / 2,
-					apex - math.sin(math.rad(40)) * arm / 2,
-					z - 0.006 * i
-				)
+			local span = math.min(width, torso.Y * 1.16)
+			Heraldry.raven(function(x, y, w, h, angle, order)
+				local stitch = CFrame.new(x * span, y * span, z - 0.004 * order) * CFrame.Angles(0, 0, math.rad(angle))
 				Gear.piece(
 					rig,
 					"UpperTorso",
-					Vector3.new(0.17, arm, 0.04),
-					CFrame.new(center) * CFrame.Angles(0, 0, sign * math.rad(50)),
+					Vector3.new(w * span, h * span, 0.025),
+					stitch,
+					emblem,
+					Enum.Material.Fabric
+				)
+			end)
+			for _, sign in { -1, 1 } do
+				Gear.piece(
+					rig,
+					"UpperTorso",
+					Vector3.new(0.046, torso.Y, 0.025),
+					CFrame.new(sign * (width / 2 - 0.061), 0, z),
 					emblem,
 					Enum.Material.Fabric
 				)
@@ -899,11 +907,23 @@ function Gear.boots(rig: Model, color: Color3, material: Material?)
 		else
 			band(rig, shin, width * 0.81, calf.Y * 0.18, calf.Y * 0.3, shade(color, 1.3), mat)
 		end
+		-- A low vamp, flat welt and ankle behind the tongue, joined even
+		-- when the toe points down in the long stride of a running animation.
+		local toe = CFrame.new(0, -shoe.Y * 0.015, -shoe.Z * 0.09)
+		oval(rig, foot, Vector3.new(shoe.X * 0.76, shoe.Y * 0.87, shoe.Z * 1.02), toe, color, mat)
 		oval(
 			rig,
 			foot,
-			Vector3.new(shoe.X * 0.78, shoe.Y + width * 0.21, shoe.Z * 1.18),
-			CFrame.new(0, width * 0.105, -shoe.Z * 0.18),
+			Vector3.new(shoe.X * 0.81, shoe.Y * 0.31, shoe.Z * 1.05),
+			toe * CFrame.new(0, -shoe.Y * 0.33, 0),
+			Gear.COLORS.BLACK_CLOTH,
+			Enum.Material.Leather
+		)
+		oval(
+			rig,
+			foot,
+			Vector3.new(shoe.X * 0.74, shoe.Y * 1.14, shoe.Z * 0.68),
+			CFrame.new(0, shoe.Y * 0.24, shoe.Z * 0.09),
 			color,
 			mat
 		)
@@ -981,10 +1001,11 @@ end
 -- A closed great helm: a flat-topped drum with a face of two plates meeting
 -- in a ridge down the middle, an eye slit in each, breaths on the right and a
 -- reinforcing band round the crown, with an optional plume or horns
--- (7 parts, 10 with a plume, 11 with horns).
+-- and a riveted nasal over the join between the plates.
 function Gear.greatHelm(rig: Model, color: Color3, plume: Color3?, horns: boolean?)
 	local d = headSize(rig)
-	local rim = shade(color, 0.82)
+	local rim = shade(color, 0.64)
+	local brass = if plume == Gear.COLORS.ROYAL_BLUE then Gear.COLORS.GOLD else rim
 	Gear.piece(
 		rig,
 		"Head",
@@ -1016,16 +1037,39 @@ function Gear.greatHelm(rig: Model, color: Color3, plume: Color3?, horns: boolea
 			SLIT,
 			Enum.Material.SmoothPlastic
 		)
-		if s == 1 then
+		-- A brass brow above the sights and a rolled edge at the jaw.
+		for _, y in { 0.228, -0.47 } do
 			Gear.piece(
 				rig,
 				"Head",
-				Vector3.new(0.16 * d, 0.24 * d, 0.03),
-				plate * CFrame.new(half * 0.5, -0.24 * d, -0.012),
-				SLIT,
-				Enum.Material.DiamondPlate
+				Vector3.new(half * 1.05, 0.065 * d, 0.04),
+				plate * CFrame.new(s * half * 0.5, y * d, -0.014),
+				if y > 0 then brass else rim,
+				"steel"
 			)
 		end
+		-- Narrow staggered breaths follow each cheek plate.
+		for i = 1, 3 do
+			Gear.piece(
+				rig,
+				"Head",
+				Vector3.new(0.039, (0.23 - i * 0.022) * d, 0.026),
+				plate * CFrame.new(s * (0.064 + i * 0.093) * d, -0.195 * d, -0.009) * CFrame.Angles(0, 0, -s * 0.14),
+				SLIT,
+				Enum.Material.SmoothPlastic
+			)
+		end
+	end
+	Gear.piece(
+		rig,
+		"Head",
+		Vector3.new(0.092 * d, 1.06 * d, 0.068),
+		CFrame.new(0, 0.02 * d, ridgeZ - 0.018),
+		brass,
+		"steel"
+	)
+	for _, y in { -0.39, 0.25, 0.46 } do
+		Gear.piece(rig, "Head", Vector3.one * 0.065, CFrame.new(0, y * d, ridgeZ - 0.057), rim, "steel", BALL)
 	end
 	Gear.piece(
 		rig,
@@ -1137,43 +1181,41 @@ function Gear.hood(rig: Model, color: Color3)
 	)
 end
 
--- Long layered hair framing the face, for the princess (5 parts).
+-- The circlet sits forward of the parting. Sweep the hair back behind
+-- the ears, then down over the mantle in two tapered braids.
 function Gear.hair(rig: Model, color: Color3)
 	local d = headSize(rig)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.98 * d, 1.22 * d, 1.22 * d),
-		CFrame.new(0, 0.12 * d, 0.1 * d) * LENGTHWISE,
-		color,
-		Enum.Material.Fabric,
-		CYLINDER
-	)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.96 * d, 1.45 * d, 0.22 * d),
-		CFrame.new(0, -0.5 * d, 0.5 * d),
-		color,
-		Enum.Material.Fabric
-	)
-	Gear.piece(
-		rig,
-		"Head",
-		Vector3.new(0.82 * d, 0.9 * d, 0.2 * d),
-		CFrame.new(0, -1.55 * d, 0.53 * d),
-		shade(color, 0.9),
-		Enum.Material.Fabric
-	)
+	local cloth = Enum.Material.Fabric
+	oval(rig, "Head", Vector3.new(1.05, 1.16, 0.95) * d, CFrame.new(Vector3.new(0, 0.08, 0.18) * d), color, cloth)
 	for _, s in { -1, 1 } do
-		Gear.piece(
+		oval(
 			rig,
 			"Head",
-			Vector3.new(0.16 * d, 0.75 * d, 0.3 * d),
-			CFrame.new(s * 0.52 * d, -0.12 * d, -0.1 * d),
+			Vector3.new(0.67, 0.37, 0.69) * d,
+			CFrame.new(Vector3.new(s * 0.225, 0.423, -0.078) * d) * CFrame.Angles(0, 0, -s * 0.36),
 			color,
-			Enum.Material.Fabric
+			cloth
 		)
+		oval(
+			rig,
+			"Head",
+			Vector3.new(0.29, 0.98, 0.45) * d,
+			CFrame.new(Vector3.new(s * 0.437, -0.013, 0) * d) * CFrame.Angles(-0.35, 0, 0),
+			shade(color, 0.9),
+			cloth
+		)
+		for j = 1, 6 do
+			local k = (1 - j * 0.063) * d
+			local at = Vector3.new(s * (0.4 + j * 0.029), -0.24 - j * 0.169, 0.29 + j * 0.04)
+			oval(
+				rig,
+				"Head",
+				Vector3.new(0.31, 0.45, 0.37) * k,
+				CFrame.new(at * d) * CFrame.Angles(-0.2, 0, (-1) ^ j * 0.58),
+				shade(color, if j % 2 == 1 then 1.14 else 0.89),
+				cloth
+			)
+		end
 	end
 end
 
@@ -1211,13 +1253,54 @@ function Gear.circlet(rig: Model, color: Color3, jewel: Color3)
 	Gear.piece(
 		rig,
 		"Head",
-		Vector3.new(0.07, 1.08 * d, 1.08 * d),
+		Vector3.new(0.105, 1.19 * d, 1.19 * d),
 		CFrame.new(0, 0.3 * d, 0) * UPRIGHT,
 		color,
 		"steel",
 		CYLINDER
 	)
-	Gear.piece(rig, "Head", Vector3.one * 0.16, CFrame.new(0, 0.3 * d, -0.55 * d), jewel, Enum.Material.Glass, BALL)
+	Gear.piece(rig, "Head", Vector3.one * 0.16, CFrame.new(0, 0.3 * d, -0.623 * d), jewel, Enum.Material.Glass, BALL)
+end
+
+-- Fitted wool over a linen shift. The upper sleeves hang from the
+-- shoulder while the cuffs and hands turn with the forearm and wrist.
+function Gear.bodice(rig: Model, color: Color3, lining: Color3, skin: Color3)
+	local chest = dressedLimb(rig, "UpperTorso")
+	local gold = Gear.COLORS.GOLD
+	oval(rig, "UpperTorso", chest * Vector3.new(1.04, 1.32, 1.12), CFrame.new(0, -0.08, 0), color, "wool")
+	band(rig, "UpperTorso", chest.Z * 1.1, 0.28, chest.Y * 0.43, lining, "wool")
+	for _, s in SIDES do
+		local upper, lower, hand = s.name .. "UpperArm", s.name .. "LowerArm", s.name .. "Hand"
+		local arm = dressedLimb(rig, upper)
+		local wrist = dressedLimb(rig, lower)
+		local palm = dressedLimb(rig, hand)
+		local x = -s.sign * arm.X * 0.16
+		oval(rig, upper, arm * Vector3.new(0.82, 1.08, 0.87), CFrame.new(x, 0, 0), color, "wool")
+		oval(rig, upper, arm * Vector3.new(1.03, 0.57, 1.1), CFrame.new(x * 1.65, arm.Y * 0.27, 0), lining, "wool")
+		band(rig, lower, wrist.X * 0.65, wrist.Y * 1.14, 0, color, "wool")
+		band(rig, lower, wrist.X * 0.79, wrist.Y * 0.32, -wrist.Y * 0.32, color, "wool")
+		band(rig, lower, wrist.X * 0.81, 0.09, -wrist.Y * 0.45, gold, "wool")
+		oval(
+			rig,
+			hand,
+			Vector3.new(palm.X * 0.42, palm.Y + 0.23, palm.Z * 0.55),
+			CFrame.new(0, 0, 0),
+			skin,
+			Enum.Material.SmoothPlastic
+		)
+		local chain = CFrame.new(s.sign * 0.285, 0.23, -chest.Z * 0.54)
+			* CFrame.Angles(0, 0, math.rad(90 + s.sign * 32))
+		Gear.piece(rig, "UpperTorso", Vector3.new(0.065, 0.7, 0.055), chain, gold, "steel")
+	end
+	oval(rig, "UpperTorso", Vector3.new(0.23, 0.29, 0.11), CFrame.new(0, 0.066, -chest.Z * 0.58), gold, "steel")
+	oval(
+		rig,
+		"UpperTorso",
+		Vector3.new(0.15, 0.21, 0.09),
+		CFrame.new(0, 0.066, -chest.Z * 0.63),
+		Gear.COLORS.BLOOD,
+		Enum.Material.Glass
+	)
 end
 
 -- A long gown from the waist to the floor: an outer skirt of eight flared

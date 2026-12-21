@@ -15,6 +15,7 @@ local controllers: { Controller } = {
 	require(folder.TutorialController),
 	require(folder.SummaryController),
 	require(folder.EffectsController),
+	require(folder.SceneryController),
 	require(folder.AimController),
 	require(folder.WeaponController),
 }

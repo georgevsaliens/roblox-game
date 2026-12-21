@@ -20,7 +20,6 @@ local looks: { [string]: Look } = {}
 
 -- Invaders ------------------------------------------------------------------
 -- The Black Banner: charcoal-brown and madder red, with a saltire on their tabards.
--- Part counts are gear only (each look stays at 60 or fewer); the weapon is extra.
 
 -- A bearded raider in a hood, a dull wool tunic and a madder sash.
 looks.raider = {
@@ -243,7 +242,7 @@ looks.ram = {
 }
 
 -- Ravenhold's troops ----------------------------------------------------------
--- Woad blue and ochre, with an ochre chevron on their tabards.
+-- Woad blue and ochre, with an ochre raven on their tabards.
 
 -- An undyed quilted coat, a plain woad tabard and a kettle hat.
 looks.militia = {
@@ -259,7 +258,7 @@ looks.militia = {
 	end,
 }
 
--- A mail hauberk, a woad tabard with the ochre chevron, a coif and nasal helm,
+-- A mail hauberk, a woad tabard with the ochre raven, a coif and nasal helm,
 -- a round shield.
 looks.man_at_arms = {
 	scale = 1,
@@ -276,7 +275,7 @@ looks.man_at_arms = {
 	end,
 }
 
--- Steel plate, the chevron tabard, a great helm with a woad plume, a kite
+-- Steel plate, the raven tabard, a great helm with a woad plume, a kite
 -- shield.
 looks.royal_knight = {
 	scale = 1.08,
@@ -302,37 +301,7 @@ looks.princess = {
 		local gown = Color3.fromRGB(50, 64, 100)
 		local cream = Color3.fromRGB(190, 180, 156)
 		Gear.outfit(rig, skin, gown, gown, gown, gown)
-		local torso = Gear.body(rig, "UpperTorso").Size
-		local bodice = Gear.wrap(rig, "UpperTorso", Vector3.new(1.04, 1.02, 1.08), gown, "wool")
-		-- A gold band along the neckline.
-		Gear.piece(
-			rig,
-			"UpperTorso",
-			Vector3.new(torso.X * 0.7, 0.1, 0.04),
-			CFrame.new(0, torso.Y * 0.42, -bodice.Size.Z / 2 - 0.02),
-			C.GOLD,
-			"wool"
-		)
-		-- Bell sleeves that open below the elbow.
-		for _, side in { "Left", "Right" } do
-			local arm = Gear.body(rig, side .. "LowerArm").Size
-			Gear.wrap(
-				rig,
-				side .. "LowerArm",
-				Vector3.new(1.08, 0.9, 1.08),
-				gown,
-				"wool",
-				Vector3.new(0, arm.Y * 0.05, 0)
-			)
-			Gear.piece(
-				rig,
-				side .. "LowerArm",
-				Vector3.new(arm.X * 1.45, 0.5, arm.Z * 1.5),
-				CFrame.new(0, -arm.Y / 2 + 0.05, 0.12),
-				gown,
-				"wool"
-			)
-		end
+		Gear.bodice(rig, gown, cream, skin)
 		Gear.gown(rig, gown, cream, C.GOLD)
 		-- A gold girdle at the waist with a long end hanging down the front of the
 		-- skirt (Gear.gown's outer panels start 0.12 out from the hips and flare 13°).

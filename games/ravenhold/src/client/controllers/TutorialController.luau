@@ -154,7 +154,7 @@ local function objectiveFor(step: Tutorial.Step): Objective
 	elseif step == "build" then
 		return {
 			title = "Build a defence",
-			body = `Follow the beam to a glowing pad on the road and {InputWords.interact(kind)} to lay Caltrops. They slow and wound invaders.`,
+			body = `Follow the beam to a gold-marked pad on the road and {InputWords.interact(kind)} to lay Caltrops. They slow and wound invaders.`,
 			target = nearestEmptyFieldPad(),
 		}
 	end
@@ -443,11 +443,11 @@ local function buildPointer()
 	beam.Attachment1 = targetAttachment
 	beam.Color = ColorSequence.new(Colors.goldLight, Colors.gold)
 	beam.Transparency = NumberSequence.new(0.7, 0.28)
-	beam.LightEmission = 0.5
+	beam.LightEmission = 0.16
 	beam.LightInfluence = 0
 	beam.FaceCamera = true
-	beam.Width0 = 0.12
-	beam.Width1 = 0.38
+	beam.Width0 = 0.07
+	beam.Width1 = 0.18
 	beam.Enabled = false
 	beam.Parent = targetPart
 
@@ -462,13 +462,13 @@ local function buildPointer()
 	local ring = Instance.new("Frame")
 	ring.AnchorPoint = Vector2.new(0.5, 0.5)
 	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromOffset(64, 64)
+	ring.Size = UDim2.fromOffset(44, 44)
 	ring.BackgroundColor3 = Colors.wood
 	ring.BackgroundTransparency = 0.2
 	Ui.round(ring)
-	Ui.stroke(ring, Colors.goldLight, 4)
+	Ui.stroke(ring, Colors.goldLight, 2)
 	ring.Parent = marker
-	local arrow = Ui.label(ring, "▼", 38, Fonts.heavy, Colors.goldLight)
+	local arrow = Ui.label(ring, "▼", 26, Fonts.heavy, Colors.goldLight)
 	arrow.Size = UDim2.fromScale(1, 1)
 	arrow.TextStrokeTransparency = 0.3
 	marker.Parent = targetPart

@@ -17,6 +17,7 @@
 -- face (negative is inside the wall).
 
 local Build = require(script.Parent.Build)
+local PropsKit = require(script.Parent.PropsKit)
 local Surfaces = require(script.Parent.Surfaces)
 
 local Kit = {}
@@ -26,17 +27,19 @@ local rgb = Build.rgb
 -- Part colours multiply the surface textures. Stone keeps to three tones
 -- close in rendered value. Sandstone needs a much darker tint than rubble.
 Kit.colors = {
-	stone = rgb(150, 144, 134), -- wall faces
-	light = rgb(89, 85, 79), -- dressings: copings, quoins, string courses, jambs
-	dark = rgb(141, 135, 126), -- plinths and grime
+	stone = rgb(160, 154, 142), -- wall faces
+	light = rgb(84, 80, 74), -- dressings: copings, quoins, string courses, jambs
+	dark = rgb(150, 145, 135), -- weathered courses in the wall texture
+	foot = rgb(69, 66, 61), -- bare Cobblestone renders much brighter than the coursed wall
+	splay = rgb(73, 70, 65),
 	-- Walk flagstones: worn grey-brown, darker than the walls (Slate renders
 	-- light, and at 156, 150, 140 it read pinkish-white in the sun).
 	paving = rgb(122, 116, 107),
 	worn = rgb(108, 103, 95), -- the path feet have worn down the middle of a walk
 	-- Not a stone tone: rain and soot streaks under drains, loops and spouts.
 	grime = rgb(124, 118, 110),
-	patch = rgb(157, 149, 136), -- repairs in a warmer stone, in the rubble surface
-	recess = rgb(23, 22, 21), -- the shadowed inside of loops and putlog holes
+	patch = rgb(166, 157, 143), -- repairs in a warmer stone, in the rubble surface
+	recess = rgb(39, 37, 35), -- the shadowed inside of loops and putlog holes
 	planks = rgb(140, 132, 124), -- weathered oak boards (the texture carries the brown)
 	beam = rgb(88, 72, 58), -- weathered grey-brown timber
 	iron = rgb(170, 166, 160),
@@ -364,7 +367,7 @@ function Kit.drumBatter(parent: Instance, d: Drum, angle: number, y0: number, y1
 	local outer = d.radius + depth
 	local width = 2 * outer * math.tan(math.pi / d.sides) + 0.08
 	local frame = Kit.drumFrame(d, angle, (y0 + y1) / 2, depth / 2)
-	Kit.wedge(parent, "Batter", v(width, y1 - y0, depth), frame, "ashlar", Kit.colors.dark)
+	Kit.wedge(parent, "Batter", v(width, y1 - y0, depth), frame, "rubble", Kit.colors.foot)
 end
 
 ---------------------------------------------------------------------------
@@ -400,7 +403,7 @@ end
 function Kit.plinth(parent: Instance, f: Face, a0: number, a1: number, top: number, depth: number)
 	local height = top + 1
 	local frame = Kit.frame(f, (a0 + a1) / 2, -1 + height / 2, depth / 2)
-	Kit.wedge(parent, "Plinth", v(math.abs(a1 - a0), height, depth), frame, "ashlar", Kit.colors.dark)
+	Kit.wedge(parent, "Plinth", v(math.abs(a1 - a0), height, depth), frame, "rubble", Kit.colors.foot)
 	Kit.slab(parent, f, "PlinthCourse", a0, a1, top - 0.2, top + 0.25, -0.1, 0.45, "dressed", Kit.colors.light, "trim")
 	local half = math.abs(a1 - a0) / 2
 	local course = Kit.frame(f, (a0 + a1) / 2, 0)
@@ -442,10 +445,11 @@ function Kit.streak(
 		top,
 		o - 0.05,
 		o + 0.07,
-		nil,
+		"ashlar",
 		Kit.colors.grime,
 		"decor"
-	)
+	).Transparency =
+		0.57
 end
 
 -- A moulded string course along a face at y: one band.
@@ -491,7 +495,7 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 	local c = Kit.colors
 	local h = height / 2
 	local slit = 0.4
-	local reveal = 0.42 -- how far the splayed reveals stand out of the face
+	local reveal = 0.145 -- how far the splayed reveals stand out of the face
 	local mouth = 0.62 -- half the splay's width at the face line
 	Kit.onFace(parent, frame, "Loop", -slit / 2, slit / 2, -h, h, -0.05, 0.1, nil, c.recess, "decor")
 	if cross then
@@ -504,10 +508,10 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 		Kit.block(
 			parent,
 			"LoopReveal",
-			v(length, height, 0.16),
+			v(length, height, 0.09),
 			frame * CFrame.new(side * mid, 0, -reveal / 2) * CFrame.Angles(0, side * angle, 0),
-			"dressed",
-			c.light,
+			"rubble",
+			c.splay,
 			"trim"
 		)
 	end
@@ -521,8 +525,8 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 		h + 0.4,
 		-0.05,
 		reveal,
-		"dressed",
-		c.light,
+		"rubble",
+		c.splay,
 		"trim"
 	)
 	Kit.onFace(
@@ -535,8 +539,8 @@ function Kit.loop(parent: Instance, frame: CFrame, height: number, cross: boolea
 		-h,
 		-0.05,
 		reveal + 0.08,
-		"dressed",
-		c.light,
+		"rubble",
+		c.splay,
 		"trim"
 	)
 end
@@ -546,7 +550,12 @@ end
 function Kit.window(parent: Instance, frame: CFrame, width: number, height: number)
 	local c = Kit.colors
 	local w, h = width / 2, height / 2
-	Kit.onFace(parent, frame, "Window", -w, w, -h, h, -0.05, 0.03, nil, c.recess, "decor")
+	local pane = Kit.onFace(parent, frame, "Window", -w, w, -h, h, -0.05, 0.03, nil, c.recess, "decor")
+	PropsKit.pane(pane, false)
+	pane:AddTag("RavenholdCasement")
+	for _, y in { -h / 3, h / 3 } do
+		Kit.onFace(parent, frame, "SaddleBar", -w, w, y - 0.04, y + 0.04, 0.03, 0.1, "iron", c.iron, "decor")
+	end
 	Kit.onFace(parent, frame, "WindowBar", -0.07, 0.07, -h, h, 0.03, 0.12, "iron", c.iron, "decor")
 	Kit.onFace(parent, frame, "Reveal", -w - 0.5, -w, -h, h, -0.05, 0.45, "dressed", c.light, "trim")
 	Kit.onFace(parent, frame, "Reveal", w, w + 0.5, -h, h, -0.05, 0.45, "dressed", c.light, "trim")
@@ -692,8 +701,11 @@ function Kit.sconce(parent: Instance, mount: CFrame, options: LightOptions?)
 	fire.Parent = head
 	local light = Instance.new("PointLight")
 	light.Range = opts.range or 14
-	light.Brightness = opts.brightness or 1.1
-	light.Color = c.fireLight
+	local full = opts.brightness or 1.1
+	light.Brightness = full * 0.38
+	light:SetAttribute("FullLight", full)
+	light:AddTag("RavenholdTorch")
+	light.Color = rgb(255, 183, 112)
 	light.Shadows = opts.shadows == true
 	light.Parent = head
 end

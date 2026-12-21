@@ -8,15 +8,14 @@ Ravenhold is the exception the repo note `git-and-rojo.md` allows: the whole map
 `WorldService` at server start from `config/MapLayout`, with scenery placement
 checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
 
-- **Why:** the map is large and generated (about 19,500 parts after the valley redesign, under the 20,000 budget in
-  `art-direction.md`, plus
-  the terrain height map that `Ground.luau` writes), and the
-  gameplay rules (roads, pads, posts, the breach route) read the same layout
-  table, so building both from one table keeps them in step and reviewable as
-  text.
-- **What it removes:** at start it deletes the place's `Baseplate` and every
-  `SpawnLocation`, then adds one invisible spawn at `MapLayout.PLAYER_SPAWN`.
-  Anything placed by hand in Studio is not part of the game.
+- **Why.** The height map and gameplay rules share the same layout for
+  roads, pads, posts and the breach route. Building them together keeps
+  them in step and reviewable as text.
+- **Startup.** Leave the template floor in place until `Ground.build()`
+  finishes. A player can join during the yielding terrain build and fall
+  through the world if the baseplate is removed first. WorldService then
+  removes the template baseplate and spawns and adds one invisible spawn
+  at `MapLayout.PLAYER_SPAWN`.
 - **Seeing it:** the map exists only in a playtest, so screenshots and
   thumbnails must be taken in Play (Client view), not in Edit.
 - **Courtyard clutter:** each cluster added in round 2 stands inside its own
@@ -24,8 +23,8 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   against `WorldPlan.COURTYARD_KEEP_CLEAR` and the buildings. Add new clutter
   as a new box there, clear of the others.
 - **Courtyard floor:** `CourtyardGround.luau` lays one packed-earth floor over
-  the whole bailey (hiding the terrain) and carries the cobbled paths, gutters,
-  ruts and puddles; all flat and pass-through. The barracks and bakehouse are
+  the whole bailey (hiding the terrain) with worn cobbles, broken setts,
+  matte drains and shallow puddles. These layers are pass-through. The barracks and bakehouse are
   `CourtyardKit.house`s on the old footprints; the training-yard fences are two
   more `CourtyardPlan` boxes.
 - **Colliding sheds:** the six lean-tos in `CourtyardSheds.luau` collide and
@@ -48,7 +47,9 @@ checked by `logic/WorldPlan`. Nothing of the map is saved in the place.
   between the river and the hills. Forest trees and rocks are kept out of it
   (apart from a few hedgerow oaks placed by `OutsideField`), so the fields,
   walls and hedges read as open country. Change the band there, not in the tree
-  or field code.
+  or field code. The extra hillside stands use a separate seed and no
+  colliders. Keep them off steep rock faces. Large boulders placed halfway
+  up a cliff looked like floating shelves from the bridge.
 
 - **Exploration routes.** Keep the siege corridors flat. Valley.height shapes
   the abbey hill, mill bank and waterfall outside the combat roads. Valley.reserved

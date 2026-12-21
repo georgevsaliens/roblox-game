@@ -565,14 +565,24 @@ local function wallSection(parent: Instance, cf: CFrame, length: number, tumbled
 	end
 	Kit.block(parent, "rubble", Vector3.new(2, 2.4, length + 0.1), at(cf, 0, 0.8, 0), stone)
 	Kit.block(parent, "rubble", Vector3.new(1.5, 0.8, length + 0.05), at(cf, 0, 2.4, 0), Build.vary(stone, 0.02))
-	Kit.block(
-		parent,
-		"rubble",
-		Vector3.new(1.05, 0.55, length),
-		at(cf, 0, 3.05, 0),
-		Build.vary(Color3.new(stone.R * 0.92, stone.G * 0.92, stone.B * 0.92), 0.02),
-		"decor"
-	)
+	-- Keep the load-bearing wall continuous. Stand individual coping
+	-- stones on edge with different pitches and depths of bedding.
+	local coping = Build.vary(Color3.new(stone.R * 0.92, stone.G * 0.92, stone.B * 0.92), 0.02)
+	local count = math.max(1, math.round(length / 1.35))
+	local span = length / count
+	for i = 1, count do
+		local lean = math.noise(cf.X * 0.7, cf.Z * 0.7, i * 0.37)
+		local h = 0.74 + 0.56 * lean
+		Kit.block(
+			parent,
+			"rubble",
+			Vector3.new(1.12 + lean * 0.4, h, span * 0.97),
+			at(cf, lean * 0.22, 2.64 + h / 2, (i - 0.5) * span - length / 2)
+				* CFrame.Angles(0.28 * lean, -0.22 * lean, 0.14 * lean),
+			coping:Lerp(stone, math.abs(lean)),
+			"decor"
+		)
+	end
 end
 
 -- Stagger the bushes across the boundary, with taller stretches
@@ -1000,13 +1010,25 @@ local function wheat(parent: Instance, x0: number, x1: number, zs: number, zn: n
 		-- tip together where rain has beaten the crop down.
 		local height = Kit.range(1.9, 2.4)
 		local straw = Build.vary(WHEAT, 0.035)
-		local run = length * cut / 3
-		for i = 1, 3 do
+		local count = math.ceil(length * cut / 2.4)
+		local run = length * cut / count
+		for i = 1, count do
 			local z = length / 2 - (i - 0.5) * run
 			local bend = math.noise(cf.X / 8, (cf.Z + z) / 7, 3.3)
-			local h = height + bend * 0.75
-			local foot = at(cf, -0.18, -0.24, z) * CFrame.Angles(0.12 * bend, 0, -0.16 + bend * 0.28)
-			Kit.block(model, M.Grass, Vector3.new(2.3, h, run + 0.1), at(foot, 0, h / 2, 0), straw, "decor")
+			for _, side in { -1, 1 } do
+				local tuft = math.noise(cf.X + 0.45 * side, (cf.Z + z) * 0.7, 2.5)
+				local h = height + bend * 0.9 + tuft * 0.68
+				local foot = at(cf, 0.65 * side - 0.18, -0.25, z + tuft * 0.36)
+					* CFrame.Angles(0.32 * tuft, 0.19 * tuft, -0.16 + bend * 0.28)
+				Kit.block(
+					model,
+					M.Grass,
+					Vector3.new(1.35, h, run + 0.1),
+					at(foot, 0, h / 2, 0),
+					straw:Lerp(STOOK, math.abs(tuft)),
+					"decor"
+				)
+			end
 		end
 	end)
 end

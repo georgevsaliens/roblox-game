@@ -347,7 +347,15 @@ local THICKETS = {
 	{ -48, -82, 1.9, -15 },
 	{ 39, -89, 2.1, 24 },
 	{ -101, -98, 3.6, 8 },
+	-- Discontinuous strands of scrub and shingle above the waterline.
 	{ -87, -121, 2.5, 4 },
+	{ -69, -120, 3.6, -30 },
+	{ -51, -123, 2.6, 8 },
+	{ -40, -115, 1.9, 52 },
+	{ 39, -121, 3.1, 16 },
+	{ 57, -116, 2.4, 65 },
+	{ 85, -121, 3.9, 28 },
+	{ 92, -120, 2.6, -6 },
 	{ 97, -111, 2, 25 },
 	{ 110, -76, 3.2, -37 },
 	{ -12, -120, 2.5, 78 },
@@ -382,6 +390,39 @@ local function thickets(parent: Instance)
 	end
 end
 
+-- Broken stands along the toes of the cliffs and in the saddle behind
+-- the castle. The steep rock faces between them stay bare. These saved
+-- trees and their understorey are scenery, clear of the open ground.
+local function hillside(parent: Instance)
+	local rng = Random.new(377)
+	for _, side in { -1, 1 } do
+		for i = 1, 18 do
+			local rear = i > 12
+			local cx = side * (if rear then rng:NextNumber(20, 128) else rng:NextNumber(111, 147))
+			local cz = if rear then rng:NextNumber(125, 159) else rng:NextNumber(-38, 99)
+			for _ = 1, rng:NextInteger(5, 10) do
+				local x = cx + rng:NextNumber(-19, 19)
+				local z = cz + rng:NextNumber(-19, 19)
+				if openDistance(x, z) < 7 or Valley.reserved(x, z) then
+					continue
+				end
+				local y = Ground.heightAt(x, z)
+				local foot = Kit.groundUnder(x, z, 2)
+				if y - foot > 2.4 then
+					continue
+				end
+				local angle = CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+				local isOak = y < 25 and rng:NextNumber() < 0.28
+				local h = rng:NextNumber(17, if isOak then 29 else 46)
+				Kit.asset(if isOak then "OakTree" else "PineTree", parent, CFrame.new(x, foot - 0.8, z) * angle, h)
+				if h < 25 then
+					Kit.asset("Bush", parent, CFrame.new(x, foot - 0.5, z) * angle, rng:NextNumber(3, 6))
+				end
+			end
+		end
+	end
+end
+
 function OutsideTrees.build(map: Instance)
 	local forest = Build.model("Forest", map)
 	local floor = Build.model("Undergrowth", map)
@@ -407,6 +448,7 @@ function OutsideTrees.build(map: Instance)
 		end
 	end
 	thickets(Build.model("Thickets", map))
+	hillside(Build.model("Hillside", map))
 end
 
 return OutsideTrees

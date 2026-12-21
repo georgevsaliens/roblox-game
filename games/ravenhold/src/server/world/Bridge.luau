@@ -75,7 +75,7 @@ local DRESSED = rgb(134, 129, 120)
 local DRESSED_ALT = rgb(129, 124, 116)
 local SOFFIT = rgb(124, 119, 111)
 local WET_STONE = rgb(116, 111, 103)
-local COBBLE = rgb(122, 116, 106)
+local COBBLE = rgb(101, 96, 88)
 
 local function v(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, z)
@@ -96,7 +96,7 @@ end
 
 local function deck(model: Model)
 	box(model, "rubble", v(-WALK, BASE, B.minZ), v(WALK, DECK - 0.2, B.maxZ), STONE)
-	box(model, "cobbles", v(-KERB, DECK - 0.2, B.minZ), v(KERB, DECK, B.maxZ), COBBLE)
+	box(model, "rubble", v(-KERB, DECK - 0.2, B.minZ), v(KERB, DECK, B.maxZ), COBBLE)
 	for _, side in { -1, 1 } do
 		local a, b = side * KERB, side * WALK
 		box(model, "flagstone", v(math.min(a, b), DECK - 0.2, B.minZ), v(math.max(a, b), DECK, B.maxZ), DRESSED)
@@ -108,7 +108,7 @@ local function deck(model: Model)
 		local ramp = Kit.piece(
 			model,
 			"wedge",
-			"cobbles",
+			"rubble",
 			v(WALK * 2, DECK, 4),
 			CFrame.lookAt(centre, centre + v(0, 0, out)),
 			COBBLE,

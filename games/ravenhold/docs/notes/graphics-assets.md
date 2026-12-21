@@ -10,13 +10,16 @@ content live only in the saved place, because they are uploaded assets:
   MaterialVariants named `RH_*` (the names in `src/server/world/Surfaces.luau`),
   each with three alternates (`RH_AshlarStone1` to `3`, and so on). Tiling is set
   per surface: armour 1.5–3 studs, wood and roofs 6, stone and ground 8–10.
-  To swap in an alternate, rename it in the place; code uses only the plain name.
+  Most surfaces use the plain name. Wall masonry selects its alternate in code.
   Round 3 dropped six of them from `Surfaces.luau` (RH_AshlarStone,
   RH_Flagstone, RH_OakBeam, RH_SlateRoof, RH_Dirt, and RH_Thatch is on notice):
   side by side in Play they read as cartoon textures, and Roblox's own
   Cobblestone, Slate, Wood, RoofShingles and Ground looked real. Wall stone uses
-  RH_RubbleStone. At runtime Surfaces changes its tile from 8 to 4.5 studs
-  so the stones are in scale beside a knight. Keep upright cylinder textures
+  `RH_RubbleStone3` with a runtime tile of 3.75 studs. In the gate and
+  keep views this produced finer, less contrasty courses beside a knight.
+  Fall back to `RH_RubbleStone` or bare Cobblestone. The bridge deck
+  and courtyard paths use bare Cobblestone because `RH_Cobbles` looked wet
+  in full daylight. Keep upright cylinder textures
   off the gatehouse front because they turn the courses vertical. Flat facing
   panels carry the courses horizontally. The unused variants stay in the place, harmless.
   Steel is the exception: `steel` in Surfaces uses Roblox's own Metal with no
@@ -51,5 +54,6 @@ ridge tents. There is no Catapult: neither the generator nor the store had a rea
 so world code builds its own from parts.
 
 If the place loses these (a new place, or a reset), the world still builds:
-every caller of `Assets.place` has a part-built fallback, and an unknown
-`MaterialVariant` name renders as the plain base material.
+the main forest and props have part-built fallbacks. Optional undergrowth
+and hillside stands are omitted. An unknown `MaterialVariant` name renders
+as the plain base material.

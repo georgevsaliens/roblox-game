@@ -6,7 +6,7 @@ Agents move items between sections as they work; humans reorder "Next".
 ## In progress
 
 - [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
-- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Also merged: walls and gatehouse redesign (crenel sills at walk + 3, embrasures at the pads; N2 and N3 moved to x +-26); fixed the world failing to build (Sky wrote LightingStyle); review fixes (any finite aim point, arrows lean over parapets, faster path worker). Fixed world views checked in Studio. Left: close-ups of the soldier and invader and a playtest of the bow and archers on the wall walk.
+- [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Also merged: walls and gatehouse redesign (crenel sills at walk + 3, embrasures at the pads; N2 and N3 moved to x +-26); fixed the world failing to build (Sky wrote LightingStyle); review fixes (any finite aim point, arrows lean over parapets, faster path worker). Fixed world views and close-ups of the soldier and invader checked in Studio. The bow and archers on the wall walk still need a playtest.
 
 ## Next
 
@@ -27,6 +27,8 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
 
 ## Done
+
+- [x] [Codex] Reworked Ravenhold’s stonework, light, flags, market, terrain, armour, weapons and build markers. Compared fixed cameras, daylight and dusk in Studio. Verified all four armour tiers, hiring, the sally port and a wave 11 respawn. Check phone performance in a large wave and appearance to a second client before release.
 
 - [x] Redesign the valley, open the great hall, rebuild the square and spread soldiers across fights
 

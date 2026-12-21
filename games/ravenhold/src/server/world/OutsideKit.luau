@@ -350,15 +350,7 @@ function Kit.fire(part: BasePart, size: number)
 	fire.Parent = part
 end
 
--- Thin grey smoke rising from a part.
-function Kit.smoke(part: BasePart, size: number, opacity: number)
-	local smoke = Instance.new("Smoke")
-	smoke.Size = size
-	smoke.Opacity = opacity
-	smoke.RiseVelocity = 5
-	smoke.Color = Kit.colors.smoke
-	smoke.Parent = part
-end
+Kit.smoke = Build.smoke
 
 -- An iron lantern with warm glass, centred at `centre` (about 1.4 tall:
 -- 0.56 below the centre, 0.8 above), lit with one light.
