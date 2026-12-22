@@ -1,0 +1,110 @@
+0.0 PHASE Wave wave 1 left 8
+1.9 BOON plunder of drillmaster,thorned_mail,plunder
+1.9 FIRST boon
+4.7 FIRST contact
+10.2 FIRST dodge
+11.3 FIRST swing
+11.4 FIRST hit
+12.1 FIRST hurt
+12.8 FIRST kill
+19.0 NOTIFY streak RELENTLESS|5
+19.0 NOTIFY levelup 2
+19.0 FIRST levelup
+24.5 NOTIFY banner WAVE 1 CLEARED|+38 gold for every knight
+24.5 FIRST wave_cleared
+25.6 BOON siege_engineer of plunder,keen_edge,siege_engineer
+26.5 NOTIFY omen The Paymaster|Their paymaster marches with the horde. Bring him down before he flees with the gold!
+26.8 PHASE Prepare wave 2 left 0
+28.2 BUY armor mail true Bought Mail Hauberk!
+28.2 FIRST purchase
+28.5 READY wave 2
+32.6 NOTIFY gold +27
+32.6 NOTIFY alert Footmen carry shields: strike hard and often!
+32.6 NOTIFY banner WAVE 2|The Black Banner attacks!
+32.8 PHASE Wave wave 2 left 12
+41.8 NOTIFY perfect 
+42.9 FIRST fury
+59.9 NOTIFY alert The paymaster is running! Catch him before he is over the bridge!
+61.0 NOTIFY toast The Paymaster has fallen! +56 gold for every knight
+65.9 NOTIFY perfect 
+66.6 NOTIFY streak RELENTLESS|5
+66.6 NOTIFY levelup 3
+67.4 NOTIFY perfect 
+167.4 NOTIFY banner WAVE 2 CLEARED|+46 gold for every knight
+169.0 BOON keen_edge of field_dressing,plunder,keen_edge
+169.4 NOTIFY omen The Horde Swells|Half as many again, but weaker. Cut wide!
+169.5 PHASE Prepare wave 3 left 0
+171.0 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+171.4 READY wave 3
+175.5 NOTIFY gold +27
+175.5 NOTIFY alert Enemy archers! They can shoot knights on the walls.
+175.5 NOTIFY banner WAVE 3|The Black Banner attacks!
+175.6 PHASE Wave wave 3 left 20
+185.4 NOTIFY perfect 
+208.6 NOTIFY perfect 
+209.3 NOTIFY streak RELENTLESS|5
+216.0 NOTIFY perfect 
+216.2 NOTIFY toast Rowena the Swift has fallen! +16 gold for every knight
+217.6 NOTIFY perfect 
+226.2 NOTIFY streak UNBROKEN|10
+227.6 NOTIFY levelup 4
+246.3 NOTIFY banner WAVE 3 CLEARED|+54 gold for every knight
+247.8 BOON burning_blade of wide_arc,fleet_foot,burning_blade
+248.3 NOTIFY omen The Paymaster|Their paymaster marches with the horde. Bring him down before he flees with the gold!
+248.6 PHASE Prepare wave 4 left 0
+250.0 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+250.3 BUY troop militia true Militia Spearman hired! They will follow you.
+250.6 READY wave 4
+254.8 NOTIFY gold +27
+254.8 NOTIFY alert Spearmen strike from farther away. Get in close!
+254.8 NOTIFY banner WAVE 4|The Black Banner attacks!
+254.8 PHASE Wave wave 4 left 18
+263.6 NOTIFY perfect 
+273.0 NOTIFY streak RELENTLESS|5
+275.4 NOTIFY alert The paymaster is running! Catch him before he is over the bridge!
+290.9 NOTIFY toast The paymaster got away with the gold
+295.2 NOTIFY streak RELENTLESS|5
+381.8 NOTIFY alert The gate is weakening!
+423.1 NOTIFY alert The gate is about to break!
+463.0 NOTIFY alert The gate has fallen! Defend the Princess!
+469.3 NOTIFY alert The Princess is under attack!
+479.4 NOTIFY alert The Princess is under attack!
+483.5 NOTIFY banner WAVE 4 CLEARED|+62 gold for every knight
+484.6 BOON executioner of executioner,stout_heart,ravens_hunger
+485.5 NOTIFY omen Elara's Blessing|The Princess prays for you: +25% damage, and Valour fills twice as fast.
+485.5 PHASE Prepare wave 5 left 0
+487.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+487.5 BUY troop militia true Militia Spearman hired! They will follow you.
+487.8 READY wave 5
+492.0 NOTIFY oath Start 4 waves early|40
+492.0 NOTIFY gold +26
+492.0 NOTIFY alert A BATTERING RAM! Destroy it before it smashes the gate!
+492.0 NOTIFY banner WAVE 5|Skarde Redhand leads the horde!
+492.1 PHASE Wave wave 5 left 24
+501.0 NOTIFY perfect 
+502.4 NOTIFY levelup 5
+503.6 NOTIFY streak RELENTLESS|5
+514.1 NOTIFY perfect 
+517.1 NOTIFY banner Skarde Redhand|has come for the Princess!
+532.5 NOTIFY oath Defeat a boss|80
+532.5 NOTIFY banner Skarde Redhand has fallen!|Ravenhold cheers
+537.9 NOTIFY perfect 
+539.3 NOTIFY streak RELENTLESS|5
+546.5 NOTIFY perfect 
+548.4 NOTIFY streak UNBROKEN|10
+568.7 NOTIFY oath Clear wave 5|60
+568.7 NOTIFY banner WAVE 5 CLEARED|+70 gold for every knight
+570.0 BOON stout_heart of hawk_eye,stout_heart,siege_engineer
+570.7 NOTIFY omen The Iron Company|Veterans in good steel. Slower, tougher, and worth 50% more gold.
+570.8 PHASE Prepare wave 6 left 0
+572.3 BUY weapon longsword true Bought Longsword!
+572.6 BUY troop militia true Militia Spearman hired! They will follow you.
+572.9 READY wave 6
+577.0 NOTIFY gold +27
+577.0 NOTIFY alert Berserkers! Fast and furious. Stand together!
+577.0 NOTIFY banner WAVE 6|The Black Banner attacks!
+577.1 PHASE Wave wave 6 left 22
+586.8 NOTIFY perfect 
+590.2 NOTIFY perfect 
+590.4 NOTIFY levelup 6
+595.5 NOTIFY streak RELENTLESS|5

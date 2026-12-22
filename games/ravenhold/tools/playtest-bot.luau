@@ -176,6 +176,13 @@ local direction = Vector3.zero
 RunService:BindToRenderStep("RavenholdBot", Enum.RenderPriority.Input.Value + 5, function()
 	player:Move(direction, false)
 end)
+-- RenderStepped stands still while Studio does not draw (a locked screen), so walk from Heartbeat too.
+table.insert(
+	connections,
+	RunService.Heartbeat:Connect(function()
+		player:Move(direction, false)
+	end)
+)
 
 local function headFor(root, goal, stopAt)
 	local offset = flat(goal - root.Position)
@@ -199,6 +206,21 @@ local function travel(root, goal, stopAt)
 		local far = if outside(here) then Vector3.new(-34, 0, -34) else Vector3.new(-34, 0, -62)
 		local inDoorway = math.abs(here.X + 34) < 2.5 and here.Z < -34 and here.Z > -62
 		headFor(root, if inDoorway then far else near, 1.2)
+		return false
+	end
+	-- Out of the sally port, clear the gate tower before turning toward the road.
+	if here.Z > -68 and here.Z < -52 and here.X < -16 and here.X > -45 and goal.Z < -52 and goal.X > here.X + 6 then
+		headFor(root, Vector3.new(-32, 0, -72), 1)
+		return false
+	end
+	-- In the river: out by the castle bank, clear of the bridge's wing walls.
+	if here.Y < -2 and here.Z < -118 and here.Z > -172 then
+		headFor(root, Vector3.new(if here.X < 0 then -28 else 28, 0, -108), 1)
+		return false
+	end
+	-- Beside the road on the castle bank, step onto it before the bridge.
+	if goal.Z < -116 and here.Z > -126 and here.Z < -96 and math.abs(here.X) > 7 then
+		headFor(root, Vector3.new(0, 0, -108), 1)
 		return false
 	end
 	-- Off the road beyond the river, go by the bridge: a straight line snags on its far end.
@@ -351,6 +373,14 @@ local function pickBoon()
 	end
 end
 
+-- The game's controller listens for this and dodges as it does for a key press.
+local oldDodge = player:FindFirstChild("BotDodge")
+if oldDodge then
+	oldDodge:Destroy()
+end
+local botDodge = Instance.new("BindableEvent")
+botDodge.Name = "BotDodge"
+botDodge.Parent = player
 local lastDodge = 0
 local function dodge(root, from)
 	if not dodgeRemote or os.clock() - lastDodge < 1.3 then
@@ -360,6 +390,14 @@ local function dodge(root, from)
 	local away = flat(root.Position - from)
 	local side = Vector3.new(-away.Z, 0, away.X)
 	local toward = if side.Magnitude > 0.1 then side.Unit else Vector3.xAxis
+	-- As a person would, not over the bank into the river, nor against a parapet.
+	for _, way in { toward, -toward, if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis } do
+		local landing = root.Position + way * 14
+		if landing.Z > -118 or landing.Z < -172 or math.abs(landing.X) < 7 then
+			toward = way
+			break
+		end
+	end
 	-- The game's own controller moves the body; ask it, so the bot dodges as a player does.
 	local bindable = player:FindFirstChild("BotDodge")
 	if bindable then
@@ -372,6 +410,7 @@ local function dodge(root, from)
 end
 
 local lastSwing = 0
+local judged = {} -- invader -> the end of the windup it last decided about
 local standing = {} -- invader -> where it was first seen standing, and when
 local function fight(character, humanoid, root)
 	local model, distance = nearestInvader(root.Position)
@@ -402,10 +441,14 @@ local function fight(character, humanoid, root)
 			return false
 		end
 	end
-	-- Dodge a blow that is on its way, more often the more skilled the bot.
+	-- Dodge a blow that is on its way: one decision for each, better the more
+	-- skilled the bot, and as late as a person reacts.
 	local windup = model:GetAttribute("Windup")
-	if windup and distance < 16 and math.random() < SKILL * 0.35 then
-		dodge(root, target.Position)
+	if windup and distance < 16 and judged[model] ~= windup then
+		judged[model] = windup
+		if math.random() < SKILL * 0.7 then
+			dodge(root, target.Position)
+		end
 	end
 	local reach = weapon.reach - 1.5
 	if distance > reach then
@@ -532,6 +575,31 @@ local function sample()
 	end
 end
 
+-- Where things stand, every 10 s, to explain a quiet stretch afterwards.
+local function whereabouts()
+	local _, humanoid, root = parts()
+	if root then
+		local model, distance = nearestInvader(root.Position)
+		local at = root.Position
+		local near = "nobody"
+		if model then
+			local spot = model.HumanoidRootPart.Position
+			near = string.format("%s %.0f off at %.0f,%.0f,%.0f", model.Name, distance, spot.X, spot.Y, spot.Z)
+		end
+		log(
+			string.format(
+				"AT %.0f,%.0f,%.0f health %.0f left %s near %s",
+				at.X,
+				at.Y,
+				at.Z,
+				humanoid.Health,
+				tostring(state:GetAttribute("EnemiesLeft")),
+				near
+			)
+		)
+	end
+end
+
 local function round(value, places)
 	local scale = 10 ^ (places or 2)
 	return math.floor(value * scale + 0.5) / scale
@@ -606,6 +674,7 @@ task.spawn(function()
 		task.wait(10)
 		-- never overwrite the final report, which says done
 		if now() < SECONDS then
+			pcall(whereabouts)
 			pcall(publish, false)
 		end
 	end
