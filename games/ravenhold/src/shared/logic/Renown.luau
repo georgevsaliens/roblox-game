@@ -21,13 +21,18 @@ export type Line = { label: string, renown: number }
 
 local Renown = {}
 
+-- Renown needed to go from `rank` to the next.
+function Renown.needs(rank: number): number
+	return math.floor(Config.BASE * rank ^ Config.POWER)
+end
+
 -- The rank a total brings, the Renown into it, and the Renown from it to the
 -- next. At the last rank the bar is simply full: 1 of 1.
 function Renown.progress(total: number): (number, number, number)
 	local rank = 1
 	local into = math.max(0, math.floor(total))
 	while rank < Config.MAX_RANK do
-		local needs = math.floor(Config.BASE * rank ^ Config.POWER)
+		local needs = Renown.needs(rank)
 		if into < needs then
 			return rank, into, needs
 		end

@@ -156,7 +156,8 @@ local function finish(player: Player, tally: Tally, victory: boolean)
 		title = Renown.title(rank),
 		unlocked = Renown.unlocks(rankBefore, rank),
 		nextUnlock = Renown.nextUnlock(rank),
-		bestWave = total.counts.bestWave or 0,
+		-- 0 when their saved best could not be read: better silent than wrong.
+		bestWave = if SaveService.isLoaded(player) then total.counts.bestWave or 0 else 0,
 		newBest = tally.newBest,
 		saved = SaveService.isSaving(player),
 	}
