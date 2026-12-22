@@ -81,6 +81,21 @@ for _, item in workspace:GetDescendants() do
 		counts.emitters += 1
 	end
 end
+-- The same scene without anyone standing in it: how many invaders are out
+-- depends on the moment, not on the graphics.
+local people, peopleParts = 0, 0
+for _, item in workspace:GetDescendants() do
+	if item:IsA("Humanoid") and item.Parent then
+		people += 1
+		for _, part in item.Parent:GetDescendants() do
+			if part:IsA("BasePart") then
+				peopleParts += 1
+			end
+		end
+	end
+end
+counts.people = people
+counts.partsWithoutPeople = counts.parts - peopleParts
 result.stats = counts
 result.lighting = {
 	style = tostring(Lighting.LightingStyle),
