@@ -1,0 +1,741 @@
+0.0 PHASE Wave wave 1 left 8
+1.8 BOON earthshaker of keen_edge,earthshaker,stout_heart
+1.8 FIRST boon
+5.9 FIRST contact
+7.8 FIRST swing
+7.9 FIRST hit
+7.9 FIRST dodge
+8.7 FIRST kill
+9.7 FIRST hurt
+10.0 AT -7,3,-81 health 195 left 6 near raider 34 off at -1,4,-115
+20.0 AT -2,4,-128 health 200 left 4 near raider 35 off at -0,4,-163
+21.5 NOTIFY levelup 2
+21.5 FIRST levelup
+22.6 NOTIFY banner WAVE 1 CLEARED|+38 gold for every knight
+22.6 FIRST wave_cleared
+23.7 BOON fleet_foot of fleet_foot,burning_blade,hawk_eye
+24.8 PHASE Prepare wave 2 left 0
+26.2 BUY troop militia true Militia Spearman hired! They will follow you.
+26.2 FIRST purchase
+26.6 BUY troop militia true Militia Spearman hired! They will follow you.
+26.9 READY wave 2
+30.0 AT -0,3,-115 health 210 left 0 near nobody
+31.1 NOTIFY gold +27
+31.1 NOTIFY alert Footmen carry shields: strike hard and often!
+31.1 NOTIFY banner WAVE 2|The Black Banner attacks!
+31.1 PHASE Wave wave 2 left 11
+40.1 AT -1,4,-139 health 210 left 11 near raider 13 off at -3,4,-151
+50.1 AT -0,3,-115 health 210 left 8 near raider 91 off at 37,3,-198
+55.7 FIRST fury
+60.1 AT 0,4,-116 health 210 left 5 near raider 59 off at -3,3,-174
+63.0 NOTIFY streak RELENTLESS|5
+65.5 NOTIFY levelup 3
+70.1 AT 1,4,-144 health 220 left 1 near raider 2 off at 0,4,-146
+70.4 NOTIFY banner WAVE 2 CLEARED|+46 gold for every knight
+72.4 BOON stout_heart of stout_heart,swift_hands,ravens_hunger
+72.4 NOTIFY omen The Horde Swells|Half as many again, but weaker. Cut wide!
+72.4 PHASE Prepare wave 3 left 0
+74.4 BUY armor mail true Bought Mail Hauberk!
+74.7 READY wave 3
+78.9 NOTIFY gold +27
+78.9 NOTIFY alert Enemy archers! They can shoot knights on the walls.
+78.9 NOTIFY banner WAVE 3|The Black Banner attacks!
+78.9 PHASE Wave wave 3 left 20
+80.1 AT -6,3,-76 health 330 left 20 near raider 182 off at -108,3,-227
+90.1 AT -0,4,-146 health 330 left 17 near footman 9 off at -2,4,-155
+91.2 NOTIFY perfect 
+100.1 AT -0,3,-115 health 330 left 16 near archer 76 off at -12,3,-190
+110.1 AT -0,4,-119 health 330 left 13 near raider 52 off at -2,4,-171
+113.0 NOTIFY streak RELENTLESS|5
+115.4 NOTIFY toast Edda the Stout has fallen! +16 gold for every knight
+120.2 AT -18,-6,-144 health 317 left 8 near footman 33 off at -16,3,-176
+129.1 NOTIFY toast Your Militia Spearman has fallen
+130.2 AT -24,-2,-129 health 330 left 8 near raider 28 off at -15,-6,-155
+131.8 NOTIFY toast Your Militia Spearman has fallen
+132.2 NOTIFY perfect 
+138.4 NOTIFY levelup 4
+138.4 NOTIFY streak RELENTLESS|5
+140.2 AT -1,4,-118 health 335 left 2 near footman 21 off at -0,3,-96
+143.6 NOTIFY banner WAVE 3 CLEARED|+54 gold for every knight
+144.8 BOON ravens_hunger of stout_heart,plunder,ravens_hunger
+145.6 NOTIFY omen The Paymaster|Their paymaster marches with the horde. Bring him down before he flees with the gold!
+145.9 PHASE Prepare wave 4 left 0
+147.2 BUY troop militia true Militia Spearman hired! They will follow you.
+147.6 BUY troop militia true Militia Spearman hired! They will follow you.
+147.9 READY wave 4
+150.2 AT 1,3,-108 health 340 left 0 near nobody
+152.1 NOTIFY gold +27
+152.1 NOTIFY alert Spearmen strike from farther away. Get in close!
+152.1 NOTIFY banner WAVE 4|The Black Banner attacks!
+152.4 PHASE Wave wave 4 left 18
+160.2 AT 1,4,-134 health 340 left 18 near raider 24 off at 0,4,-159
+161.9 NOTIFY perfect 
+170.2 AT -0,3,-77 health 316 left 14 near raider 6 off at -0,3,-70
+170.7 NOTIFY alert The paymaster is running! Catch him before he is over the bridge!
+171.5 NOTIFY toast The Paymaster has fallen! +72 gold for every knight
+174.9 NOTIFY perfect 
+180.2 AT -0,3,-167 health 340 left 9 near raider 2 off at 0,4,-169
+181.1 NOTIFY streak RELENTLESS|5
+181.9 NOTIFY perfect 
+185.7 NOTIFY toast Rowena the Stout has fallen! +32 gold for every knight
+190.2 AT 2,4,-156 health 340 left 5 near raider 11 off at -0,4,-167
+192.3 NOTIFY perfect 
+192.9 NOTIFY streak UNBROKEN|10
+200.3 AT -0,3,-115 health 340 left 1 near archer 72 off at -2,3,-187
+203.7 NOTIFY banner WAVE 4 CLEARED|+62 gold for every knight
+205.2 BOON ravens_hunger of hawk_eye,field_dressing,ravens_hunger
+205.8 PHASE Prepare wave 5 left 0
+207.4 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+207.7 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+208.0 READY wave 5
+210.3 AT -0,3,-109 health 340 left 0 near nobody
+212.2 NOTIFY oath Start 4 waves early|40
+212.2 NOTIFY gold +26
+212.2 NOTIFY alert A BATTERING RAM! Destroy it before it smashes the gate!
+212.2 NOTIFY banner WAVE 5|Skarde Redhand leads the horde!
+212.4 PHASE Wave wave 5 left 24
+220.3 AT -1,4,-133 health 340 left 24 near raider 26 off at -2,4,-159
+221.9 NOTIFY levelup 5
+223.5 NOTIFY perfect 
+224.6 NOTIFY perfect 
+227.9 NOTIFY streak RELENTLESS|5
+230.3 AT 0,3,-115 health 346 left 18 near archer 91 off at 37,3,-198
+237.3 NOTIFY banner Skarde Redhand|has come for the Princess!
+240.3 AT 2,4,-144 health 346 left 18 near raider 2 off at 2,4,-147
+242.7 NOTIFY streak RELENTLESS|5
+250.3 AT -0,4,-134 health 350 left 12 near berserker 35 off at 1,5,-169
+253.2 NOTIFY perfect 
+260.3 AT -1,4,-120 health 316 left 12 near ram 6 off at -1,3,-114
+262.6 NOTIFY oath Defeat a boss|80
+262.6 NOTIFY banner Skarde Redhand has fallen!|Ravenhold cheers
+270.4 AT -2,3,-94 health 350 left 6 near footman 5 off at -2,3,-99
+279.1 NOTIFY oath Clear wave 5|60
+279.1 NOTIFY banner WAVE 5 CLEARED|+70 gold for every knight
+280.3 BOON blood_oath of siege_engineer,blood_oath,fleet_foot
+280.4 AT -0,3,-111 health 320 left 0 near nobody
+281.1 NOTIFY omen The Horde Swells|Half as many again, but weaker. Cut wide!
+281.1 PHASE Prepare wave 6 left 0
+282.7 BUY weapon longsword true Bought Longsword!
+283.0 READY wave 6
+287.1 NOTIFY gold +27
+287.1 NOTIFY alert Berserkers! Fast and furious. Stand together!
+287.1 NOTIFY banner WAVE 6|The Black Banner attacks!
+287.3 PHASE Wave wave 6 left 37
+290.4 AT -0,3,-110 health 320 left 37 near raider 115 off at -61,3,-207
+297.7 NOTIFY levelup 6
+299.2 NOTIFY streak RELENTLESS|5
+300.4 AT -0,4,-170 health 330 left 32 near spearman 6 off at 1,3,-175
+310.4 AT -0,3,-114 health 328 left 31 near archer 76 off at -11,3,-189
+319.5 NOTIFY streak RELENTLESS|5
+320.4 AT 0,3,-177 health 330 left 24 near archer 17 off at -11,3,-189
+330.4 AT -4,4,-155 health 330 left 18 near raider 13 off at -7,4,-167
+336.4 NOTIFY streak RELENTLESS|5
+336.4 NOTIFY toast Torvald the Swift has fallen! +26 gold for every knight
+340.4 AT -2,4,-155 health 330 left 15 near raider 8 off at -2,4,-163
+343.6 NOTIFY streak UNBROKEN|10
+348.3 NOTIFY toast Your Militia Spearman has fallen
+350.4 AT 5,4,-155 health 330 left 9 near raider 14 off at 0,4,-168
+357.0 NOTIFY oath Reach a streak of 15|55
+358.8 NOTIFY toast Your Man-at-Arms has fallen
+360.5 AT -0,3,-183 health 330 left 2 near archer 36 off at 32,3,-197
+366.8 NOTIFY streak RAVENOUS|18
+367.5 NOTIFY banner WAVE 6 CLEARED|+78 gold for every knight
+369.1 BOON thorned_mail of executioner,thorned_mail,earthshaker
+369.5 NOTIFY omen The Paymaster|Their paymaster marches with the horde. Bring him down before he flees with the gold!
+369.7 PHASE Prepare wave 7 left 0
+370.5 AT -0,3,-80 health 330 left 0 near nobody
+371.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+371.5 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+371.8 BUY troop militia true Militia Spearman hired! They will follow you.
+372.2 READY wave 7
+376.4 NOTIFY gold +26
+376.4 NOTIFY alert Black Knights! Heavy armour: maces and hammers crush it.
+376.4 NOTIFY banner WAVE 7|The Black Banner attacks!
+376.5 PHASE Wave wave 7 left 28
+380.5 AT -8,3,-52 health 330 left 28 near raider 151 off at -39,3,-199
+390.5 AT -16,3,-117 health 330 left 26 near footman 12 off at -3,4,-118
+390.5 NOTIFY perfect 
+392.9 NOTIFY streak RELENTLESS|5
+400.5 AT -0,4,-116 health 330 left 20 near raider 73 off at -5,3,-188
+404.8 NOTIFY toast The Paymaster has fallen! +96 gold for every knight
+407.4 NOTIFY streak RELENTLESS|5
+410.5 AT -2,4,-145 health 330 left 15 near raider 12 off at -0,4,-157
+411.3 NOTIFY levelup 7
+418.1 NOTIFY toast Your Militia Spearman has fallen
+420.5 AT -2,4,-153 health 340 left 11 near footman 18 off at -4,4,-171
+420.7 NOTIFY toast Your Militia Spearman has fallen
+425.6 NOTIFY toast Your Man-at-Arms has fallen
+426.9 NOTIFY toast Your Man-at-Arms has fallen
+426.9 NOTIFY toast Your Man-at-Arms has fallen
+427.0 NOTIFY toast Brandt the Savage has fallen! +32 gold for every knight
+428.0 NOTIFY perfect 
+429.5 NOTIFY streak RELENTLESS|5
+430.0 NOTIFY perfect 
+430.5 AT -5,3,-182 health 340 left 2 near archer 48 off at -49,3,-202
+436.3 NOTIFY banner WAVE 7 CLEARED|+86 gold for every knight
+438.2 BOON siege_engineer of stout_heart,siege_engineer,keen_edge
+438.5 PHASE Prepare wave 8 left 0
+440.2 BUY troop royal_knight true Royal Knight hired! They will follow you.
+440.5 READY wave 8
+440.5 AT 1,3,-60 health 340 left 0 near nobody
+444.7 NOTIFY gold +27
+444.7 NOTIFY alert Ladder squads will climb the side walls this wave!
+444.7 NOTIFY banner WAVE 8|The Black Banner attacks!
+444.7 PHASE Wave wave 8 left 44
+450.5 AT 0,3,-108 health 340 left 44 near raider 80 off at -4,3,-188
+459.1 NOTIFY streak RELENTLESS|5
+460.5 AT -0,4,-128 health 340 left 37 near archer 86 off at 46,3,-201
+470.6 AT -0,3,-114 health 340 left 37 near spearman 71 off at -4,3,-185
+474.5 NOTIFY perfect 
+478.7 NOTIFY streak RELENTLESS|5
+480.6 AT 5,3,-177 health 331 left 29 near archer 13 off at 10,3,-189
+487.8 NOTIFY streak UNBROKEN|10
+490.0 NOTIFY perfect 
+490.6 AT 0,4,-157 health 340 left 22 near footman 6 off at -3,4,-161
+500.6 NOTIFY streak RAVENOUS|18
+500.6 AT -1,4,-144 health 327 left 18 near ram 15 off at 2,4,-159
+510.6 AT 2,3,-107 health 340 left 14 near ram 8 off at 2,3,-99
+518.7 NOTIFY streak RELENTLESS|5
+520.6 AT 1,3,-108 health 335 left 7 near spearman 5 off at -1,3,-113
+523.1 NOTIFY perfect 
+526.3 NOTIFY streak UNBROKEN|10
+529.1 NOTIFY levelup 8
+529.3 NOTIFY banner WAVE 8 CLEARED|+94 gold for every knight
+530.6 AT 4,3,-184 health 350 left 0 near nobody
+531.4 PHASE Prepare wave 9 left 0
+531.5 BOON siege_engineer of stout_heart,ravens_hunger,siege_engineer
+533.4 BUY troop royal_knight true Royal Knight hired! They will follow you.
+533.8 BUY troop militia true Militia Spearman hired! They will follow you.
+534.1 READY wave 9
+538.2 NOTIFY gold +26
+538.2 NOTIFY banner WAVE 9|The Black Banner attacks!
+538.4 PHASE Wave wave 9 left 46
+540.7 AT 0,4,-118 health 350 left 46 near raider 122 off at -79,3,-212
+550.7 AT 0,4,-149 health 350 left 44 near raider 8 off at 1,4,-157
+553.2 NOTIFY streak RELENTLESS|5
+560.7 AT 0,4,-116 health 350 left 38 near archer 80 off at 21,3,-192
+570.3 NOTIFY streak RELENTLESS|5
+570.7 AT -1,4,-138 health 334 left 33 near raider 29 off at 1,4,-167
+574.5 NOTIFY perfect 
+578.2 NOTIFY streak UNBROKEN|10
+580.7 AT -1,4,-129 health 350 left 26 near spearman 64 off at 24,3,-188
+586.1 NOTIFY toast Your Militia Spearman has fallen
+590.7 AT -0,3,-115 health 350 left 20 near raider 73 off at 7,3,-188
+597.5 NOTIFY perfect 
+600.5 NOTIFY perfect 
+600.7 AT -6,4,-151 health 328 left 16 near footman 18 off at -1,5,-168
+602.5 NOTIFY streak RAVENOUS|18
+602.5 NOTIFY toast Sigrun Ironclad has fallen! +32 gold for every knight
+608.7 NOTIFY perfect 
+610.7 AT -30,3,-195 health 350 left 4 near raider 4 off at -33,3,-195
+613.5 NOTIFY streak LEGEND OF RAVENHOLD|30
+613.5 NOTIFY oath Reach a streak of 30|300
+620.7 NOTIFY banner WAVE 9 CLEARED|+102 gold for every knight
+620.7 AT -1,4,-141 health 349 left 0 near nobody
+621.9 BOON plunder of thorned_mail,field_dressing,plunder
+622.7 PHASE Prepare wave 10 left 0
+624.2 BUY troop royal_knight true Royal Knight hired! They will follow you.
+624.6 BUY troop militia true Militia Spearman hired! They will follow you.
+625.0 BUY troop militia true Militia Spearman hired! They will follow you.
+625.3 READY wave 10
+629.3 NOTIFY gold +26
+629.3 NOTIFY banner WAVE 10|Grimwald Ironhand leads the horde!
+629.5 PHASE Wave wave 10 left 53
+630.8 AT 0,3,-108 health 350 left 53 near raider 159 off at -106,3,-226
+640.8 AT -0,4,-145 health 350 left 49 near raider 29 off at 0,3,-174
+643.6 NOTIFY streak RELENTLESS|5
+650.8 AT -0,3,-115 health 350 left 45 near archer 76 off at -14,3,-190
+658.0 NOTIFY perfect 
+660.8 AT 2,4,-142 health 343 left 42 near raider 13 off at 2,4,-155
+664.8 NOTIFY streak RELENTLESS|5
+670.8 AT -1,4,-119 health 350 left 36 near raider 65 off at -4,3,-184
+679.1 NOTIFY toast Your Militia Spearman has fallen
+679.2 NOTIFY levelup 9
+680.6 NOTIFY streak RELENTLESS|5
+680.8 AT -4,4,-168 health 360 left 29 near ram 26 off at -17,3,-191
+681.0 NOTIFY banner Grimwald Ironhand|has come for the Princess!
+690.8 AT -1,4,-145 health 360 left 26 near ram 7 off at -3,4,-138
+700.8 AT -2,3,-85 health 360 left 25 near ram 8 off at -2,3,-78
+706.3 NOTIFY toast Your Militia Spearman has fallen
+710.8 AT -4,3,-108 health 306 left 19 near grimwald 5 off at 1,6,-105
+711.4 NOTIFY perfect 
+711.4 NOTIFY streak RELENTLESS|5
+715.7 NOTIFY perfect 
+718.7 NOTIFY toast Your Royal Knight has fallen
+719.5 NOTIFY toast Your Royal Knight has fallen
+720.8 AT -3,4,-116 health 308 left 13 near grimwald 8 off at 1,6,-123
+723.9 NOTIFY banner Grimwald Ironhand has fallen!|Ravenhold cheers
+725.6 NOTIFY toast Your Royal Knight has fallen
+726.6 NOTIFY streak RELENTLESS|5
+726.9 NOTIFY perfect 
+730.9 AT -2,4,-155 health 333 left 4 near archer 8 off at -2,4,-163
+731.6 NOTIFY streak UNBROKEN|10
+735.2 NOTIFY oath Clear wave 10|150
+735.2 NOTIFY banner WAVE 10 CLEARED|+110 gold for every knight
+736.7 BOON keen_edge of swift_hands,blood_oath,keen_edge
+737.2 NOTIFY omen Trial of Champions|Two champions lead the wave. Their purses are full.
+737.5 PHASE Prepare wave 11 left 0
+738.8 BUY armor plate true Bought Plate Harness!
+739.2 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+739.5 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+739.8 READY wave 11
+740.9 AT 0,3,-103 health 450 left 0 near nobody
+744.0 NOTIFY gold +26
+744.0 NOTIFY banner WAVE 11|The Black Banner attacks!
+744.2 PHASE Wave wave 11 left 48
+750.9 AT 0,3,-110 health 450 left 48 near raider 65 off at 1,3,-175
+755.6 NOTIFY streak RELENTLESS|5
+760.9 AT 2,4,-153 health 424 left 42 near footman 8 off at 3,4,-161
+765.9 NOTIFY toast Edda Banner-bearer has fallen! +40 gold for every knight
+770.9 AT 0,4,-116 health 450 left 39 near raider 65 off at -2,3,-181
+774.3 NOTIFY perfect 
+775.0 NOTIFY toast Rowena the Savage has fallen! +56 gold for every knight
+777.8 NOTIFY toast Your Man-at-Arms has fallen
+777.9 NOTIFY levelup 10
+779.7 NOTIFY streak RELENTLESS|5
+780.9 AT 1,4,-161 health 460 left 30 near archer 29 off at 9,3,-189
+782.6 NOTIFY streak UNBROKEN|10
+790.4 NOTIFY perfect 
+790.9 AT 1,4,-134 health 460 left 28 near footman 13 off at -0,4,-147
+795.4 NOTIFY streak RELENTLESS|5
+796.7 NOTIFY toast Your Man-at-Arms has fallen
+798.4 NOTIFY streak UNBROKEN|10
+800.9 AT 1,4,-133 health 460 left 19 near raider 30 off at 3,4,-163
+806.4 NOTIFY perfect 
+809.9 NOTIFY streak RAVENOUS|18
+810.5 NOTIFY perfect 
+810.9 AT -1,4,-153 health 457 left 11 near footman 14 off at 2,4,-167
+820.6 NOTIFY perfect 
+821.0 AT -2,3,-204 health 460 left 3 near archer 18 off at 9,3,-189
+823.7 NOTIFY banner WAVE 11 CLEARED|+118 gold for every knight
+825.5 BOON plunder of plunder,hawk_eye,stout_heart
+826.0 PHASE Prepare wave 12 left 0
+827.5 BUY troop royal_knight true Royal Knight hired! They will follow you.
+827.9 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+828.2 BUY troop militia true Militia Spearman hired! They will follow you.
+828.6 BUY troop militia true Militia Spearman hired! They will follow you.
+828.9 READY wave 12
+831.0 AT 7,3,-178 health 460 left 0 near nobody
+833.1 NOTIFY gold +25
+833.1 NOTIFY banner WAVE 12|The Black Banner attacks!
+833.2 PHASE Wave wave 12 left 62
+841.0 AT -1,4,-138 health 460 left 62 near raider 22 off at -2,4,-160
+846.2 NOTIFY perfect 
+849.1 NOTIFY streak RELENTLESS|5
+851.0 AT 5,4,-169 health 460 left 54 near raider 8 off at 8,3,-176
+861.0 AT -0,4,-135 health 460 left 53 near berserker 4 off at -0,4,-139
+870.5 NOTIFY perfect 
+871.0 AT -0,4,-151 health 448 left 48 near raider 16 off at 3,4,-167
+871.0 NOTIFY toast Your Militia Spearman has fallen
+871.2 NOTIFY streak RELENTLESS|5
+877.2 NOTIFY streak UNBROKEN|10
+881.0 AT -15,-7,-145 health 460 left 38 near raider 44 off at -19,3,-189
+891.0 AT -18,-2,-129 health 460 left 38 near raider 18 off at -18,-5,-147
+895.8 NOTIFY toast Your Militia Spearman has fallen
+898.1 NOTIFY toast Your Man-at-Arms has fallen
+898.3 NOTIFY perfect 
+899.1 NOTIFY streak RELENTLESS|5
+901.0 AT -7,4,-119 health 432 left 30 near spearman 1 off at -7,8,-118
+901.5 NOTIFY perfect 
+904.6 NOTIFY perfect 
+904.6 NOTIFY streak UNBROKEN|10
+904.6 NOTIFY toast Brandt Banner-bearer has fallen! +40 gold for every knight
+911.0 AT -1,3,-112 health 460 left 26 near ram 8 off at -1,3,-103
+917.7 NOTIFY toast Your Royal Knight has fallen
+918.8 NOTIFY streak RELENTLESS|5
+919.6 NOTIFY perfect 
+920.9 NOTIFY perfect 
+921.0 AT -10,3,-99 health 460 left 16 near raider 34 off at -2,4,-132
+922.5 NOTIFY streak UNBROKEN|10
+923.7 NOTIFY perfect 
+927.3 NOTIFY perfect 
+929.5 NOTIFY perfect 
+931.1 AT -3,4,-132 health 457 left 9 near footman 4 off at -2,4,-135
+932.7 NOTIFY streak RAVENOUS|18
+933.3 NOTIFY alert Ladders on the east wall! Guard the walls!
+937.9 NOTIFY perfect 
+941.1 AT -9,3,-112 health 460 left 1 near footman 128 off at 13,3,13
+941.8 NOTIFY alert The Princess is under attack!
+950.7 NOTIFY levelup 11
+950.7 NOTIFY banner WAVE 12 CLEARED|+126 gold for every knight
+951.1 AT 14,3,6 health 470 left 0 near nobody
+951.9 BOON plunder of plunder,thorned_mail,fleet_foot
+952.7 PHASE Prepare wave 13 left 0
+954.3 BUY troop royal_knight true Royal Knight hired! They will follow you.
+954.6 BUY troop royal_knight true Royal Knight hired! They will follow you.
+955.0 BUY troop militia true Militia Spearman hired! They will follow you.
+955.4 BUY troop militia true Militia Spearman hired! They will follow you.
+955.7 READY wave 13
+959.9 NOTIFY gold +25
+959.9 NOTIFY banner WAVE 13|The Black Banner attacks!
+960.1 PHASE Wave wave 13 left 65
+961.1 AT -2,3,-109 health 470 left 65 near raider 159 off at -107,3,-228
+971.1 AT -2,4,-138 health 461 left 64 near footman 8 off at -1,4,-146
+975.4 NOTIFY streak RELENTLESS|5
+976.9 NOTIFY toast Your Militia Spearman has fallen
+981.1 AT 1,4,-134 health 470 left 56 near archer 57 off at 11,3,-190
+991.2 AT -0,4,-146 health 461 left 55 near raider 5 off at -0,4,-150
+996.6 NOTIFY streak RELENTLESS|5
+1000.1 NOTIFY streak UNBROKEN|10
+1001.2 AT 0,3,-174 health 470 left 45 near archer 18 off at -10,3,-189
+1003.4 NOTIFY perfect 
+1011.2 AT -24,-2,-129 health 470 left 44 near berserker 17 off at -8,4,-134
+1014.4 NOTIFY toast Your Militia Spearman has fallen
+1020.5 NOTIFY perfect 
+1021.2 AT -7,3,-114 health 470 left 41 near spearman 10 off at -7,4,-124
+1024.5 NOTIFY streak RELENTLESS|5
+1029.2 NOTIFY streak UNBROKEN|10
+1031.2 AT -5,4,-121 health 460 left 28 near black_knight 19 off at -3,4,-139
+1036.8 NOTIFY toast Your Royal Knight has fallen
+1038.0 NOTIFY toast Your Royal Knight has fallen
+1039.2 NOTIFY streak RAVENOUS|18
+1041.2 AT -3,4,-138 health 470 left 21 near footman 10 off at -3,4,-148
+1041.9 NOTIFY perfect 
+1043.3 NOTIFY perfect 
+1045.1 NOTIFY perfect 
+1046.4 NOTIFY perfect 
+1051.2 AT 7,3,-71 health 454 left 16 near berserker 3 off at 7,3,-68
+1056.2 NOTIFY perfect 
+1057.7 NOTIFY streak LEGEND OF RAVENHOLD|30
+1058.8 NOTIFY perfect 
+1061.2 AT -5,3,-114 health 446 left 8 near raider 4 off at -7,4,-118
+1061.7 NOTIFY perfect 
+1063.4 NOTIFY perfect 
+1067.4 NOTIFY perfect 
+1067.4 NOTIFY oath Make 50 perfect dodges|250
+1068.4 NOTIFY banner WAVE 13 CLEARED|+134 gold for every knight
+1069.9 BOON executioner of executioner,siege_engineer,split_shaft
+1070.4 NOTIFY omen Arrow Storm|More archers than ever. Hunt them down or keep moving. +20% gold.
+1070.6 PHASE Prepare wave 14 left 0
+1071.2 AT -0,4,-130 health 470 left 0 near nobody
+1072.0 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1072.4 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1072.8 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1073.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1073.5 READY wave 14
+1077.6 NOTIFY gold +25
+1077.6 NOTIFY banner WAVE 14|The Black Banner attacks!
+1077.6 PHASE Wave wave 14 left 71
+1081.3 AT 0,3,-110 health 470 left 71 near raider 103 off at -48,3,-201
+1091.3 AT 0,4,-144 health 470 left 69 near raider 16 off at 2,4,-160
+1094.4 NOTIFY streak RELENTLESS|5
+1101.3 AT 0,3,-115 health 470 left 62 near archer 84 off at 26,3,-194
+1108.2 NOTIFY perfect 
+1111.3 AT 0,4,-136 health 461 left 60 near raider 30 off at 1,4,-166
+1114.6 NOTIFY streak RELENTLESS|5
+1121.3 AT -1,4,-125 health 435 left 55 near raider 48 off at -1,4,-173
+1126.6 NOTIFY streak UNBROKEN|10
+1131.3 AT -4,4,-141 health 466 left 46 near spearman 47 off at 11,3,-186
+1140.6 NOTIFY perfect 
+1141.3 AT -2,4,-146 health 443 left 44 near berserker 18 off at -5,4,-163
+1141.9 NOTIFY streak RAVENOUS|18
+1151.3 AT -1,4,-159 health 461 left 37 near ram 8 off at -2,4,-151
+1161.3 AT -1,3,-102 health 470 left 35 near footman 30 off at 0,4,-133
+1161.6 NOTIFY toast Your Royal Knight has fallen
+1161.9 NOTIFY toast Your Man-at-Arms has fallen
+1162.2 NOTIFY streak RELENTLESS|5
+1163.5 NOTIFY levelup 12
+1166.7 NOTIFY toast Your Man-at-Arms has fallen
+1168.0 NOTIFY toast Your Royal Knight has fallen
+1169.5 NOTIFY perfect 
+1171.0 NOTIFY perfect 
+1171.3 AT -0,3,-112 health 471 left 26 near footman 14 off at -1,4,-127
+1171.8 NOTIFY streak UNBROKEN|10
+1172.9 NOTIFY toast Osric the Savage has fallen! +38 gold for every knight
+1173.4 NOTIFY perfect 
+1175.5 NOTIFY perfect 
+1176.8 NOTIFY perfect 
+1179.3 NOTIFY perfect 
+1181.3 AT 0,3,-115 health 433 left 18 near archer 63 off at 2,3,-177
+1185.8 NOTIFY perfect 
+1186.3 NOTIFY streak RAVENOUS|18
+1187.0 NOTIFY perfect 
+1189.1 NOTIFY perfect 
+1191.4 AT 1,4,-169 health 436 left 15 near archer 8 off at 2,3,-177
+1193.2 NOTIFY streak LEGEND OF RAVENHOLD|30
+1193.3 NOTIFY banner WAVE 14 CLEARED|+142 gold for every knight
+1195.2 BOON drillmaster of drillmaster,hawk_eye,field_dressing
+1195.3 NOTIFY omen Rams at the Gate|An extra battering ram is coming. Meet it on the road! +20% gold.
+1195.4 PHASE Prepare wave 15 left 0
+1197.1 BUY weapon war_hammer true Bought War Hammer!
+1197.5 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1197.8 READY wave 15
+1201.4 AT 0,4,-123 health 480 left 0 near nobody
+1201.9 NOTIFY gold +26
+1201.9 NOTIFY banner WAVE 15|Aldric the Forsworn leads the horde!
+1201.9 PHASE Wave wave 15 left 77
+1211.4 AT -3,4,-147 health 480 left 76 near footman 18 off at -1,4,-164
+1215.4 NOTIFY streak RELENTLESS|5
+1219.7 NOTIFY streak UNBROKEN|10
+1221.4 AT -2,4,-143 health 480 left 67 near archer 56 off at 22,3,-194
+1231.4 AT -0,4,-116 health 468 left 67 near archer 75 off at 10,3,-190
+1237.1 NOTIFY perfect 
+1241.4 AT 1,4,-140 health 477 left 63 near raider 15 off at 2,4,-155
+1243.6 NOTIFY streak RELENTLESS|5
+1245.9 NOTIFY perfect 
+1246.7 NOTIFY streak UNBROKEN|10
+1248.9 NOTIFY toast Your Man-at-Arms has fallen
+1251.5 AT 1,4,-145 health 480 left 55 near ram 7 off at 1,4,-138
+1258.6 NOTIFY perfect 
+1260.2 NOTIFY streak RAVENOUS|18
+1261.2 NOTIFY perfect 
+1261.5 AT 1,4,-118 health 457 left 49 near footman 14 off at 0,4,-132
+1267.3 NOTIFY banner Aldric the Forsworn|has come for the Princess!
+1271.5 AT -3,4,-131 health 473 left 43 near footman 11 off at -3,4,-142
+1273.4 NOTIFY oath Slay 500 invaders|200
+1274.4 NOTIFY perfect 
+1281.5 AT 1,4,-140 health 478 left 39 near ram 7 off at 1,4,-133
+1291.0 NOTIFY perfect 
+1291.5 AT 1,4,-122 health 354 left 36 near black_knight 16 off at 0,5,-138
+1293.0 NOTIFY streak RELENTLESS|5
+1296.5 NOTIFY levelup 13
+1296.5 NOTIFY banner Aldric the Forsworn has fallen!|Ravenhold cheers
+1296.8 NOTIFY streak UNBROKEN|10
+1297.3 NOTIFY perfect 
+1301.5 AT 2,4,-163 health 455 left 25 near archer 25 off at 4,3,-188
+1303.2 NOTIFY perfect 
+1303.6 NOTIFY streak RAVENOUS|18
+1311.5 AT -4,4,-153 health 481 left 16 near ram 7 off at -4,4,-146
+1318.5 NOTIFY perfect 
+1319.4 NOTIFY streak LEGEND OF RAVENHOLD|30
+1321.5 AT -4,4,-134 health 483 left 9 near berserker 4 off at -4,4,-137
+1331.4 NOTIFY oath Clear wave 15|250
+1331.4 NOTIFY banner WAVE 15 CLEARED|+150 gold for every knight
+1331.5 AT 0,4,-153 health 481 left 0 near nobody
+1332.7 BOON keen_edge of stout_heart,field_dressing,keen_edge
+1333.4 PHASE Prepare wave 16 left 0
+1335.0 BUY weapon ravenhold_blade true Bought Ravenhold Greatsword!
+1335.4 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1335.7 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1336.1 BUY troop militia true Militia Spearman hired! They will follow you.
+1336.4 READY wave 16
+1340.6 NOTIFY gold +25
+1340.6 NOTIFY banner WAVE 16|The Black Banner attacks!
+1340.7 PHASE Wave wave 16 left 81
+1341.5 AT 0,3,-114 health 490 left 81 near raider 157 off at -109,3,-227
+1351.6 AT -0,4,-156 health 481 left 78 near raider 10 off at 1,4,-166
+1353.4 NOTIFY streak RELENTLESS|5
+1356.4 NOTIFY streak UNBROKEN|10
+1361.6 AT -0,3,-114 health 490 left 71 near archer 83 off at -23,3,-194
+1368.9 NOTIFY streak RELENTLESS|5
+1370.5 NOTIFY perfect 
+1371.6 AT -1,4,-160 health 490 left 65 near raider 11 off at -3,4,-171
+1374.4 NOTIFY streak UNBROKEN|10
+1381.6 AT -0,3,-115 health 490 left 58 near archer 86 off at -29,3,-196
+1391.6 AT 1,4,-164 health 490 left 54 near footman 3 off at 3,4,-166
+1392.2 NOTIFY streak RELENTLESS|5
+1394.8 NOTIFY streak UNBROKEN|10
+1401.6 AT 1,4,-121 health 490 left 46 near raider 59 off at -2,3,-180
+1405.5 NOTIFY perfect 
+1408.7 NOTIFY toast Your Man-at-Arms has fallen
+1411.6 AT -1,4,-154 health 490 left 40 near spearman 19 off at -2,4,-173
+1412.3 NOTIFY toast Your Man-at-Arms has fallen
+1412.4 NOTIFY perfect 
+1414.1 NOTIFY toast Your Militia Spearman has fallen
+1414.7 NOTIFY streak RAVENOUS|18
+1421.6 AT -1,4,-143 health 490 left 35 near footman 10 off at 0,4,-152
+1423.9 NOTIFY perfect 
+1424.3 NOTIFY toast Morwen the Savage has fallen! +40 gold for every knight
+1429.3 NOTIFY streak LEGEND OF RAVENHOLD|30
+1431.6 AT 1,4,-126 health 474 left 25 near archer 63 off at -9,3,-188
+1435.7 NOTIFY perfect 
+1441.6 AT 0,4,-152 health 490 left 19 near spearman 11 off at -2,4,-163
+1443.4 NOTIFY perfect 
+1445.6 NOTIFY perfect 
+1447.2 NOTIFY perfect 
+1451.0 NOTIFY perfect 
+1451.7 AT -8,3,-196 health 490 left 8 near footman 8 off at -15,3,-194
+1453.1 NOTIFY perfect 
+1461.5 NOTIFY banner WAVE 16 CLEARED|+158 gold for every knight
+1461.7 AT 0,4,-156 health 490 left 0 near nobody
+1463.2 BOON drillmaster of hawk_eye,drillmaster,ravens_hunger
+1463.7 PHASE Prepare wave 17 left 0
+1465.2 BUY armor royal_plate true Bought Royal Guard Plate!
+1465.5 READY wave 17
+1469.6 NOTIFY gold +27
+1469.6 NOTIFY banner WAVE 17|The Black Banner attacks!
+1469.8 PHASE Wave wave 17 left 87
+1471.7 AT 0,3,-114 health 620 left 87 near raider 137 off at -91,3,-216
+1481.7 AT -0,4,-155 health 620 left 84 near spearman 6 off at -0,4,-161
+1483.3 NOTIFY streak RELENTLESS|5
+1484.9 NOTIFY levelup 14
+1486.6 NOTIFY perfect 
+1486.6 NOTIFY streak UNBROKEN|10
+1491.7 AT -0,3,-115 health 615 left 77 near archer 74 off at 9,3,-188
+1501.7 AT -0,4,-160 health 630 left 75 near footman 9 off at -0,4,-169
+1504.6 NOTIFY streak RELENTLESS|5
+1507.2 NOTIFY perfect 
+1508.4 NOTIFY streak UNBROKEN|10
+1511.8 AT 1,4,-141 health 630 left 65 near archer 57 off at 25,3,-193
+1521.5 NOTIFY streak RELENTLESS|5
+1521.8 AT -2,4,-145 health 622 left 60 near footman 28 off at -3,3,-173
+1525.3 NOTIFY streak UNBROKEN|10
+1531.8 AT 1,4,-144 health 628 left 54 near raider 23 off at 2,4,-167
+1537.3 NOTIFY perfect 
+1539.5 NOTIFY streak RAVENOUS|18
+1541.8 AT 1,4,-154 health 630 left 46 near spearman 6 off at 1,4,-160
+1545.5 NOTIFY perfect 
+1551.8 AT -1,4,-147 health 630 left 40 near footman 6 off at -1,4,-153
+1555.8 NOTIFY streak LEGEND OF RAVENHOLD|30
+1558.7 NOTIFY perfect 
+1561.8 AT -0,3,-115 health 630 left 30 near archer 74 off at 7,3,-189
+1568.8 NOTIFY toast Ulric Bloodletter has fallen! +40 gold for every knight
+1570.0 NOTIFY perfect 
+1571.2 NOTIFY streak RELENTLESS|5
+1571.8 AT -2,4,-170 health 612 left 24 near ram 5 off at 0,3,-175
+1576.5 NOTIFY streak UNBROKEN|10
+1581.9 AT 0,4,-148 health 630 left 14 near spearman 40 off at 5,3,-187
+1584.9 NOTIFY streak RAVENOUS|18
+1585.5 NOTIFY perfect 
+1588.6 NOTIFY perfect 
+1591.4 NOTIFY perfect 
+1591.9 AT -0,4,-156 health 629 left 5 near archer 40 off at -17,3,-192
+1601.9 AT -0,4,-124 health 628 left 3 near archer 66 off at -7,3,-189
+1611.9 AT -6,3,-179 health 621 left 3 near archer 10 off at -7,3,-189
+1613.5 NOTIFY banner WAVE 17 CLEARED|+166 gold for every knight
+1615.2 BOON drillmaster of drillmaster,field_dressing,hawk_eye
+1615.5 NOTIFY omen Arrow Storm|More archers than ever. Hunt them down or keep moving. +20% gold.
+1615.7 PHASE Prepare wave 18 left 0
+1617.2 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1617.5 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1617.9 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1618.3 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1618.6 BUY troop militia true Militia Spearman hired! They will follow you.
+1618.9 READY wave 18
+1621.9 AT -0,3,-110 health 630 left 0 near nobody
+1623.0 NOTIFY gold +24
+1623.0 NOTIFY banner WAVE 18|The Black Banner attacks!
+1623.3 PHASE Wave wave 18 left 88
+1631.9 AT 1,4,-151 health 622 left 87 near footman 18 off at 2,4,-168
+1632.8 NOTIFY perfect 
+1636.6 NOTIFY streak RELENTLESS|5
+1642.0 AT 5,4,-156 health 622 left 81 near berserker 13 off at 5,4,-169
+1649.2 NOTIFY streak UNBROKEN|10
+1652.0 AT 1,4,-130 health 630 left 78 near archer 73 off at -31,3,-195
+1662.0 NOTIFY perfect 
+1662.0 AT 1,4,-141 health 622 left 75 near footman 12 off at 1,4,-152
+1663.3 NOTIFY streak RELENTLESS|5
+1672.0 AT 2,4,-154 health 629 left 71 near footman 6 off at 2,4,-160
+1673.3 NOTIFY perfect 
+1677.2 NOTIFY streak RELENTLESS|5
+1678.6 NOTIFY toast Sigrun Bloodletter has fallen! +48 gold for every knight
+1678.6 NOTIFY streak UNBROKEN|10
+1682.0 AT 4,4,-160 health 630 left 53 near archer 70 off at 59,3,-204
+1692.0 AT 1,4,-143 health 630 left 51 near spearman 14 off at 2,4,-157
+1694.7 NOTIFY streak RELENTLESS|5
+1702.0 AT -2,4,-153 health 621 left 47 near ram 8 off at -3,4,-161
+1707.7 NOTIFY streak UNBROKEN|10
+1712.0 AT 4,4,-160 health 612 left 39 near footman 8 off at 7,4,-168
+1718.7 NOTIFY perfect 
+1720.9 NOTIFY toast Your Militia Spearman has fallen
+1722.0 AT -1,4,-120 health 622 left 33 near footman 57 off at -8,3,-177
+1726.5 NOTIFY streak RAVENOUS|18
+1728.4 NOTIFY levelup 15
+1732.0 AT -0,4,-116 health 640 left 27 near archer 80 off at -21,3,-193
+1737.5 NOTIFY perfect 
+1740.7 NOTIFY toast Your Royal Knight has fallen
+1741.8 NOTIFY streak RELENTLESS|5
+1742.0 AT 0,4,-166 health 640 left 20 near archer 22 off at 5,3,-188
+1743.4 NOTIFY streak UNBROKEN|10
+1743.7 NOTIFY perfect 
+1745.3 NOTIFY streak RAVENOUS|18
+1752.1 AT 6,4,-155 health 640 left 5 near spearman 12 off at 11,3,-165
+1762.1 AT 0,4,-115 health 629 left 4 near archer 73 off at 5,3,-188
+1770.3 NOTIFY banner WAVE 18 CLEARED|+174 gold for every knight
+1772.1 AT -1,4,-143 health 640 left 0 near nobody
+1772.2 BOON stout_heart of stout_heart,keen_edge,hawk_eye
+1772.3 NOTIFY omen Forced March|They come at a run. Be ready early. +30% gold.
+1772.4 PHASE Prepare wave 19 left 0
+1774.2 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1774.6 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1775.0 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1775.3 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1775.7 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1776.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+1776.4 READY wave 19
+1780.5 NOTIFY gold +23
+1780.5 NOTIFY banner WAVE 19|The Black Banner attacks!
+1780.7 PHASE Wave wave 19 left 90
+1782.1 AT -8,3,-69 health 690 left 90 near raider 176 off at -97,3,-220
+1792.1 AT 1,4,-152 health 690 left 86 near spearman 12 off at 1,4,-164
+1792.4 NOTIFY streak RELENTLESS|5
+1795.4 NOTIFY perfect 
+1802.1 AT 0,3,-115 health 690 left 80 near footman 64 off at -0,3,-179
+1808.4 NOTIFY streak RELENTLESS|5
+1812.1 AT -7,3,-178 health 682 left 71 near archer 10 off at -5,3,-188
+1822.1 AT -1,4,-154 health 682 left 66 near black_knight 4 off at -1,4,-158
+1822.6 NOTIFY streak UNBROKEN|10
+1832.1 AT -4,4,-133 health 682 left 57 near spearman 35 off at -6,4,-168
+1842.2 AT 2,4,-152 health 690 left 55 near berserker 2 off at 3,4,-154
+1848.0 NOTIFY perfect 
+1849.1 NOTIFY streak RELENTLESS|5
+1852.2 AT -2,4,-163 health 682 left 46 near archer 25 off at -5,3,-187
+1852.7 NOTIFY streak UNBROKEN|10
+1862.2 AT -2,4,-159 health 690 left 38 near footman 20 off at 4,4,-178
+1864.7 NOTIFY toast Torvald Banner-bearer has fallen! +42 gold for every knight
+1872.2 AT 0,3,-114 health 690 left 33 near spearman 62 off at -0,3,-176
+1874.6 NOTIFY streak RELENTLESS|5
+1882.2 AT -1,4,-165 health 689 left 26 near footman 16 off at 0,3,-181
+1892.2 AT -1,4,-146 health 690 left 21 near black_knight 8 off at -0,4,-154
+1895.8 NOTIFY toast Your Man-at-Arms has fallen
+1899.3 NOTIFY streak RELENTLESS|5
+1902.2 AT 0,4,-118 health 690 left 13 near archer 77 off at -22,3,-192
+1907.8 NOTIFY perfect 
+1910.1 NOTIFY streak RELENTLESS|5
+1910.9 NOTIFY streak UNBROKEN|10
+1912.1 NOTIFY banner WAVE 19 CLEARED|+182 gold for every knight
+1912.2 AT 10,3,-190 health 690 left 0 near nobody
+1913.5 BOON split_shaft of split_shaft,swift_hands,second_wind
+1914.4 PHASE Prepare wave 20 left 0
+1915.8 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1916.1 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1916.5 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1916.9 BUY troop royal_knight true Royal Knight hired! They will follow you.
+1917.2 BUY troop man_at_arms false The castle can feed no more soldiers
+1917.6 BUY troop militia false The castle can feed no more soldiers
+1917.9 READY wave 20
+1922.0 NOTIFY gold +24
+1922.0 NOTIFY banner WAVE 20|The final assault!
+1922.2 PHASE Wave wave 20 left 106
+1922.3 AT -0,3,-110 health 690 left 106 near nobody
+1932.3 AT -1,4,-151 health 690 left 105 near footman 6 off at -1,4,-157
+1935.0 NOTIFY streak RELENTLESS|5
+1942.3 AT -0,3,-114 health 690 left 95 near footman 95 off at -41,3,-200
+1950.7 NOTIFY perfect 
+1952.3 AT -0,4,-118 health 690 left 89 near spearman 57 off at -6,3,-175
+1954.7 NOTIFY streak RELENTLESS|5
+1962.3 AT 0,4,-165 health 690 left 84 near ram 4 off at 0,4,-168
+1968.9 NOTIFY levelup 16
+1972.3 AT 0,4,-140 health 700 left 80 near footman 31 off at 0,4,-171
+1973.4 NOTIFY perfect 
+1974.4 NOTIFY streak RELENTLESS|5
+1982.3 AT -0,3,-114 health 700 left 71 near berserker 78 off at 14,3,-191
+1992.3 AT 1,4,-134 health 700 left 65 near raider 34 off at -0,4,-168
+2002.3 AT 0,4,-153 health 689 left 59 near spearman 6 off at -0,4,-159
+2003.6 NOTIFY perfect 
+2007.8 NOTIFY perfect 
+2012.3 AT -0,4,-146 health 699 left 53 near footman 13 off at -1,4,-158
+2013.0 NOTIFY banner Warlord Vorgath|has come for the Princess!
+2013.3 NOTIFY streak RELENTLESS|5
+2022.3 AT 0,4,-115 health 700 left 47 near archer 78 off at -17,3,-191
+2032.4 AT 1,4,-155 health 605 left 42 near vorgath 5 off at 2,7,-160
+2035.2 NOTIFY perfect 
+2037.2 NOTIFY toast Your Man-at-Arms has fallen
+2042.2 NOTIFY perfect 
+2042.4 AT -3,4,-139 health 700 left 38 near vorgath 18 off at 2,7,-157
+2043.8 NOTIFY perfect 
+2044.6 NOTIFY banner Warlord Vorgath has fallen!|Ravenhold cheers
+2047.4 NOTIFY perfect 
+2047.5 NOTIFY streak RELENTLESS|5
+2052.4 AT 7,4,-156 health 700 left 27 near spearman 7 off at 11,3,-162
+2062.4 AT -1,4,-155 health 692 left 22 near ram 5 off at 4,4,-157
+2072.4 AT 0,3,-115 health 700 left 15 near raider 60 off at 3,3,-175
+2076.8 NOTIFY perfect 
+2078.7 NOTIFY streak RELENTLESS|5
+2080.1 NOTIFY toast Your Royal Knight has fallen
+2082.4 AT 8,3,-180 health 692 left 1 near archer 24 off at 27,3,-195
+2083.2 NOTIFY banner VICTORY|Ravenhold stands!
+2083.2 SUMMARY {"players":[{"kills":886,"name":"bigis_digus","level":16}],"wave":20,"won":true}
+2083.2 FIRST run_end
+2083.2 NOTIFY oath Save Ravenhold|500
+2083.3 PHASE Victory wave 20 left 0

@@ -40,5 +40,11 @@
   "memoryMb": 5889,
   "invaders": 0,
   "heartbeatMs": 0.437
+ },
+ "long-expert": {
+  "sessionSeconds": 352,
+  "memoryMb": 7523,
+  "invaders": 11,
+  "heartbeatMs": 0.238
  }
 }
