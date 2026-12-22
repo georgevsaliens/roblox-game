@@ -1,0 +1,81 @@
+{
+  "limit": 1.5,
+  "views": {
+    "road": {
+      "noise_mean": 2.498,
+      "noise_max": 2.498,
+      "contrast_base": 31.113,
+      "detail_base": 6.735,
+      "change_mean": 3.407,
+      "contrast_new": 30.815,
+      "detail_new": 6.75
+    },
+    "gatehouse": {
+      "noise_mean": 1.608,
+      "noise_max": 1.608,
+      "contrast_base": 34.737,
+      "detail_base": 10.986,
+      "change_mean": 2.572,
+      "contrast_new": 34.744,
+      "detail_new": 11.292
+    },
+    "wallwalk": {
+      "noise_mean": 2.483,
+      "noise_max": 2.483,
+      "contrast_base": 45.499,
+      "detail_base": 8.688,
+      "change_mean": 3.426,
+      "contrast_new": 46.252,
+      "detail_new": 8.863
+    },
+    "courtyard": {
+      "noise_mean": 1.216,
+      "noise_max": 1.216,
+      "contrast_base": 29.784,
+      "detail_base": 7.902,
+      "change_mean": 1.361,
+      "contrast_new": 30.08,
+      "detail_new": 7.918
+    },
+    "keep": {
+      "noise_mean": 2.687,
+      "noise_max": 2.687,
+      "contrast_base": 42.718,
+      "detail_base": 8.252,
+      "change_mean": 3.281,
+      "contrast_new": 42.695,
+      "detail_new": 8.177
+    },
+    "camp": {
+      "noise_mean": 2.487,
+      "noise_max": 2.487,
+      "contrast_base": 25.591,
+      "detail_base": 6.678,
+      "change_mean": 2.118,
+      "contrast_new": 25.46,
+      "detail_new": 6.707
+    },
+    "field": {
+      "noise_mean": 3.201,
+      "noise_max": 3.201,
+      "contrast_base": 45.37,
+      "detail_base": 7.001,
+      "change_mean": 5.476,
+      "contrast_new": 45.179,
+      "detail_new": 7.055
+    },
+    "princess": {
+      "noise_mean": 1.583,
+      "noise_max": 1.583,
+      "contrast_base": 31.667,
+      "detail_base": 9.7,
+      "change_mean": 1.97,
+      "contrast_new": 31.071,
+      "detail_new": 9.537
+    }
+  },
+  "noise": 2.22,
+  "change": 2.951,
+  "ratio": 1.329,
+  "pass": true
+}

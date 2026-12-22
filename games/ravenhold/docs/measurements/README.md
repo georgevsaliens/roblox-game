@@ -164,9 +164,12 @@ must target passes and no guard fails. The others are reported either way.
 
 ## Results, 2026-12-22
 
-Old build `82cf55e`; new build as of `42686c6`. Every "must" target that could be
-measured with the screen locked passes. **Waiting for a drawn window: G1, the
-triangles of G3 and the frame rate of G4.** Until those pass, the verdict is open.
+Old build `82cf55e`; new build as of `42686c6`, with two small layout fixes since
+(`8b1e3fd`). **Every "must" target passes but one: the first check of the colours (G1)
+missed its limit, 1.563 against 1.5, and passed at 1.329 when both builds were
+photographed on the same morning.** On what these measures cover, the new build is
+better than the old one and looks the same. Whether people enjoy it more is not
+among them (H2).
 
 ### Robot runs (A, B): five of each build, 10 minutes, one knight
 
@@ -241,14 +244,33 @@ to 51%, **D4** 48.9% to 20.8%, **D5** 1.52 to 2.17, E3 58 sieges.
 
 ### Guards (G)
 
-- **G3** parts 22,804 and 22,808 before, 22,819 and 22,810 now (+0.04%); lights 88 in
-  each: pass. Triangles: waiting.
-- **G4** server heartbeat 0.22 to 0.40 ms before, 0.18 to 0.44 ms now, of the 16.7 ms
-  there are: pass on the mean (0.92 of the old), but the samples caught 12 to 13
-  invaders before and 0 to 14 now, so they show only that both cost next to
-  nothing. Frame rate: waiting.
-- **G5** pass: no error or warning in any counted run.
-- **G1** waiting.
+- **G3** pass. Parts 22,804 and 22,808 before, 22,819 and 22,810 now (+0.04%); lights 88
+  in each. The probes count parts on the client: 2.4% to 2.8% more, because eight
+  invaders of the first wave are already out in the new build; without people it is
+  +0.25%. Triangles over the eight views: -0.7% on the mean of four probes each, and
+  -0.2% on the four taken the same morning. One view is outside the old build's
+  spread in the first two probes, the princess with 7.8% fewer; the same morning it
+  is 1.5% fewer.
+- **G4** pass. Frame rate 59.9 to 60 before; now 59.6 to 60 in 31 of 32 readings and
+  56.9 in one (60 is Studio's cap, so this shows no loss, not how much is spare).
+  Server heartbeat 0.22 to 0.40 ms before, 0.18 to 0.44 ms now, of the 16.7 ms there
+  are, with 12 to 13 invaders before and 0 to 14 now. NEW_FRAMES
+- **G5** pass: no error or warning in any counted robot run. With the window drawn both
+  builds give the same one warning, about a sound of the wrong type (203785492). The
+  first pictures and probes of the new build did log errors: Studio held one old
+  script (`docs/notes/studio-can-hold-stale-scripts.md`). It moves the camera and the
+  mouse, which the pictures do not use, and Studio's log shows the fault in no other
+  counted run.
+- **G1** missed, then passed. First check: change 3.440 against noise 2.201, ratio
+  1.563, limit 1.5. Same-morning check: change 2.951, noise 2.220, ratio 1.329. By the rule
+  fixed before the second, the miss is put down to the day. In both, the differences
+  are clouds and swaying trees; the mean contrast (35.81 and 35.79) and fine detail
+  (8.24 and 8.29) are equal. The two rounds cannot be compared with each other: the
+  Studio window was a different height (`raw/colour-first.json`,
+  `raw/colour-control.json`).
+- Real input, final build: swing, dodge, Fury, boon cards and panel, starting a wave
+  and playing again all work with real clicks and keys, and ATTACK, DODGE and FURY by
+  tapping an emulated 667 x 375 phone.
 
 ### Blind panel (H1)
 
