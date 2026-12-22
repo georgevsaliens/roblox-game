@@ -21,7 +21,7 @@ The last part (group H) is how real players then settle it.
 | Competence, autonomy and relatedness each independently predict enjoyment and future play. | Ryan, Rigby & Przybylski 2006, [doi:10.1007/s11031-006-9051-8](https://doi.org/10.1007/s11031-006-9051-8) | B, C, F |
 | In an action RPG (n = 1,699) curiosity was the strongest predictor of enjoyment and the only one of voluntary playtime. Feedback that depends on success raised every motive; merely louder feedback lowered them. | Kao et al., CHI 2024, [abstract](https://spiral.imperial.ac.uk/entities/publication/253c32f5-d124-4a23-88b5-9aaaf114608d) | B, C |
 | Hit stop, sound coherence and camera control matter most to impact feel. | Lin et al. 2022, [arXiv:2208.06155](https://arxiv.org/abs/2208.06155) | B |
-| Churn follows the pass rate of levels (168 levels, about 95,000 players); lowering difficulty raised retention in a randomised trial. | Roohi et al. 2020, [arXiv:2008.12937](https://arxiv.org/abs/2008.12937); [Ascarza, Netzer & Runge 2023](https://business.columbia.edu/sites/default/files-efs/citation_file_upload/ascarza_netzer_runge_2023-12-04.pdf) | D |
+| Players who quit a level without passing it do so more on harder levels (168 levels, 95,266 players, Spearman −0.59), though difficulty alone explains little of all quitting (−0.14). In a randomised trial (329,999 players) an easier game raised engagement by about 20% and also retention. Both are mobile puzzle games. | Roohi et al. 2020, [arXiv:2008.12937](https://arxiv.org/abs/2008.12937); [Ascarza, Netzer & Runge 2023](https://business.columbia.edu/sites/default/files-efs/citation_file_upload/ascarza_netzer_runge_2023-12-04.pdf) | D |
 | Day 7 retention rests on progression: short, middle and long-term goals. Social mechanics support day 30. | Roblox docs: [Retention](https://create.roblox.com/docs/production/analytics/retention), [Quest design](https://create.roblox.com/docs/production/game-design/introduction-to-quest-design) | E, F |
 
 ## Instruments
@@ -33,6 +33,8 @@ The last part (group H) is how real players then settle it.
   is calibrated against the baseline bot runs before it is used.
 - **Graphics probe**: `tools/graphics-probe.luau`, eight fixed views as colour
   grids plus scene counts. Two baseline sessions give the noise floor.
+- **Screenshots**: the same eight views through Studio's `screen_capture`,
+  compared by `tools/compare-graphics.py`.
 - **Blind panel**: reviewers who see the two builds as X and Y in random order.
 
 ## Targets, fixed in advance
@@ -107,6 +109,17 @@ must target passes and no guard fails. The others are reported either way.
 |---|---|---|---|
 | H1 | Blind reviewers who prefer the new build | at least 5 of 6 | |
 | H2 | After release: day 1 retention, session length, and the one-tap rating at the end of a run | up on the baseline | the real test |
+
+## Changes to the method after it was fixed
+
+- 2026-12-21, before any result of the new build existed: Studio refuses to let
+  a script read its own capture, so G1's colour grids come from `screen_capture`
+  screenshots of the same eight views instead of the graphics probe. The noise
+  floor comes from three baseline sessions, not two. The target is unchanged.
+
+- 2026-12-21: the row on difficulty in "Why these measures" was corrected after
+  reading both papers in full; it had claimed too much. No target rested on the
+  numbers.
 
 ## Limits on "hooked"
 
