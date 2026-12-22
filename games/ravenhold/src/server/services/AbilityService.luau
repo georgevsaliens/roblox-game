@@ -18,6 +18,7 @@ local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local CombatService = require(script.Parent.CombatService)
 local KnightStats = require(script.Parent.Parent.KnightStats)
 local RunEvents = require(script.Parent.Parent.RunEvents)
+local State = require(script.Parent.Parent.State)
 
 local DODGE_SLACK = 0.15 -- a dodge may arrive this many seconds early (lag bunches requests up)
 
@@ -61,8 +62,13 @@ local function onDodge(player: Player, direction: unknown)
 end
 
 local function onFury(player: Player)
+	-- Only in a wave: D-pad up also votes to start one, and must not waste it.
 	local unit = fighter(player)
-	if not unit or CombatService.valour(player) < CombatConfig.VALOUR_MAX then
+	if
+		not unit
+		or CombatService.valour(player) < CombatConfig.VALOUR_MAX
+		or State:GetAttribute(StateNames.PHASE) ~= StateNames.Phases.WAVE
+	then
 		return
 	end
 	CombatService.addValour(player, -CombatConfig.VALOUR_MAX)
@@ -95,11 +101,6 @@ local function onFury(player: Player)
 	end
 end
 
--- Fills a knight's Valour for a deed outside combat (raising a fallen knight).
-function AbilityService.addValour(player: Player, amount: number)
-	CombatService.addValour(player, amount)
-end
-
 local function onPlayerAdded(player: Player)
 	player:SetAttribute(StateNames.DODGE_READY_AT, 0)
 	player.CharacterAdded:Connect(function()
@@ -111,6 +112,12 @@ end
 function AbilityService.Init()
 	Remotes.Dodge.OnServerEvent:Connect(onDodge)
 	Remotes.Fury.OnServerEvent:Connect(onFury)
+	-- Raising a fallen knight is as brave as any blow.
+	RunEvents.deed.connect(function(player, counter)
+		if counter == "revives" then
+			CombatService.addValour(player, CombatConfig.VALOUR.revive)
+		end
+	end)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)

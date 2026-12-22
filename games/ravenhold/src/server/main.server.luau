@@ -26,6 +26,7 @@ local services: { Service } = {
 	require(folder.TroopService),
 	require(folder.DefenseService),
 	require(folder.WeaponService),
+	require(folder.AbilityService),
 	require(folder.ReviveService),
 	require(folder.ShopService),
 	require(folder.GameService),

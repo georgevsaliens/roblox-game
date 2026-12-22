@@ -22,6 +22,7 @@ local controllers: { Controller } = {
 	require(folder.CharacterMeshController),
 	require(folder.AimController),
 	require(folder.WeaponController),
+	require(folder.AbilityController),
 }
 
 for _, controller in controllers do

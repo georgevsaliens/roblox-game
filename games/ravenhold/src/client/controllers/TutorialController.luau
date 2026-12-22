@@ -35,9 +35,9 @@ local Phases = StateNames.Phases
 
 -- What to press for each action, by device: the one place these are written.
 type Words = { KeyboardAndMouse: string, Touch: string, Gamepad: string }
-local SWING: Words = { KeyboardAndMouse = "Hold click", Touch = "Hold your finger down", Gamepad = "Hold R2" }
-local DODGE: Words = { KeyboardAndMouse = "Press Q", Touch = "Tap DODGE", Gamepad = "Press B" }
-local FURY: Words = { KeyboardAndMouse = "Press R", Touch = "Tap FURY", Gamepad = "Press L2" }
+local SWING: Words = { KeyboardAndMouse = "Hold click", Touch = "Hold ATTACK", Gamepad = "Hold R2" }
+local DODGE: Words = { KeyboardAndMouse = "Press Q", Touch = "Tap DODGE", Gamepad = "Press L2" }
+local FURY: Words = { KeyboardAndMouse = "Press R", Touch = "Tap FURY", Gamepad = "Press D-pad up" }
 local EARLY: Words = { KeyboardAndMouse = "Press V", Touch = "Tap the START button", Gamepad = "Press D-pad up" }
 
 local TIP_SECONDS = 8

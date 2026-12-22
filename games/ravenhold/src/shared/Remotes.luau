@@ -69,8 +69,8 @@ export type RunReport = {
 return {
 	-- client -> server: (category: "weapon" | "armor" | "troop", id: string) -> (ok: boolean, message: string)
 	BuyItem = func("BuyItem"),
-	-- client -> server: (aim: Vector3?) shoot the bow or crossbow in hand toward a
-	-- world point (the one under the mouse); nil means auto-aim (touch screens)
+	-- client -> server: (aim: Vector3?) use the weapon in hand: swing it, or shoot
+	-- it toward a world point (the one under the mouse); nil means auto-aim (touch)
 	Shoot = event("Shoot"),
 	-- client -> server: () vote to start the next wave now, during Prepare
 	VoteSkip = event("VoteSkip"),
