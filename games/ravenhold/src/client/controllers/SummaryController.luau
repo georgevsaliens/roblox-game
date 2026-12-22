@@ -434,8 +434,9 @@ local function show(summary: Remotes.Summary)
 	end)
 end
 
+-- False as soon as it starts to leave, so the knight can fight at once.
 function SummaryController.isOpen(): boolean
-	return gui.Enabled
+	return showing
 end
 
 -- Building -------------------------------------------------------------------
