@@ -108,21 +108,21 @@ watched while its rules were being added here, before the last fit of the five
 numbers above, which used the baseline only.) Dodging and Fury use the same
 numbers as stepping away does on the baseline (reaction, blows noticed, timing).
 
-How much hangs on them (measured before the correction to the old build's ladder
-squads, see Results, so the Baseline column is too kind to it): with every kind made worse in a copy of `Players.luau`
-(8% fewer swings connecting and less time fighting, 25% fewer blows answered, 15%
+How much hangs on them, measured before the correction to the old build's ladder
+squads (see Results), so the Baseline column is too kind to it: with every kind made
+worse in a copy of `Players.luau` (8% fewer swings connecting and less time fighting, 25% fewer blows answered, 15%
 slower), or better by as much, 300 runs each:
 
-| Worse / as assumed / better | Baseline | New build | Recommended setting |
+| Worse / as assumed / better | Baseline | First new build | Final settings, nearly |
 |---|---|---|---|
 | D2 newcomers' median wave | 8 / 10 / 10 | 10 / 10 / 14 | 7 / 8 / 10 |
 | D3 experts who win, % | 79 / 82 / 86 | 97 / 100 / 100 | 17 / 50 / 61 |
 | D4 worst wave, % | 26 / 23 / 27 | 23 / 10 / 3 | 40 / 20 / 17 |
 | D5 experts over newcomers | 2.36 / 2.16 / 1.96 | 1.91 / 1.69 / 1.43 | 2.46 / 2.21 / 1.96 |
 
-That the new build is easier than the baseline and narrows the skill gap holds in
-all three. Landing inside every target does not: treat the recommended setting as
-a direction and a starting point, to be checked with real players.
+That the first new build was too easy and narrowed the skill gap holds in all
+three. Landing inside every target does not: treat the final settings as a
+direction and a starting point, to be checked with real players.
 
 ## Modelled, and how
 
