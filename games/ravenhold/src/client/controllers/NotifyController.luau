@@ -44,6 +44,7 @@ local NotifyController = {}
 local player = Players.LocalPlayer
 
 local root: Frame
+local centre: Frame -- the wave banner and "You fell!"
 local bannerToken = 0
 local alertToken = 0
 local levelToken = 0
@@ -95,12 +96,12 @@ function NotifyController.banner(title: string, subtitle: string?)
 		featToken += 1
 		showNextFeat()
 	end
-	local old = root:FindFirstChild("Banner")
+	local old = centre:FindFirstChild("Banner")
 	if old then
 		old:Destroy()
 	end
 
-	local canvas = group(root, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, BANNER_Y), Vector2.new(0.5, 0.5))
+	local canvas = group(centre, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, BANNER_Y), Vector2.new(0.5, 0.5))
 	canvas.Name = "Banner"
 
 	-- A dark ribbon that fades out toward the screen edges.
@@ -487,11 +488,11 @@ end
 -- "You fell!" with a countdown to the respawn and the knight who could come,
 -- until the new character does.
 local function showFallen()
-	local old = root:FindFirstChild("Fallen")
+	local old = centre:FindFirstChild("Fallen")
 	if old then
 		old:Destroy()
 	end
-	local canvas = group(root, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, 0.55), Vector2.new(0.5, 0.5))
+	local canvas = group(centre, UDim2.new(1, 0, 0, 150), UDim2.fromScale(0.5, 0.55), Vector2.new(0.5, 0.5))
 	canvas.Name = "Fallen"
 	local shade = Instance.new("Frame")
 	shade.Size = UDim2.fromScale(1, 1)
@@ -532,7 +533,7 @@ local function showFallen()
 end
 
 local function watchCharacter(character: Model)
-	local fallen = root:FindFirstChild("Fallen")
+	local fallen = centre:FindFirstChild("Fallen")
 	if fallen and fallen:IsA("CanvasGroup") then
 		fallen.Name = "FallenLeaving"
 		fadeAway(fallen)
@@ -552,6 +553,15 @@ function NotifyController.Init()
 	toastStack.Name = "Toasts"
 	local layout = Ui.list(toastStack, Enum.FillDirection.Vertical, 6)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+
+	centre = Ui.box(root, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	centre.Name = "Centre"
+end
+
+-- The boon cards stand where the wave banner and "You fell!" do, and nobody can
+-- read either through the other: those two are hidden while the cards are up.
+function NotifyController.hideCentre(hidden: boolean)
+	centre.Visible = not hidden
 end
 
 function NotifyController.Start()

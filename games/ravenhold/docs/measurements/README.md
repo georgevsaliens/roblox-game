@@ -149,6 +149,19 @@ must target passes and no guard fails. The others are reported either way.
   kept, and the first one is shown too. No other run of either build was ever in
   that spot with an invader at the gate, so none of them is played again.
 
+- 2026-12-22, 07:50, after the first pictures of the new build: G1 came out at 1.563
+  times the noise, over its limit of 1.5. That result stands. The pictures differ
+  mostly in the sky (the clouds stood elsewhere) and in a few trees, and the noise
+  comes from two sessions a minute apart, so it holds no change from one day to the
+  next. To find out whether the build or the day moved the clouds, both builds are
+  photographed again on the same morning, two sessions each (`o1`, `o2` old, `n3`,
+  `n4` new), and probed twice. Fixed before taking them: the same tool and views;
+  the noise is `o1` against `o2`; if old against new is within 1.5 times the larger
+  of the two noises, the miss is put down to the day, otherwise to the build.
+  Either way the first result is reported as a miss. The probe also counts the
+  parts of the world without the characters, because its first counts were 2.4%
+  up and the new build's first wave had already begun.
+
 ## Results, 2026-12-22
 
 Old build `82cf55e`; new build as of `42686c6`. Every "must" target that could be

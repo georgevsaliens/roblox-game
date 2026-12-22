@@ -23,6 +23,7 @@ local State = require(script.Parent.Parent.ui.State)
 local Input = require(script.Parent.Parent.ui.Input)
 local Modal = require(script.Parent.Parent.ui.Modal)
 local EffectsController = require(script.Parent.EffectsController)
+local NotifyController = require(script.Parent.NotifyController)
 local ShopController = require(script.Parent.ShopController)
 local SummaryController = require(script.Parent.SummaryController)
 
@@ -439,6 +440,7 @@ local function sync()
 		list.Visible = view == "list"
 		pickContext.Enabled = view ~= nil
 		Modal.set("boons", view ~= nil)
+		NotifyController.hideCentre(view ~= nil)
 		if view ~= "draft" then
 			for _, card in cards do
 				card.button.Visible = false

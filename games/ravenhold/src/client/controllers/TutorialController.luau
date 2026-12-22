@@ -71,6 +71,7 @@ local titleLabel: TextLabel
 local bodyLabel: TextLabel
 local check: TextLabel
 local skipButton: TextButton
+local skipPadding: UIPadding
 local targetPart: Part
 local targetAttachment: Attachment
 local beam: Beam
@@ -518,6 +519,8 @@ local function buildCard(root: Frame)
 	skipButton.BackgroundTransparency = 1
 	skipButton.FontFace = Fonts.body
 	skipButton.TextColor3 = Colors.gold
+	skipPadding = Instance.new("UIPadding")
+	skipPadding.Parent = skipButton
 
 	check = Ui.label(card, "✓", 34, Fonts.heavy, Colors.white)
 	check.Name = "Check"
@@ -599,7 +602,8 @@ function TutorialController.Init()
 end
 
 -- Text stays readable on a small screen; on touch the Skip button is a corner of
--- the card rather than a line of its own, which would be too tall.
+-- the card rather than a line of its own, which would be too tall. Its word then
+-- stands beside the title, clear of the text below.
 local function layoutCard()
 	local scale = math.max(uiScale.Scale, 0.01)
 	local small = math.ceil(MIN_TEXT_PX / scale)
@@ -613,6 +617,8 @@ local function layoutCard()
 		then "Hold Alt for cursor  ·  Skip tutorial"
 		else (if touch then "Skip" else "Skip tutorial")
 	skipButton.TextXAlignment = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	skipButton.TextYAlignment = if touch then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+	skipPadding.PaddingTop = UDim.new(0, if touch then 14 else 0)
 	skipButton.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.zero
 	skipButton.Position = UDim2.fromScale(if touch then 1 else 0, 0)
 	skipButton.Size = if touch then UDim2.fromOffset(corner, corner) else UDim2.new(1, 0, 0, 24)
