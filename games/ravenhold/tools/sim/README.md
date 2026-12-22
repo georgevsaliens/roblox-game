@@ -21,6 +21,7 @@ lune run S/compare.luau baseline.json new.json                  # every target: 
 lune run S/run.luau sweep <game> <runs> <seed> <settings> ...   # one row for each argument
 lune run S/checks.luau <game>                                   # is the simulator itself sane?
 lune run S/calibrate.luau <baseline game> [runs] [fit]          # against the Studio recordings
+lune run S/whole.luau <game> [runs]                             # the robot, through whole sieges
 lune run S/trace.luau <game> <kind or bot> <seed> [knights]     # one siege, told
 ```
 
@@ -79,20 +80,22 @@ to nothing else. After the fit, at skill 0.5 (3 Studio runs, 40 simulated):
 | Damage taken | 1100, 1213, 1166 | 1170 |
 | Length of waves 1 to 7, s | 47, 49, 59, 53, 77, 79, 83 | 47, 50, 54, 56, 84, 71, 78 |
 
-Only the first 8 waves of solo sieges have been checked this way. Waves 9 to 20,
-defeat, co-op, boons, dodging, Fury, champions and omens have not: when this was
-written there was no usable recording of the new build (in the one trial the bot
-was stuck for minutes). The simulated bot does not dodge; teach it before
-comparing it with a newer recording.
+**Tested on recordings it was not fitted to.** `calibrate.luau <game> 60 final`
+holds it against the final build's robot runs (`raw/final-bot-*`). At skill 0.5,
+Studio (3 runs) against simulated: wave at 600 s 9, 9, 10 and 9.0; kills 171, 186,
+200 and 163; damage dealt 37,014, 39,030, 45,161 and 34,567; damage taken 1235, 923,
+1230 and 1091; purchases 16, 15, 18 and 14.7; no deaths in either. The simulated
+robot takes boons at random and dodges at once, as the real one does. Until
+2026-12-22 it did neither, and then took nearly twice the damage of the real one;
+simulated people always did both, and that change left their results as they were.
 
-**Tested on recordings it was not fitted to.** `calibrate.luau <game> 40 new`
-holds it against five robot runs of the tuned build (2026-12-22, `raw/new-bot-*`).
-At skill 0.5, Studio against simulated: wave at 600 s 9 and 8.8; kills 155, 153, 135
-and 150; damage dealt 28,850 to 34,741 and 28,878; purchases 11, 17, 14 and 14;
-waves 2 to 7 within about 30% each. But **knights take only about half the damage
-it says** (831 to 1074 against 1886), and never died where it expects 0.7 deaths.
-The simulated robot does not dodge, which explains a part. So expect the real game
-to be somewhat easier than the numbers of group D.
+**Whole sieges are less certain.** `whole.luau <game> [runs]` plays the robot to
+the end. On the final build it wins 3, 22 and 47% at skill 0.15, 0.5 and 0.95, with
+a median wave of 12, 13 and 17. Studio has two such sieges (`raw/final-bot-long*`):
+skill 0.5 lost in wave 17, as the simulated ones do, to a ladder squad that reached
+the princess while the knight fought outside; skill 0.15 won. Two sieges are few,
+but both went further than most simulated ones, so from about wave 10 on the game
+is probably easier than the simulator says. Co-op has not been checked at all.
 
 **Players' skill is assumed, not fitted.** The bot's skill dial made no
 difference in Studio (every run reached wave 8 with 94 to 103 kills; the "expert"

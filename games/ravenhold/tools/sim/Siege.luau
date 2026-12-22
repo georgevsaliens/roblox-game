@@ -29,6 +29,7 @@ local PATIENCE = 8 -- until they have stood still for about this long (a skilled
 local MAX_WAVE_SECONDS = 900 -- a wave still running then counts as stalled
 local ALARM_SECONDS = 10 -- between "The Princess is under attack!" alarms
 local KNIGHT_RADIUS = 1.5
+local BOT_LAG = 0.15 -- seconds from a windup until the playtest bot's dodge counts on the server
 
 export type Knight = {
 	team: string,
@@ -684,7 +685,16 @@ function Siege.run(build: Build.Build, options: Options): any
 	-- has one, otherwise by stepping out of its reach, if there is time.
 	local function foresee(knight: Knight, lands: number, clear: number, chance: number, foe: any)
 		local kind = knight.kind
-		if knight.bot or now < knight.idleUntil or random() >= kind.read * chance then
+		if knight.bot then
+			-- As tools/playtest-bot.luau: one decision a blow, and at once.
+			if fighting and foe and now >= knight.dodgeReadyAt and knight.dodgeAt == math.huge then
+				if random() < knight.bot * 0.7 then
+					knight.dodgeAt = now + BOT_LAG
+				end
+			end
+			return
+		end
+		if now < knight.idleUntil or random() >= kind.read * chance then
 			return
 		end
 		local reactsAt = now + kind.reaction * math.exp(0.2 * Rng.normal(random))

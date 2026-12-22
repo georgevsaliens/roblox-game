@@ -288,7 +288,7 @@ local function draft(siege: any, knight: any)
 			siege.count(knight, "decisions")
 			siege.count(knight, "draftDecisions")
 		end
-		if options.forced == nil and siege.random() < knight.kind.boonSense then
+		if options.forced == nil and not knight.bot and siege.random() < knight.kind.boonSense then
 			local bestValue = -math.huge
 			for _, candidate in offer do
 				local value = boonValue(Boons.byId(candidate), knight)
@@ -321,14 +321,18 @@ end
 function Choices.prepare(siege: any, knight: any, seconds: number): (number, boolean)
 	local kind = knight.kind
 	local random: () -> number = siege.random
+	if siege.build.features.boons and siege.wave == 1 then
+		knight.pending += 1
+	end
 	if knight.bot then
+		while knight.pending > 0 do
+			knight.pending -= 1
+			draft(siege, knight)
+		end
 		return botShop(siege, knight), siege.wave > 1
 	end
 	local spent = 1
 	if siege.build.features.boons then
-		if siege.wave == 1 then
-			knight.pending += 1
-		end
 		while knight.pending > 0 do
 			knight.pending -= 1
 			draft(siege, knight)
