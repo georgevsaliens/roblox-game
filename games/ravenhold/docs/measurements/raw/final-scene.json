@@ -1,0 +1,18 @@
+[
+ {
+  "lights": 88,
+  "meshParts": 3235,
+  "instances": 36864,
+  "emitters": 42,
+  "shadowLights": 6,
+  "parts": 22819
+ },
+ {
+  "lights": 88,
+  "meshParts": 3226,
+  "instances": 36846,
+  "emitters": 42,
+  "shadowLights": 6,
+  "parts": 22810
+ }
+]

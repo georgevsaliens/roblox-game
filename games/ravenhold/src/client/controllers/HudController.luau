@@ -19,6 +19,7 @@ local Omens = require(Shared.config.Omens)
 local Format = require(Shared.logic.Format)
 local Oaths = require(Shared.logic.Oaths)
 local Renown = require(Shared.logic.Renown)
+local Tutorial = require(Shared.logic.Tutorial)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Ui = require(script.Parent.Parent.ui.Ui)
@@ -350,6 +351,12 @@ local function refreshOmen()
 	omenGroup.Position = UDim2.new(0.5, 0, 0, if bossGroup.Visible then BELOW_BOSS_Y else BELOW_BARS_Y)
 end
 
+-- Rank and oaths wait until a knight has cleared a few waves, in this siege or
+-- an earlier one: a newcomer has enough to take in.
+local function settledIn(): boolean
+	return State.number(player, StateNames.BEST_WAVE, 0) >= Tutorial.VETERAN_WAVES
+end
+
 -- Today's oaths with progress. Hidden while the tutorial card lies over them,
 -- and during a wave on a small screen, where the fight needs the room.
 local function refreshOaths()
@@ -372,12 +379,12 @@ local function refreshOaths()
 		row.Size = UDim2.new(1, 0, 0, size + 5)
 	end
 	local folded = uiScale.Scale < SMALL_SCALE and stateString(StateNames.PHASE, "") == Phases.WAVE
-	oathGroup.Visible = count > 0 and not oathsCovered and not folded
+	oathGroup.Visible = count > 0 and settledIn() and not oathsCovered and not folded
 end
 
 local function refreshRank()
 	local rank = math.floor(State.number(player, StateNames.RANK, 0))
-	rankLabel.Text = if rank >= 1 then `{Renown.title(rank)} · {rank}` else ""
+	rankLabel.Text = if rank >= 1 and settledIn() then `{Renown.title(rank)} · {rank}` else ""
 	rankLabel.TextSize = legible(17)
 end
 
@@ -541,9 +548,9 @@ function HudController.Start()
 		StateNames.KILLS,
 	}, refreshPlayer)
 	refreshPlayer()
-	State.watch(player, { StateNames.OATHS }, refreshOaths)
+	State.watch(player, { StateNames.OATHS, StateNames.BEST_WAVE }, refreshOaths)
 	refreshOaths()
-	State.watch(player, { StateNames.RANK }, refreshRank)
+	State.watch(player, { StateNames.RANK, StateNames.BEST_WAVE }, refreshRank)
 	refreshRank()
 
 	Remotes.Notify.OnClientEvent:Connect(function(kind: unknown, text: unknown)

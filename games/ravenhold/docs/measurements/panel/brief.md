@@ -3,8 +3,9 @@
 You judge two versions of a Roblox castle-defence game from written accounts of
 them. Each account describes the version in the same ten headings and then
 tells ten minutes of play recorded in it. They carry invented names, which mean
-nothing. The accounts were kept to the same length, so do not take length or
-polish of the writing for quality of the game.
+nothing. The first ten headings were kept to the same length in both; the
+recording is as long as what happened in it. Do not take length or polish of the
+writing for quality of the game.
 
 Judge for the people it is meant for: players of 13 to 30 who found it on
 Roblox and can leave with one tap. Think of several such players, not of one:

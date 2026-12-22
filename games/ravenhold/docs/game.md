@@ -138,8 +138,8 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   three times as many, in bigger groups that come faster, and 25% more health
   (the HUD shows "Horde x1.6").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
-  boss bar, the omen, the knight count and horde size, rank and today's oaths, dodge
-  and Valour meters, a kill streak counter, a SHOP button (B or gamepad Y), and a
+  boss bar, the omen, the knight count and horde size, rank and today's oaths
+  (both only once a knight has cleared three waves, ever), dodge and Valour meters, a kill streak counter, a SHOP button (B or gamepad Y), and a
   START NOW button under it during breaks (V or D-pad up). A lesson card in the
   first waves teaches one thing at a time by having the knight do it, and a gold
   beam leads out of the sally port. It can be skipped.
