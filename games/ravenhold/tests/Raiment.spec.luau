@@ -8,7 +8,7 @@ for _, armor in Armor do
 	table.insert(looks, armor.id)
 end
 for _, enemy in Enemies do
-	if enemy.id ~= "ram" then
+	if enemy.id ~= "ram" and not enemy.look then
 		table.insert(looks, enemy.id)
 	end
 end

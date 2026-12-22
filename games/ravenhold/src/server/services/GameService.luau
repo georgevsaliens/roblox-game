@@ -22,6 +22,7 @@ local EnemyService = require(script.Parent.EnemyService)
 local GateService = require(script.Parent.GateService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PrincessService = require(script.Parent.PrincessService)
+local ReviveService = require(script.Parent.ReviveService)
 local TroopService = require(script.Parent.TroopService)
 local KnightStats = require(script.Parent.Parent.KnightStats)
 local RunEvents = require(script.Parent.Parent.RunEvents)
@@ -142,14 +143,7 @@ end
 
 local function respawnEveryone()
 	for _, player in Players:GetPlayers() do
-		task.spawn(function()
-			local ok, err = pcall(function()
-				player:LoadCharacterAsync()
-			end)
-			if not ok then
-				warn(`[GameService] could not respawn {player.Name}: {err}`)
-			end
-		end)
+		task.spawn(ReviveService.respawn, player)
 	end
 end
 
