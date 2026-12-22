@@ -149,6 +149,98 @@ must target passes and no guard fails. The others are reported either way.
   kept, and the first one is shown too. No other run of either build was ever in
   that spot with an invader at the gate, so none of them is played again.
 
+## Results, 2026-12-22
+
+Old build `82cf55e`; new build as of `42686c6`. Every "must" target that could be
+measured with the screen locked passes. **Waiting for a drawn window: G1, the
+triangles of G3 and the frame rate of G4.** Until those pass, the verdict is open.
+
+### Robot runs (A, B): five of each build, 10 minutes, one knight
+
+Mean and range. The new build's novice run is the replay (`raw/final-replay-*`);
+the spoilt one (`raw/final-bot-novice`) is discussed below.
+
+| | Target | Old | New | |
+|---|---|---|---|---|
+| **A1** first invader near, s | at most 27 | 53.9 (53.6 to 54.2) | 5.9 (5.6 to 6.5) | pass |
+| **A2** first kill, s | at most 45 | 55.5 (55.2 to 55.8) | 8.2 (7.8 to 8.8) | pass |
+| A3 first level-up, s | earlier | 72.7 | 21.4 | pass |
+| **A4** action in minutes 1 to 3 | at least 23% | 15% (15 to 16) | 42% (37 to 45) | pass |
+| **B1** action in 10 minutes | at least 39% | 30% (29 to 31) | 54% (50 to 56) | pass |
+| the same, waiting boon choices left out | | 30% | 51% (48 to 54) | |
+| **B2** longest wait after the first kill, s | at most 25 | 27.5 | 15.8 (14.3 to 21.5) | pass |
+| B3 kills a minute | higher | 9.3 (8.0 to 10.1) | 18.0 (16.3 to 20.0) | pass |
+| B4 skilled things to do in a fight | 3 | 0 | 4 | pass |
+| rewards a minute | | 14.2 | 29.0 | |
+| longest time without a reward, s | | 55.5 | 18.9 | |
+| damage taken | | 920 | 1126 | |
+| wave at 10 minutes | | 8 | 9 to 10 | |
+
+- Times count from the robot's start, 30 s after joining. A player who walks out at
+  once meets the first invader about 25 s after joining; it was about 80.
+- B4: the dodge (timed), the finisher (three hits in a row), Raven's Fury (a filled
+  meter) and the counter-blow after a perfect dodge.
+- The spoilt run had 73% action, 8.0 kills a minute, one death and 259 s without a
+  reward. With it instead of the replay every "must" target still passes.
+- The robot's skill dial hardly changes these numbers, so read the five runs as
+  five of one player, not as three kinds of player.
+
+### Whole sieges (robot)
+
+| | Old | New |
+|---|---|---|
+| skill 0.5 | OLD_LONG | lost in wave 17, after 27 minutes, to a ladder squad |
+| skill 0.15 | OLD_NOVICE | won, after 37 minutes; one death, gate nearly lost in wave 15 |
+| skill 0.95 | OLD_EXPERT | NEW_EXPERT |
+
+### Simulator (C, D, E3): 1500 sieges of each kind
+
+Every target passes; the table is in `tools/sim/README.md`. **C1** 30.5 to 50.7
+decisions a siege, **C2** 0 to 0.19, C3 97%, C4 +13.3%, **D1** 0%, D2 wave 9, D3 82%
+to 51%, **D4** 22.3% to 20.8%, **D5** 2.15 to 2.17, E3 58 sieges.
+
+- D4 and D5 pass by less than chance could make. Read them as "no worse".
+- The first build of the round missed D2, D3 and D5; its difficulty was then tuned
+  against this same simulator. These are therefore targets it was steered to, and
+  the seed was a new one, but the simulator was not.
+- The robot goes further in Studio than in the simulator from about wave 10 on, so
+  the real game is probably easier than D says.
+
+### Read from the build (E, F, G2)
+
+- **E1** pass, 0% to 100%: every siege pays at least 10 Renown, won, lost or left
+  (after a kill or a wave). Saving it has only been tested without a real data store,
+  which Studio does not use.
+- **E2** pass, 0 to 5: the end screen shows the rank bar, today's three oaths and
+  the nearest feat, each with its progress.
+- F1 pass, 2 more: raising a fallen knight, and Raven's Fury, which strengthens
+  the knights near it. Starting early and felling champions pay everyone too.
+- **G2** pass: no file of the world or the character meshes changed.
+
+### Guards (G)
+
+- **G3** parts 22,804 and 22,808 before, 22,819 and 22,810 now (+0.04%); lights 88 in
+  each: pass. Triangles: waiting.
+- **G4** server heartbeat 0.22 to 0.40 ms before, 0.18 to 0.44 ms now, of the 16.7 ms
+  there are: pass on the mean (0.92 of the old), but the samples caught 12 to 13
+  invaders before and 0 to 14 now, so they show only that both cost next to
+  nothing. Frame rate: waiting.
+- **G5** pass: no error or warning in any counted run.
+- **G1** waiting.
+
+### Blind panel (H1)
+
+6 of 6 preferred the new build: pass. They were language models reading accounts,
+not players. All six found it less clear for a newcomer; see `panel/answers.md`.
+
+### What this does not show
+
+Whether people enjoy it. The robot measures how much there is to do, not how it
+feels; the simulator was built by the same hands as the game; the panel read and
+did not play. H2 is the test: after release, compare day 1 retention, session
+length and the ratings at the end of a siege (`TelemetryService`) with the old
+build's.
+
 ## Limits on "hooked"
 
 Teenagers play this. Ravenhold keeps people by being worth replaying, and leaves
