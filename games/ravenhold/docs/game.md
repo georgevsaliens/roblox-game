@@ -78,8 +78,9 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   Battering Rams from wave 5; ladder squads that climb the side walls from
   wave 8; captains at waves 5 and 15, Grimwald Ironhand at wave 10 and Warlord
   Vorgath at wave 20. They come from the west camp only in wave 1, then from
-  both. The first three waves come two, three and four at a time, and invaders
-  hit knights softer in waves 1 and 2. They run to the river and form up there.
+  both. For one knight the first three waves come two, three and four at a
+  time, and invaders hit knights softer in waves 1 and 2. They run to the river
+  and form up there.
   Heavy blows and boss slams are marked on the ground before they land.
 - **Champions and omens:** from wave 3 a named champion with one trait (Swift,
   Ironclad, Banner-bearer and so on) may lead a wave, with advice on his
@@ -127,12 +128,13 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   fly. A knight's arrow leaves from the shoulder, leaning out over a parapet
   in front, so from the wall walk a knight shoots down at the field between the
   merlons. Invader archers aim at the head and shoulders, so they can hit a
-  knight on the wall walk from farther out (about 55 studs and more).
+  knight on the wall walk from farther out (about 55 studs and more). The last
+  two invaders of a wave come within 30 studs before they shoot.
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
 - **More knights, harder horde:** each extra knight adds 60% more invaders, in bigger
-  groups that come faster, and 25% more health (the HUD shows "Horde x1.5").
+  groups that come faster, and 25% more health (the HUD shows "Horde x1.6").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
   boss bar, the omen, the knight count and horde size, rank and today's oaths, dodge
   and Valour meters, a kill streak counter, a SHOP button (B or gamepad Y), and a

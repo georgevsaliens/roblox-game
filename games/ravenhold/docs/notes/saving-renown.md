@@ -22,7 +22,8 @@ Decided in the fun round (2026-12-22). Code: `logic/Saves`, `SaveService`,
   play stops, and the end screen says Renown is not being saved. Saving can only
   be tried in the published game.
 - **Pay:** a wave counts for knights there from its start; victory needs one
-  such wave; leaving in the middle pays for what was done.
+  such wave, and a best wave or a counted win needs half the waves up to it;
+  leaving in the middle pays for what was done.
 - Knights' data keys are `User_<UserId>` in the data store `Knights`. For Roblox
   to delete a player's data on request, a human must register that pattern in
   Creator Hub > Data Stores Manager > RTBF Deletion.

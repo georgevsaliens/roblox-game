@@ -1,6 +1,8 @@
 --!strict
 -- Holds the simulated bot against the real one on the baseline:
 --   lune run games/ravenhold/tools/sim/calibrate.luau <baseline gameFolder> [runs]
+-- With recordings of another build it is a test instead: nothing was fitted to them.
+--   lune run games/ravenhold/tools/sim/calibrate.luau <gameFolder> <runs> new
 -- Prints what tools/playtest-bot.luau measured in Studio (docs/measurements/raw)
 -- beside the same numbers from the simulator, for the three skills it was run at.
 
@@ -13,10 +15,11 @@ local Siege = require("./Siege")
 
 local build = Build.load(process.args[1])
 local runs = tonumber(process.args[2]) or 40
+local PREFIX = if process.args[3] and process.args[3] ~= "fit" then process.args[3] else "baseline"
 local raw = Build.absolute(`{Build.HERE}/../../docs/measurements/raw`)
 
 local function real(name: string): { [string]: number }
-	local report = serde.decode("json", fs.readFile(`{raw}/baseline-bot-{name}.json`))
+	local report = serde.decode("json", fs.readFile(`{raw}/{PREFIX}-bot-{name}.json`))
 	local row: { [string]: number } = {
 		kills = report.kills,
 		assists = report.counts.hit_kill - report.kills,
@@ -36,7 +39,9 @@ local function real(name: string): { [string]: number }
 		if entry.phase == "Wave" then
 			started[entry.wave] = entry.t
 		elseif started[entry.wave - 1] then
-			row[`wave{entry.wave - 1}s`] = entry.t - started[entry.wave - 1] - 4
+			row[`wave{entry.wave - 1}s`] = entry.t
+				- started[entry.wave - 1]
+				- build.constants["GameService.CLEARED_PAUSE"]
 		end
 	end
 	return row

@@ -16,7 +16,7 @@ in `docs/measurements/README.md`. Numbers live in `config/Combat`, `Boons`,
   miss neither builds nor breaks it. The client reads `Combo` to show the right
   swing.
 - **Valour** comes from hits, finishers, kills, champions, perfect dodges and
-  raising knights. Fury's own hits earn none, or it would pay for the next one.
+  raising knights (once a wave for each). Fury's own hits earn none, or it would pay for the next one.
   Valour survives death; streaks, chains and ripostes do not.
 - **A roll passes through invaders** so a surrounded knight can escape, but not
   through walls or the gate: it is a force, not a teleport. Only the first blow

@@ -13,6 +13,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local KnightStats = require(script.Parent.Parent.KnightStats)
 local RunEvents = require(script.Parent.Parent.RunEvents)
+local SaveService = require(script.Parent.SaveService)
 
 local LATE_SHARE = 0.5 -- of the drafts a knight missed, rounded up
 local MIN_INTERVAL = 0.1 -- seconds between picks
@@ -21,6 +22,7 @@ type Draft = {
 	held: Boons.Held,
 	offer: { string }, -- the boons on offer now, empty when none
 	pending: number, -- drafts waiting, the one on offer included
+	unranked: boolean, -- the offer was drawn before the knight's saved rank was known
 }
 
 local BoonService = {}
@@ -48,6 +50,7 @@ end
 local function deal(player: Player, draft: Draft)
 	if draft.pending > 0 and #draft.offer == 0 then
 		local rank = player:GetAttribute(StateNames.RANK)
+		draft.unranked = not SaveService.isLoaded(player)
 		draft.offer = Boons.offer(draft.held, if type(rank) == "number" then rank else 1, random)
 		if #draft.offer == 0 then
 			draft.pending = 0 -- nothing left to take
@@ -68,7 +71,7 @@ local function newSiege()
 	given = 0
 	table.clear(leftWith)
 	for player in drafts do
-		local draft: Draft = { held = {}, offer = {}, pending = 0 }
+		local draft: Draft = { held = {}, offer = {}, pending = 0, unranked = false }
 		drafts[player] = draft
 		publish(player, draft)
 		KnightStats.set(player, Boons.stats(draft.held))
@@ -80,7 +83,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local before = leftWith[player.UserId]
-	local draft: Draft = if before then before.draft else { held = {}, offer = {}, pending = 0 }
+	local draft: Draft = if before then before.draft else { held = {}, offer = {}, pending = 0, unranked = false }
 	local missed = given - (if before then before.given else 0)
 	draft.pending += math.ceil(missed * LATE_SHARE)
 	drafts[player] = draft
@@ -88,11 +91,12 @@ local function onPlayerAdded(player: Player)
 	deal(player, draft)
 end
 
--- For when a knight's saved rank arrives: draws the offer on the table again,
--- since it was drawn without the boons their rank gives.
+-- For when a knight's saved rank may have arrived: draws the offer on the table
+-- again if it was drawn without the boons their rank gives. Any other offer
+-- stays as it is, for the knight may be choosing.
 function BoonService.redeal(player: Player)
 	local draft = drafts[player]
-	if draft and #draft.offer > 0 then
+	if draft and draft.unranked and #draft.offer > 0 and SaveService.isLoaded(player) then
 		draft.offer = {}
 		deal(player, draft)
 	end
