@@ -195,16 +195,19 @@ the spoilt one (`raw/final-bot-novice`) is discussed below.
 
 ### Simulator (C, D, E3): 1500 sieges of each kind
 
-Every target passes; the table is in `tools/sim/README.md`. **C1** 30.5 to 50.7
-decisions a siege, **C2** 0 to 0.19, C3 97%, C4 +13.3%, **D1** 0%, D2 wave 9, D3 82%
-to 51%, **D4** 22.3% to 20.8%, **D5** 2.15 to 2.17, E3 58 sieges.
+Every target passes; the table is in `tools/sim/README.md`. **C1** 22.9 to 50.7
+decisions a siege, **C2** 0 to 0.19, C3 97%, C4 +13.3%, **D1** 0%, D2 wave 9, D3 20%
+to 51%, **D4** 48.9% to 20.8%, **D5** 1.52 to 2.17, E3 58 sieges.
 
-- D4 and D5 pass by less than chance could make. Read them as "no worse".
+- The old build's numbers were corrected after the new build's were known: whole
+  sieges in Studio showed its ladder squads wading the river past the knight, which
+  the simulator had not believed. Before the correction every target passed as
+  well, but D4 (22.3%) and D5 (2.15) only by less than chance.
 - The first build of the round missed D2, D3 and D5; its difficulty was then tuned
-  against this same simulator. These are therefore targets it was steered to, and
-  the seed was a new one, but the simulator was not.
+  against this same simulator. These are therefore targets it was steered to: the
+  seed was a new one, the simulator was not.
 - The robot goes further in Studio than in the simulator from about wave 10 on, so
-  the real game is probably easier than D says.
+  the new build is probably easier than D says.
 
 ### Read from the build (E, F, G2)
 

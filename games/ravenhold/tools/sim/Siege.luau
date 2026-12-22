@@ -313,7 +313,10 @@ function Siege.run(build: Build.Build, options: Options): any
 
 	-- One step toward (gx, gz). Returns the distance that was left before it.
 	local function walk(unit: any, gx: number, gz: number, speed: number, port: boolean): number
-		local sx, sz = steer(unit.x, unit.z, gx, gz, port)
+		local sx, sz = gx, gz
+		if not (unit.wades and unit.mode == "ladder") then
+			sx, sz = steer(unit.x, unit.z, gx, gz, port)
+		end
 		local dx, dz = sx - unit.x, sz - unit.z
 		local distance = math.sqrt(dx * dx + dz * dz)
 		local step = speed * TICK
@@ -737,9 +740,9 @@ function Siege.run(build: Build.Build, options: Options): any
 		local ladder = entry.route == "ladder"
 		local route = if ladder then Map.LADDER_ROUTES[entry.side] else Map.ROUTES[entry.side]
 		local camp = if fromMuster then MUSTER[entry.side] else Map.ENEMY_SPAWNS[entry.side]
-		if ladder then
-			-- Along the road and over the bridge first. (The baseline sends them
-			-- straight at the river; they are taken to find the bridge too.)
+		if ladder and newFoes then
+			-- Along the road and over the bridge first. (The baseline sends them straight
+			-- through the river, past whoever holds the bridge, and in Studio they get over.)
 			local road: { any } = {}
 			for _, point in Map.ROUTES[entry.side] do
 				if point.z < route[1].z then
@@ -783,6 +786,7 @@ function Siege.run(build: Build.Build, options: Options): any
 			route = route,
 			waypoint = if fromMuster then 3 else 2,
 			mode = if ladder then "ladder" else "march",
+			wades = ladder and not newFoes, -- goes through the river
 			target = nil,
 			scanAt = 0,
 			nextAttack = 0,

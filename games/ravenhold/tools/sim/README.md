@@ -108,7 +108,8 @@ watched while its rules were being added here, before the last fit of the five
 numbers above, which used the baseline only.) Dodging and Fury use the same
 numbers as stepping away does on the baseline (reaction, blows noticed, timing).
 
-How much hangs on them: with every kind made worse in a copy of `Players.luau`
+How much hangs on them (measured before the correction to the old build's ladder
+squads, see Results, so the Baseline column is too kind to it): with every kind made worse in a copy of `Players.luau`
 (8% fewer swings connecting and less time fighting, 25% fewer blows answered, 15%
 slower), or better by as much, 300 runs each:
 
@@ -130,7 +131,8 @@ a direction and a starting point, to be checked with real players.
 - **Invaders**: spawn list from `Waves.plan`; routes of `MapLayout`; the march
   speeds, leash, wind-ups, strikers' limit, musters, stragglers, slams, heavy
   blows, rams, ladders, paymaster and champions of `EnemyService`. The baseline's
-  ladder squads walk straight at the river; they are taken to find the bridge.
+  ladder squads go straight through the river, past whoever holds the bridge, as
+  they do in Studio.
 - **Knights** hold the castle end of the bridge, fight the nearest foe or the
   most dangerous one, go out to an archer who has stood still for 8 s (as the bot
   does; skilled players sooner), go home when the princess is attacked if they
@@ -167,26 +169,32 @@ interval.
 
 | | Target | Old | Final |
 |---|---|---|---|
-| C1 decisions a run | 1.5 x old | 30.5 | 50.7 (49.8 to 51.6), 1.66 x |
-| the same, one for each shop visit | | 16.4 | 31.0 |
-| the same, in 10 minutes | | 7.2 | 17.3 |
+| C1 decisions a run | 1.5 x old | 22.9 (22.4 to 23.5) | 50.7 (49.8 to 51.6), 2.2 x |
+| the same, one for each shop visit | | 13.0 | 31.0 |
+| the same, in 10 minutes | | 7.9 | 17.3 |
 | C2 line-up difference | 0.15 | 0 | 0.19 |
 | C3 evenness of builds | 80% | none | 97.0% |
 | C4 best boon | at most +20% | none | +13.3% (12.0 to 14.5) |
 | D1 newcomers lost in waves 1-2 | at most 5% | 0% | 0% |
-| D2 newcomers' median wave | 4 to 9 | 10 | 9 (8 to 9) |
-| D3 experts who win | 25 to 70% | 81.9% | 50.6% (48.1 to 53.1) |
-| D4 worst wave, average players | at most the old | 22.3% (20.5 to 24.5) | 20.8% (19.9 to 23.1) |
-| D5 experts over newcomers | over the old | 2.15 (2.13 to 2.17) | 2.17 (2.13 to 2.20) |
+| D2 newcomers' median wave | 4 to 9 | 9 | 9 (8 to 9) |
+| D3 experts who win | 25 to 70% | 20.1% (18.1 to 22.1) | 50.6% (48.1 to 53.1) |
+| D4 worst wave, average players | at most 35% | 48.9% (46.3 to 51.3), wave 10 | 20.8% (19.9 to 23.1) |
+| D5 experts over newcomers | over the old | 1.52 (1.49 to 1.55) | 2.17 (2.13 to 2.20) |
 | E3 runs to every boon | 25 to 100 | none | 58 |
 | (runs to the last title) | | none | 102 |
 
-D4 and D5 are on the right side, but their intervals overlap: read them as "no
-worse", not as "better".
+**The old column was corrected after the final build's results were known.** The
+simulator had led the old build's ladder squads over the bridge, into the knight;
+in Studio they wade the river and reach the princess (`raw/baseline-rerun-bot-long*`:
+both sieges lost in wave 8). With that put right the simulated robot loses in wave
+8 or 9 as well. Before, the old column read: C1 30.5, D2 10, D3 81.9%, D4 22.3%,
+D5 2.15. The final build passed every target against those numbers too, though D4
+and D5 only by less than chance. Nothing about the final build changed.
 
 The first build of the round (`4746b89`) missed three targets here: experts won
-every siege, newcomers' median wave was 10 and D5 fell to 1.69. It was tuned on
-seeds 1 to 31, 51, 401 and 501: invaders' health grows by 0.235 a wave instead of
-0.06 to 0.10, bosses and blows were set to match, and six boons open at higher
-ranks. Tougher invaders widen the gap between experts and newcomers, while harder
-blows and tougher bosses only pile the losses up in waves 10, 15 and 20.
+every siege, newcomers' median wave was 10 and D5 was 1.69, under the 2.16 then
+taken for the old build. It was tuned on seeds 1 to 31, 51, 401 and 501: invaders'
+health grows by 0.235 a wave instead of 0.06 to 0.10, bosses and blows were set to
+match, and six boons open at higher ranks. Tougher invaders widen the gap between
+experts and newcomers, while harder blows and tougher bosses only pile the losses
+up in waves 10, 15 and 20.
