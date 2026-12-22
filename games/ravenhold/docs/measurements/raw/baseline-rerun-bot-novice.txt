@@ -1,0 +1,137 @@
+0.0 PHASE Prepare wave 1 left 0
+1.6 BUY troop militia true Militia Spearman hired! They will follow you.
+1.6 FIRST purchase
+1.9 READY wave 1
+10.0 AT -2,3,-109 health 200 left 0 near nobody
+20.0 AT -2,3,-109 health 200 left 0 near nobody
+30.0 AT -2,3,-109 health 200 left 0 near nobody
+35.8 NOTIFY banner WAVE 1|The Black Banner attacks!
+35.9 PHASE Wave wave 1 left 8
+40.0 AT -2,3,-109 health 200 left 8 near raider 270 off at -202,3,-290
+50.0 AT -2,3,-109 health 200 left 8 near raider 94 off at -33,3,-198
+53.7 FIRST contact
+54.7 FIRST swing
+54.7 FIRST hit
+55.0 FIRST hurt
+55.4 FIRST kill
+60.1 AT 0,4,-116 health 200 left 6 near raider 76 off at -12,3,-191
+70.1 AT 0,4,-115 health 200 left 4 near raider 66 off at -2,3,-181
+72.9 NOTIFY levelup 2
+72.9 FIRST levelup
+80.1 AT -0,4,-126 health 210 left 2 near raider 42 off at -0,4,-168
+82.6 NOTIFY banner WAVE 1 CLEARED|+38 gold for every knight
+82.6 FIRST wave_cleared
+86.7 NOTIFY banner Prepare for wave 2|Build, hire and arm yourselves
+86.8 PHASE Prepare wave 2 left 0
+88.3 BUY troop militia true Militia Spearman hired! They will follow you.
+88.6 READY wave 2
+90.1 AT 0,4,-115 health 210 left 0 near nobody
+92.8 NOTIFY alert Footmen carry shields: strike hard and often!
+92.8 NOTIFY banner WAVE 2|The Black Banner attacks!
+92.8 PHASE Wave wave 2 left 11
+100.1 AT 0,4,-115 health 210 left 11 near raider 209 off at -154,3,-257
+110.1 AT 0,4,-119 health 210 left 11 near raider 53 off at 2,4,-172
+120.2 AT -0,4,-122 health 210 left 8 near raider 47 off at -2,4,-170
+130.2 AT -1,4,-127 health 210 left 5 near raider 39 off at -3,4,-166
+134.8 NOTIFY levelup 3
+140.2 AT 0,4,-127 health 220 left 2 near raider 40 off at 2,4,-166
+142.8 NOTIFY banner WAVE 2 CLEARED|+46 gold for every knight
+146.8 NOTIFY banner Prepare for wave 3|Build, hire and arm yourselves
+146.9 PHASE Prepare wave 3 left 0
+148.4 BUY troop militia true Militia Spearman hired! They will follow you.
+148.8 BUY troop militia true Militia Spearman hired! They will follow you.
+149.1 READY wave 3
+150.2 AT 0,3,-115 health 220 left 0 near nobody
+153.3 NOTIFY alert Enemy archers! They can shoot knights on the walls.
+153.3 NOTIFY banner WAVE 3|The Black Banner attacks!
+153.4 PHASE Wave wave 3 left 13
+160.2 AT 0,3,-115 health 220 left 13 near raider 219 off at -165,3,-259
+170.2 AT 0,3,-115 health 220 left 13 near raider 64 off at -3,3,-179
+180.2 AT -0,3,-114 health 192 left 10 near raider 70 off at -2,3,-184
+190.3 AT -0,3,-115 health 194 left 6 near raider 76 off at -13,3,-190
+200.3 AT -0,4,-130 health 162 left 3 near archer 64 off at 14,3,-192
+210.3 AT 0,3,-178 health 177 left 2 near archer 20 off at 14,3,-192
+213.1 NOTIFY banner WAVE 3 CLEARED|+54 gold for every knight
+217.1 NOTIFY banner Prepare for wave 4|Build, hire and arm yourselves
+217.4 PHASE Prepare wave 4 left 0
+218.7 BUY armor mail true Bought Mail Hauberk!
+219.0 READY wave 4
+220.3 AT -1,3,-104 health 261 left 0 near nobody
+223.2 NOTIFY alert Spearmen strike from farther away. Get in close!
+223.2 NOTIFY banner WAVE 4|The Black Banner attacks!
+223.3 PHASE Wave wave 4 left 17
+230.3 AT -0,3,-109 health 280 left 17 near raider 219 off at -160,3,-258
+240.3 AT -0,3,-109 health 280 left 17 near raider 67 off at -1,3,-176
+243.6 NOTIFY levelup 4
+250.3 AT 1,4,-124 health 274 left 12 near raider 76 off at -28,3,-195
+260.3 AT 0,4,-143 health 269 left 6 near archer 54 off at -21,3,-192
+270.4 AT 2,4,-150 health 266 left 5 near spearman 3 off at 2,4,-153
+276.9 NOTIFY banner WAVE 4 CLEARED|+62 gold for every knight
+280.4 AT -1,4,-125 health 257 left 0 near nobody
+280.9 NOTIFY banner Prepare for wave 5|Build, hire and arm yourselves
+280.9 PHASE Prepare wave 5 left 0
+282.5 BUY troop militia true Militia Spearman hired! They will follow you.
+282.8 READY wave 5
+287.0 NOTIFY alert A BATTERING RAM! Destroy it before it smashes the gate!
+287.0 NOTIFY banner WAVE 5|The Black Banner attacks!
+287.2 PHASE Wave wave 5 left 23
+290.4 AT -0,4,-116 health 287 left 23 near raider 286 off at -221,3,-299
+300.4 AT -0,4,-116 health 290 left 23 near raider 102 off at -51,3,-204
+310.4 AT 1,4,-147 health 276 left 18 near archer 66 off at 41,3,-200
+320.4 AT -0,4,-148 health 266 left 17 near raider 6 off at 1,4,-153
+330.4 AT -1,4,-160 health 265 left 10 near raider 32 off at -5,3,-191
+333.9 NOTIFY levelup 5
+340.4 AT -0,4,-118 health 300 left 7 near ram 56 off at -0,3,-174
+350.4 NOTIFY toast Your Militia Spearman has fallen
+350.4 AT -1,4,-136 health 248 left 3 near ram 6 off at -0,4,-129
+360.5 AT 1,3,-75 health 278 left 2 near ram 6 off at 1,3,-69
+368.1 NOTIFY banner WAVE 5 CLEARED|+70 gold for every knight
+370.5 AT -0,4,-115 health 300 left 0 near nobody
+372.1 NOTIFY banner Prepare for wave 6|Build, hire and arm yourselves
+372.2 PHASE Prepare wave 6 left 0
+373.7 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+374.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+374.4 READY wave 6
+378.6 NOTIFY alert Berserkers! Fast and furious. Stand together!
+378.6 NOTIFY banner WAVE 6|The Black Banner attacks!
+378.7 PHASE Wave wave 6 left 27
+380.5 AT -0,4,-115 health 300 left 27 near raider 314 off at -238,3,-320
+390.5 AT -0,4,-115 health 300 left 27 near raider 124 off at -80,3,-211
+400.5 AT -0,4,-160 health 288 left 24 near raider 5 off at -0,4,-165
+410.5 AT -1,4,-141 health 300 left 21 near raider 15 off at -2,4,-157
+420.5 AT -3,4,-148 health 255 left 15 near raider 23 off at -1,4,-171
+430.6 AT 1,4,-124 health 270 left 9 near raider 77 off at -27,3,-195
+440.6 AT 1,4,-157 health 280 left 5 near spearman 5 off at 0,4,-163
+450.6 AT 0,4,-148 health 265 left 2 near footman 5 off at -1,4,-154
+454.2 NOTIFY levelup 6
+454.4 NOTIFY banner WAVE 6 CLEARED|+78 gold for every knight
+458.4 NOTIFY banner Prepare for wave 7|Build, hire and arm yourselves
+458.5 PHASE Prepare wave 7 left 0
+460.0 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+460.3 BUY troop militia true Militia Spearman hired! They will follow you.
+460.6 AT 4,3,-75 health 310 left 0 near nobody
+460.7 READY wave 7
+464.9 NOTIFY alert Black Knights! Heavy armour: maces and hammers crush it.
+464.9 NOTIFY banner WAVE 7|The Black Banner attacks!
+465.1 PHASE Wave wave 7 left 27
+470.6 AT 0,3,-110 health 310 left 27 near raider 244 off at -182,3,-272
+480.6 AT 0,3,-110 health 310 left 27 near raider 79 off at -8,3,-189
+490.6 AT 1,4,-140 health 289 left 22 near archer 63 off at -28,3,-196
+500.6 AT 0,4,-163 health 278 left 16 near archer 36 off at -19,3,-193
+510.6 AT 1,4,-148 health 271 left 15 near raider 2 off at 2,4,-150
+520.7 AT 2,4,-152 health 199 left 12 near black_knight 4 off at 2,4,-155
+530.7 AT -15,3,-190 health 142 left 6 near archer 6 off at -19,3,-193
+540.7 AT -0,3,-115 health 134 left 1 near archer 92 off at -37,3,-199
+550.7 AT -0,4,-115 health 166 left 1 near archer 83 off at -24,3,-195
+560.7 AT -0,4,-167 health 197 left 1 near archer 37 off at -24,3,-195
+563.4 NOTIFY banner WAVE 7 CLEARED|+86 gold for every knight
+567.4 NOTIFY banner Prepare for wave 8|Build, hire and arm yourselves
+567.4 PHASE Prepare wave 8 left 0
+569.0 BUY weapon longsword true Bought Longsword!
+569.3 READY wave 8
+570.7 AT 1,3,-107 health 221 left 0 near nobody
+573.5 NOTIFY alert Ladder squads will climb the side walls this wave!
+573.5 NOTIFY banner WAVE 8|The Black Banner attacks!
+573.7 PHASE Wave wave 8 left 44
+580.8 AT 0,3,-109 health 252 left 44 near raider 214 off at -155,3,-255
+590.8 AT 0,3,-111 health 283 left 44 near raider 61 off at -1,4,-172

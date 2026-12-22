@@ -1,0 +1,32 @@
+{
+ "1": {
+  "sessionSeconds": 353,
+  "memoryMb": 5922,
+  "invaders": 13,
+  "heartbeatMs": 0.369
+ },
+ "2": {
+  "sessionSeconds": 353,
+  "memoryMb": 5833,
+  "invaders": 12,
+  "heartbeatMs": 0.288
+ },
+ "3": {
+  "sessionSeconds": 354,
+  "memoryMb": 5819,
+  "invaders": 13,
+  "heartbeatMs": 0.396
+ },
+ "novice": {
+  "sessionSeconds": 353,
+  "memoryMb": 5822,
+  "invaders": 13,
+  "heartbeatMs": 0.223
+ },
+ "expert": {
+  "sessionSeconds": 353,
+  "memoryMb": 5824,
+  "invaders": 12,
+  "heartbeatMs": 0.231
+ }
+}

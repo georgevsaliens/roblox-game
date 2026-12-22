@@ -7,12 +7,13 @@
 Not part of the game. Only the agent that is playtesting runs it, in the Studio
 window of this game's place, with the build under test synced by Rojo:
 
-    uv run run-bots.py <prefix> [scene] [1 2 3 novice expert]
+    uv run run-bots.py <prefix> [scene] [1 2 3 novice expert] [long long-novice]
 
 It talks to Studio's own MCP server, so every run starts at the same moment of
 its session. Files go to docs/measurements/raw/<prefix>-bot-<run>.json and .txt,
 <prefix>-server.json and <prefix>-scene.json. `scene` counts parts and lights
-25 s after the client starts, in two sessions of their own.
+25 s after the client starts, in two sessions of their own. The long runs last 45
+minutes, enough for a whole siege, and are only played when named.
 """
 
 import json
@@ -28,7 +29,8 @@ RAW = GAME / "docs/measurements/raw"
 PLACES = json.loads((GAME / "default.project.json").read_text())["servePlaceIds"]
 SERVER = "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP"
 SKILL = {"1": 0.5, "2": 0.5, "3": 0.5, "novice": 0.15, "expert": 0.95}
-BOT_SECONDS = 600
+LONG = {"long": 0.5, "long-novice": 0.15}
+BOT_SECONDS, LONG_SECONDS = 600, 2700
 STARTS_AT = 29.9  # seconds into the session, for every run
 SERVER_SAMPLE_AT = 318  # seconds after the bot starts
 
@@ -143,10 +145,11 @@ def jsonOf(text: str) -> dict:
 
 
 def play(studio: Studio, prefix: str, run: str) -> dict:
-    print(f"\n=== {prefix} {run}, skill {SKILL[run]}", flush=True)
+    skill, seconds = (LONG[run], LONG_SECONDS) if run in LONG else (SKILL[run], BOT_SECONDS)
+    print(f"\n=== {prefix} {run}, skill {skill}, {seconds} s", flush=True)
     studio.play()
     studio.lua(
-        f'workspace:SetAttribute("BotSeconds", {BOT_SECONDS}) workspace:SetAttribute("BotSkill", {SKILL[run]}) '
+        f'workspace:SetAttribute("BotSeconds", {seconds}) workspace:SetAttribute("BotSkill", {skill}) '
         f"while workspace.DistributedGameTime < {STARTS_AT} do task.wait() end"
     )
     studio.lua((GAME / "tools/playtest-bot.luau").read_text())
@@ -154,7 +157,7 @@ def play(studio: Studio, prefix: str, run: str) -> dict:
     sample = None
     while True:
         since = time.time() - began
-        if since > BOT_SECONDS + 100:
+        if since > seconds + 100:
             raise RuntimeError("the bot never finished")
         if sample is None and since >= SERVER_SAMPLE_AT:
             sample = jsonOf(studio.lua(HEARTBEAT, "Server"))
@@ -190,9 +193,9 @@ def main() -> None:
         (RAW / f"{prefix}-scene.json").write_text(json.dumps(scenes, indent=1) + "\n")
         print("SCENE", scenes, flush=True)
     path = RAW / f"{prefix}-server.json"
-    samples = {}
+    samples = json.loads(path.read_text()) if path.exists() else {}
     for run in runs:
-        if run in SKILL:
+        if run in SKILL or run in LONG:
             samples[run] = play(studio, prefix, run)
             path.write_text(json.dumps(samples, indent=1) + "\n")
     print("\nALL DONE")
