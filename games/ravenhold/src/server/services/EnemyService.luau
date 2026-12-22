@@ -70,6 +70,7 @@ local MUSTER: { [string]: Vector3 } = {
 local MUSTER_NEXT = 3 -- the road's waypoint after the muster
 local MUSTER_HIDDEN = 100 -- studs
 local HURRY = 1.5 -- the last STRAGGLERS of a wave walk this much faster
+local LAST_SHOT = 30 -- and their archers come this close to shoot, or knights would wait on one across the river
 local CLIMB_SECONDS = 3.5
 local STUCK_JUMP_AFTER = 1.5
 local STUCK_AFTER = 5 -- no nearer its goal for this long: moved along the road
@@ -736,8 +737,8 @@ end
 -- has a clear shot at from bow height. It keeps its target while it can still hit it;
 -- otherwise it takes the nearest it can see, looking at most every
 -- SCAN_INTERVAL. With none, it walks on, so it never stands behind a wall.
-local function archerTarget(invader: Invader, position: Vector3, now: number): CombatService.Unit?
-	local reach = invader.def.reach
+local function archerTarget(invader: Invader, position: Vector3, now: number, straggler: boolean): CombatService.Unit?
+	local reach = if straggler then math.min(LAST_SHOT, invader.def.reach) else invader.def.reach
 	local up = Vector3.new(0, BOW_HEIGHT, 0)
 	local from = position + up
 	local function inReach(unit: CombatService.Unit): boolean
@@ -808,7 +809,7 @@ local function think(invader: Invader, now: number)
 	-- Keep, drop or pick a target.
 	local target = invader.target
 	if def.ranged then
-		target = archerTarget(invader, position, now)
+		target = archerTarget(invader, position, now, straggler)
 	elseif target then
 		local distance = flatDistance(position, target.root.Position)
 		if

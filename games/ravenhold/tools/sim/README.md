@@ -85,6 +85,15 @@ written there was no usable recording of the new build (in the one trial the bot
 was stuck for minutes). The simulated bot does not dodge; teach it before
 comparing it with a newer recording.
 
+**Tested on recordings it was not fitted to.** `calibrate.luau <game> 40 new`
+holds it against five robot runs of the tuned build (2026-12-22, `raw/new-bot-*`).
+At skill 0.5, Studio against simulated: wave at 600 s 9 and 8.8; kills 155, 153, 135
+and 150; damage dealt 28,850 to 34,741 and 28,878; purchases 11, 17, 14 and 14;
+waves 2 to 7 within about 30% each. But **knights take only about half the damage
+it says** (831 to 1074 against 1886), and never died where it expects 0.7 deaths.
+The simulated robot does not dodge, which explains a part. So expect the real game
+to be somewhat easier than the numbers of group D.
+
 **Players' skill is assumed, not fitted.** The bot's skill dial made no
 difference in Studio (every run reached wave 8 with 94 to 103 kills; the "expert"
 had the fewest), so it cannot say what a newcomer or an expert is. `Players.luau`
