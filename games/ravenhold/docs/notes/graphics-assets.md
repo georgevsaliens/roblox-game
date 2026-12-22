@@ -22,7 +22,7 @@ content live only in the saved place, because they are uploaded assets:
   in full daylight. Keep upright cylinder textures
   off the gatehouse front because they turn the courses vertical. Flat facing
   panels carry the courses horizontally around the towers and turrets as well. The unused variants stay in the place, harmless.
-  Steel is the exception: `steel` in Surfaces uses Roblox's own Metal with no
+  For world objects and weapons, `steel` in Surfaces uses Roblox's own Metal with no
   variant, because every generated `RH_Steel` alternate rendered near-black on
   armour and blades, at any part colour and with or without its metalness map.
 - **Models:** `ServerStorage.RavenholdAssets`, read by `src/server/world/Assets.luau`.
@@ -76,6 +76,33 @@ asset upload. Each copy has independent Bones. Hide the original rig
 locally only after all layers bind. Incomplete rigs and unavailable mesh
 APIs keep the equipped R15 fallback.
 
-Use `RH_Chainmail` on mail. In the gate close-up `RH_Wool` magnified
-individual fibres across the arms and obscured the raven, so the fitted
-surcoat uses Fabric. The world still uses the saved wool on larger props.
+The torso and head share the cowl. Its lining winds inwards to hide the
+background through open hoods. The lash line has a second influence named
+`Lids` bound to the head. The cloak corners use `LeftDrape` and `RightDrape`
+bound to the chest. Apply the velocity-dependent rotation around the
+shoulders in torso space, before transforming to the mesh frame. Keep real
+hand grips for everyone except the unarmed princess.
+
+### Finishes
+
+The fitted meshes use vertex dyes. Adding a SurfaceAppearance colour map
+in the Studio test turned the entire helmet and all trim white. The saved
+steel colour maps made them almost black. Keep the original Ravenhold
+normal, roughness and metalness textures in
+`src/client/characters/Finishes.model.json` without a colour map. The Rojo
+model carries the properties because Studio assistant code can write
+`ColorMap` during a test but ordinary LocalScripts lack that capability.
+`Costume` clones the variants into MaterialService once on the client.
+
+- `RH_Plate` uses the maps from `RH_Steel` at 0.68 studs per tile.
+- `RH_Twill` uses `RH_Wool` at 0.31 studs per tile on clothes and hair.
+  At the original scale the fibres obscured the raven.
+- `RH_Matte` uses the same roughness and metalness without the weave
+  normal map for faces and small details.
+- `Surfaces` scales the saved `RH_Chainmail` to 0.62 studs per tile.
+
+Give the client a few seconds for the texture detail to appear before
+comparing the gate close-ups. Studio reported missing representations for
+TexturePack IDs 82317944658975 and 90292428105349 during the December 21
+tests. These are distinct from the individual image IDs in the model.
+The final close-ups showed the wear and weave. Recheck on a cold start.

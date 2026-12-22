@@ -5,12 +5,23 @@ local Costume = require(script.Parent.Costume)
 local Fitting = {}
 local v = Vector3.new
 type Joint = { limb: BasePart, shift: Vector3 }
-type Binding = { bone: Bone, limb: BasePart, offset: CFrame }
+type Binding = { bone: Bone, limb: BasePart, offset: CFrame, drape: number? }
 type Layer = { part: MeshPart, center: CFrame, bindings: { Binding } }
-export type Suit = { root: BasePart, head: BasePart, model: Model, layers: { Layer } }
+export type Suit = {
+	root: BasePart,
+	head: BasePart,
+	model: Model,
+	layers: { Layer },
+	pivot: CFrame,
+	lift: number,
+	time: number?,
+	blinkPhase: number,
+	lidTravel: Vector3,
+}
 
 local function jointMap(rig: Model, scale: number): { [string]: Joint }?
 	local map: { [string]: Joint } = {}
+	local lady = rig:GetAttribute("RavenLook") == "princess"
 	local function pin(name: string, attachment: string, rest: Vector3, adjustment: Vector3?)
 		local limb = rig:FindFirstChild(name)
 		if not limb or not limb:IsA("BasePart") then
@@ -54,8 +65,19 @@ local function jointMap(rig: Model, scale: number): { [string]: Joint }?
 			return nil
 		end
 		local delta = arm.shift + v(s * 1.08, -0.27, 0) * scale - elbow.Position
-		pin(side .. "LowerArm", side .. "ElbowRig", v(s * 1.08, -0.27, 0), delta * 0.67)
-		pin(side .. "Hand", side .. "Grip", v(s * 1.14, -1.227, 0))
+		pin(
+			side .. "LowerArm",
+			side .. "ElbowRig",
+			v(s * 1.08, -0.27, 0),
+			delta * 0.67 + (if lady then v(-s * 0.145, 0, -0.055) * scale else Vector3.zero)
+		)
+		-- Only the unarmed princess rests her hands on the skirt.
+		pin(
+			side .. "Hand",
+			side .. "Grip",
+			v(s * 1.14, -1.227, 0),
+			if lady then v(-s * 0.457, 0.042, -0.308) * scale else nil
+		)
 		local hip = lower:FindFirstChild(side .. "HipRigAttachment")
 		if not hip or not hip:IsA("Attachment") then
 			return nil
@@ -93,6 +115,7 @@ function Fitting.fit(rig: Model, pattern: Costume.Pattern): Suit?
 	if not head then
 		return nil
 	end
+	map["Lids"] = head
 	local model = Instance.new("Model")
 	model.Name = rig.Name
 	local layers: { Layer } = {}
@@ -112,26 +135,63 @@ function Fitting.fit(rig: Model, pattern: Costume.Pattern): Suit?
 		part.Parent = model
 		for _, bone in part:GetChildren() do
 			if bone:IsA("Bone") then
-				local joint = map[bone.Name]
+				local drape = if bone.Name == "LeftDrape" then -1 elseif bone.Name == "RightDrape" then 1 else nil
+				local joint = if drape then map["UpperTorso"] else map[bone.Name]
 				if not joint then
 					model:Destroy()
 					return nil
 				end
-				table.insert(bindings, { bone = bone, limb = joint.limb, offset = CFrame.new(center + joint.shift) })
+				table.insert(
+					bindings,
+					{ bone = bone, limb = joint.limb, offset = CFrame.new(center + joint.shift), drape = drape }
+				)
 			end
 		end
 		table.insert(layers, { part = part, center = CFrame.new(center), bindings = bindings })
 	end
-	return { root = root, head = head.limb, model = model, layers = layers }
+	local pivot = CFrame.new(map["UpperTorso"].shift + v(0, 0.72, 0.44) * scale)
+	return {
+		root = root,
+		head = head.limb,
+		model = model,
+		layers = layers,
+		pivot = pivot,
+		lift = 0,
+		time = nil,
+		blinkPhase = (root.Position.X * 0.81 + root.Position.Z * 0.37) % 4,
+		lidTravel = v(0, -0.037, -0.011) * scale,
+	}
 end
 
-function Fitting.pose(suit: Suit)
+function Fitting.pose(suit: Suit, now: number?)
 	local root = suit.root.CFrame
 	for _, layer in suit.layers do
 		local frame = root * layer.center
 		layer.part.CFrame = frame
 		for _, binding in layer.bindings do
-			binding.bone.Transform = frame:ToObjectSpace(binding.limb.CFrame * binding.offset)
+			local offset = binding.offset
+			local side = binding.drape
+			if binding.bone.Name == "Lids" and now then
+				local t = (now + suit.blinkPhase) % 4.23
+				local shut = math.clamp(math.min(t / 0.071, (0.215 - t) / 0.12), 0, 1)
+				offset += suit.lidTravel * shut
+			elseif side and now then
+				-- The heavy wool lags behind changes in speed. Rotate it
+				-- about the shoulders, keeping the fastening points fixed.
+				if suit.time ~= now then
+					local dt = now - (suit.time or now)
+					suit.time = now
+					local velocity = suit.root.AssemblyLinearVelocity
+					local target = math.clamp(velocity:Dot(root.LookVector) / 19, 0, 1)
+					suit.lift += (target - suit.lift) * (1 - math.exp(-7 * dt))
+				end
+				local phase = now * 2.6 + root.X * 0.133 + root.Z * 0.091
+				local gust = math.sin(phase + side * 0.43)
+				local lift = 0.057 + 0.034 * gust + suit.lift * (0.53 + 0.064 * math.sin(phase * 3 + side * 0.58))
+				local twist = CFrame.Angles(-lift, 0, 0.034 * math.sin(phase))
+				offset = suit.pivot * twist * suit.pivot:ToObjectSpace(offset)
+			end
+			binding.bone.Transform = frame:ToObjectSpace(binding.limb.CFrame * offset)
 		end
 	end
 end

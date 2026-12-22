@@ -29,6 +29,12 @@ if masonry and masonry:IsA("MaterialVariant") then
 	masonry.StudsPerTile = 3.75
 end
 
+-- Large links read as striped, quilted sleeves on a human-sized arm.
+local mail = materials:FindFirstChild("RH_Chainmail", true)
+if mail and mail:IsA("MaterialVariant") then
+	mail.StudsPerTile = 0.62
+end
+
 local Surfaces = {}
 
 Surfaces.list = {

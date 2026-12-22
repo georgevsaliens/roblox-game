@@ -8,7 +8,7 @@ local Raiment = {}
 local loft, oval, cord = F.loft, F.oval, F.cord
 local CHEST, HIPS = "UpperTorso", "LowerTorso"
 local WOAD, GOLD, IRON, OAK, HIDE = 0x304366, 0xc39a56, 0x55585c, 0x70452d, 0x422f24
-local CREAM, RED, BLACK = 0xc9b99c, 0x842d28, 0x352f2b
+local CREAM, RED, BLACK = 0xad9e83, 0x842d28, 0x352f2b
 
 type Kit = {
 	head: string,
@@ -53,32 +53,70 @@ local function seam(x: number, y: number, z: number, a: number): (number, number
 	return x * k, y, z * k, 1 + ripple * 0.106
 end
 
-local function mantle(m: F.Mesh, color: number, length: number)
-	local cloth = F.surface(m, "Cloth")
+local function mantle(m: F.Mesh, color: number, length: number, lady: boolean)
+	local cloth, metal = F.surface(m, "Cloth"), F.surface(m, "Metal")
 	local function drape(t: number, u: number, offset: number): (number, number, number, number)
 		local a = t * 2 - 1
 		local fold = math.cos(19 * a + u * 2) + 0.45 * math.cos(34 * a - 2 * u)
-		return a * (0.79 + 0.28 * u),
-			0.847 - length * u - 0.23 * math.abs(a) ^ 3 + 0.04 * fold,
-			0.51 + 0.44 * u + 0.082 * fold - (0.56 - 0.32 * u) * a * a + offset,
-			0.86 + fold * 0.14
+		return a * (0.888 + 0.28 * u),
+			0.898 - length * u - 0.146 * math.abs(a) ^ 3 + 0.029 * fold,
+			0.568 + 0.442 * u + 0.057 * fold - (0.48 - 0.25 * u) * a * a + offset,
+			0.886 + fold * 0.136 - 0.16 * u ^ 6
 	end
-	F.grid(cloth, CHEST, 32, 10, false, function(t, i)
-		local x, y, z, k = drape(t, (i - 1) / 9, 0)
-		return x, y, z, F.tint(color, k)
-	end)
-	F.grid(cloth, CHEST, 32, 2, false, function(t, i)
-		local x, y, z, k = drape(t, 0.945 + 0.018 * i, 0.008)
-		return x, y, z, F.tint(GOLD, k)
-	end)
+	-- Weight the upper folds to the shoulders. The two corners catch
+	-- the wind independently, with a continuous blend across the hem.
+	local function train(x: number, y: number): (string, string?, number)
+		local u = math.clamp((0.68 - y) / length, 0, 1)
+		return CHEST, if x < 0 then "LeftDrape" else "RightDrape", u * (2 - u)
+	end
+	for _, inside in { false, true } do
+		F.grid(cloth, train, 52, 15, false, function(t, i)
+			local u = (i - 1) / 14
+			local x, y, z, k = drape(if inside then 1 - t else t, u, if inside then -0.009 else 0)
+			local dye = if inside then F.tint(color, 0.54) elseif t == 0 or t == 1 then GOLD else color
+			return x, y, z, F.tint(dye, k)
+		end)
+	end
+	for _, edge in { 0.934, 0.973 } do
+		F.grid(cloth, train, 52, 2, false, function(t, i)
+			local x, y, z, k = drape(t, edge + 0.010 * (i - 1), 0.012)
+			return x, y, z, F.tint(GOLD, k)
+		end)
+	end
+	-- Roll the mantle over the shoulders to the gilt cloak pins.
+	for _, s in { -1, 1 } do
+		local rows = {
+			{ 0.612, 0.636, -0.375, 0.123 },
+			{ 0.661, 0.724, -0.327, 0.158 },
+			{ 0.702, 0.909, -0.208, 0.191 },
+			{ 0.682, 0.979, 0.014, 0.224 },
+			{ 0.67, 0.936, 0.23, 0.22 },
+			{ 0.657, 0.702, 0.358, 0.199 },
+		}
+		F.grid(cloth, CHEST, 14, #rows, false, function(t, i)
+			local r = rows[i]
+			local a = (t - 0.5) * 2
+			local pleat = math.cos(10 * a + 0.4 * i)
+			-- Gather the wool against the neck, inside the steel shoulder cap.
+			local x = if lady then r[1] else 0.544
+			local width = if lady then r[4] else r[4] * 0.48
+			return s * x + a * width,
+				r[2] + 0.017 * pleat - (if lady then 0.066 else 0.027) * a * a,
+				r[3] + 0.047 * a * s,
+				F.tint(if math.abs(a) > 0.94 then GOLD else color, 0.917 + 0.142 * pleat)
+		end)
+		oval(metal, CHEST, 0x795330, s * 0.581, 0.656, -0.394, 0.076, 0.076, 0.036, 14)
+		oval(metal, CHEST, GOLD, s * 0.581, 0.656, -0.424, 0.062, 0.062, 0.025, 14)
+		oval(metal, CHEST, 0x583828, s * 0.581, 0.656, -0.451, 0.029, 0.029, 0.012)
+	end
 end
 
 local function surcoat(m: F.Mesh, k: Kit)
 	local cloth, metal = F.surface(m, "Cloth"), F.surface(m, "Metal")
 	local lady = k.head == "princess"
 	local bare = k.head == "bare"
-	local steel = if k.coat == WOAD then 0x686e75 else IRON
-	local w = if lady then 0.84 else 1
+
+	local w = if lady then 0.766 else 1
 	local rows = {
 		{ -0.943, 0.637, 0.417, 0, 0.82 },
 		{ -0.778, 0.602, 0.4, 0, 0.79 },
@@ -97,7 +135,7 @@ local function surcoat(m: F.Mesh, k: Kit)
 		local row = rows[i]
 		local ripple = math.cos(a * 16 + row[1] * 2.7) * 0.014 + math.cos(a * 9 - row[1] * 4) * 0.011
 		local fold = if bare then 0 else ripple
-		local x = (row[2] + fold) * w * math.sin(a)
+		local x = (row[2] + fold) * (if lady then w + 0.135 * math.clamp(row[1] + 0.42, 0, 1) else w) * math.sin(a)
 		local z = (row[4] or 0) - (row[3] + fold) * math.cos(a)
 		if bare then
 			local y = row[1]
@@ -195,36 +233,45 @@ local function surcoat(m: F.Mesh, k: Kit)
 			stitch(0.02 * s, 0.212, 0.091 * s, 0.035, 0.035, 0.054)
 		end
 	elseif not k.plain then
+		-- Lay each arm of the saltire flat along the folds, with a narrow
+		-- stitched border and a shadow below the crossing.
 		for _, s in { -1, 1 } do
-			for i = 0, 7 do
-				stitch(
-					s * (i - 4) * 0.094,
-					0.23 + (i - 4) * 0.123,
-					s * (i - 3) * 0.094,
-					0.23 + (i - 3) * 0.123,
-					0.065,
-					0.065
-				)
-			end
+			F.grid(cloth, CHEST, 6, 23, false, function(t, i)
+				local u = (i - 12) / 11
+				local p = embroidery(s * 0.364 * u + 0.124 * (t - 0.5), 0.235 + 0.451 * u)
+				local shade = if t == 0 or t == 1 then 0.62 else 0.954 + 0.084 * math.cos(u * 17)
+				return p[1], p[2], p[3] - s * 0.004, F.tint(k.trim, shade)
+			end)
 		end
 	end
-	-- High collar and separate overlapping ridges of the gorget.
-	local neck = if k.plate then metal else cloth
-	local trim = if k.plate then steel else k.trim
-	local radius = if lady then 0.149 else 0.173
+	-- Fit the neckline under the coif. Only the gown has an exposed collar.
+	local radius = if lady then 0.126 else 0.173
 	loft(F.surface(m, "Skin"), CHEST, 0xe9d9ca, 20, {
 		{ 0.79, radius * 1.46, 0.209 },
 		{ 1.04, radius * 1.076, 0.173, 0.006, 0.93 },
-		{ 1.181, radius, 0.162, 0.008, 0.81 },
+		{ 1.181, radius, 0.146, 0.008, 0.65 },
 		{ 1.378, radius, 0.174, 0.017, 0.6 },
 	})
-	local c = if lady then 0.835 else 1
-	loft(neck, CHEST, trim, 32, {
-		{ 0.752, 0.729 * c, 0.421, 0, 0.57 },
-		{ 0.802, 0.724 * c, 0.416, 0, 0.95 },
-		{ 0.944, 0.398 * c, 0.316, 0.014, 0.86 },
-		{ 1.015, 0.323 * c, 0.29, 0.012, 0.97 },
-	})
+	if lady then
+		local c = 0.878
+		local trim = F.tint(k.coat, 0.79)
+		loft(cloth, CHEST, trim, 32, {
+			{ 0.752, 0.729 * c, 0.421, 0, 0.52 },
+			{ 0.77, 0.734 * c, 0.423, 0, 1.22 },
+			{ 0.802, 0.724 * c, 0.416, 0, 0.95 },
+			{ 0.944, 0.398 * c, 0.316, 0.014, 0.86 },
+			{ 0.979, 0.344 * c, 0.296, 0.012, 0.88 },
+			{ 1.065, 0.297 * c, 0.29, 0.012, 0.97 },
+		})
+		loft(cloth, CHEST, k.trim, 32, { { 0.779, 0.74 * c, 0.43, 0, 0.84 }, { 0.798, 0.734 * c, 0.429 } })
+		loft(
+			cloth,
+			CHEST,
+			k.trim,
+			32,
+			{ { 1.032, 0.32 * c, 0.303, 0.012, 0.72 }, { 1.061, 0.31 * c, 0.302, 0.012, 1.04 } }
+		)
+	end
 	if bare then
 		-- A coarse mantle of overlapping locks over the shoulders.
 		loft(cloth, CHEST, 0x544637, 36, {
@@ -249,14 +296,6 @@ local function surcoat(m: F.Mesh, k: Kit)
 			)
 		end
 	end
-	if k.plate then
-		loft(metal, CHEST, steel, 26, {
-			{ 0.91, 0.419, 0.393, 0, 0.69 },
-			{ 0.949, 0.417, 0.393 },
-			{ 1.02, 0.336, 0.34 },
-			{ 1.12, 0.339, 0.335, 0, 0.87 },
-		})
-	end
 	if lady then
 		loft(cloth, HIPS, k.coat, 56, {
 			{ -3.126, 1.097, 0.933, 0.094, 0.68 },
@@ -264,15 +303,15 @@ local function surcoat(m: F.Mesh, k: Kit)
 			{ -2.966, 1.055, 0.902, 0.084, 0.94 },
 			{ -2.34, 0.9, 0.718, 0.06 },
 			{ -1.47, 0.673, 0.523, 0.02 },
-			{ -0.952, 0.572, 0.447 },
-			{ -0.551, 0.466, 0.336 },
+			{ -0.952, 0.511, 0.434 },
+			{ -0.551, 0.407, 0.336 },
 		}, seam)
 		loft(cloth, HIPS, GOLD, 56, { { -3.035, 1.093, 0.936, 0.088 }, { -2.971, 1.073, 0.924, 0.086 } }, seam)
 	else
 		loft(
 			if k.mail or k.plate then F.surface(m, "Mail") else cloth,
 			skirt,
-			if k.mail or k.plate then 0x737479 else k.coat,
+			if k.mail or k.plate then 0xa6a7ae else k.coat,
 			32,
 			{
 				{ -1.49, 0.83, 0.531, 0, 0.64 },
@@ -283,14 +322,15 @@ local function surcoat(m: F.Mesh, k: Kit)
 			seam
 		)
 		for _, s in { -1, 1 } do
-			F.grid(cloth, skirt, 14, 9, false, function(t, i)
-				local u = (i - 1) / 8
+			local hems = { 0, 0.03, 0.046, 0.081, 0.101, 0.185, 0.31, 0.47, 0.69, 0.84, 1 }
+			F.grid(cloth, skirt, 20, #hems, false, function(t, i)
+				local u = hems[i]
 				local a = (if s == 1 then t else t - 1) * 1.15 + s * (0.096 * (1 - u) + 0.008)
 				local x = (0.862 - 0.234 * u) * math.sin(a)
 				local y = -1.541 + u * 0.79 + 0.043 * math.cos(a * 12) * (1 - u)
 				local z = -(0.605 - 0.162 * u) * math.cos(a)
 				local px, py, pz, v = seam(x, y, z, a)
-				return px, py, pz, F.tint(if i == 2 or t == 0 or t == 1 then k.trim else k.coat, v)
+				return px, py, pz, F.tint(if i == 3 or i == 4 or t == 0 or t == 1 then k.trim else k.coat, v)
 			end)
 		end
 	end
@@ -328,7 +368,97 @@ local function surcoat(m: F.Mesh, k: Kit)
 		oval(metal, HIPS, GOLD, -0.587, -0.91, -0.47, 0.034, 0.034, 0.02)
 	end
 	if k.cloak then
-		mantle(m, k.cloak, if lady then 3.86 else 3.08)
+		mantle(m, k.cloak, if lady then 3.86 else 3.08, lady)
+	end
+end
+
+local BRONZE = 0x9f7844
+
+-- Buckles face the outside of the limb. Bent metal frames sit over
+-- the straps, with a narrow tongue and a darker leather keeper.
+local function strap(m: F.Mesh, bind: F.Binding, x: number, y: number, width: number, depth: number, s: number)
+	local hide, metal = F.surface(m, "Detail"), F.surface(m, "Metal")
+	loft(hide, bind, HIDE, 16, {
+		{ y - 0.036, width - 0.007, depth - 0.007, 0, 0.61, x },
+		{ y - 0.027, width, depth, 0, 1.24, x },
+		{ y + 0.029, width, depth, 0, 0.95, x },
+		{ y + 0.035, width - 0.008, depth - 0.008, 0, 0.58, x },
+	})
+	local function at(dy: number, dz: number): F.Point
+		local angle = 0.92 + dz / depth
+		return { x + s * (width + 0.009) * math.sin(angle), y + dy, -(depth + 0.009) * math.cos(angle) }
+	end
+	for _, j in { -1, 1 } do
+		cord(metal, bind, BRONZE, at(-0.044, j * 0.056), at(0.044, j * 0.056), 0.011, nil, 6)
+		cord(metal, bind, BRONZE, at(j * 0.044, -0.056), at(j * 0.044, 0.056), 0.011, nil, 6)
+	end
+	cord(metal, bind, BRONZE, at(0, -0.055), at(0, 0.025), 0.009, 0.006, 6)
+	cord(hide, bind, OAK, at(-0.038, 0.103), at(0.038, 0.103), 0.019)
+end
+
+local function handMesh(m: F.Mesh, k: Kit, s: number, hand: string, steel: number)
+	local lady = k.head == "princess"
+	local skin = lady or k.head == "bare"
+	local glove = F.surface(m, if skin then "Skin" else "Detail")
+	local dye = if skin then 0xffeee0 else 0x523529
+	local metal = F.surface(m, "Metal")
+	local x = 1.14 * s
+	if lady then
+		-- The palm rests against the skirt. Staggered fingertips turn
+		-- a little inwards as each successive knuckle flexes.
+		loft(glove, hand, dye, 12, {
+			{ -1.297, 0.049, 0.112, 0, 0.91, x },
+			{ -1.224, 0.073, 0.147, 0, 1, x },
+			{ -1.133, 0.079, 0.136, 0, 0.98, x },
+			{ -0.99, 0.097, 0.105, 0, 0.79, x },
+		})
+		for j, length in { 0.239, 0.271, 0.25, 0.193 } do
+			local z = (j - 2.5) * 0.067
+			local r = 0.04 - j * 0.002
+			loft(glove, hand, dye, 8, {
+				{ -1.25 - length, r * 0.59, r * 0.57, z * 1.17, 0.85, x - s * 0.062 },
+				{ -1.228 - length, r * 0.83, r * 0.78, z * 1.17, 0.96, x - s * 0.053 },
+				{ -1.25 - length * 0.55, r * 0.91, r * 0.91, z * 1.12, 1, x - s * 0.017 },
+				{ -1.251, r, r, z, 0.95, x },
+			})
+		end
+		cord(glove, hand, dye, { x, -1.13, -0.071 }, { x - 0.072 * s, -1.233, -0.151 }, 0.057, 0.039, 8)
+		oval(glove, hand, dye, x - 0.082 * s, -1.266, -0.157, 0.033, 0.077, 0.036, 8)
+		return
+	end
+	-- In hand coordinates the hilt runs along Z. Form a padded palm
+	-- behind the grip, then wrap the fingers around to the thumb.
+	loft(glove, hand, dye, 12, {
+		{ -1.391, 0.055, 0.114, 0, 0.67, x + 0.069 * s },
+		{ -1.316, 0.096, 0.172, 0, 0.87, x + 0.082 * s },
+		{ -1.225, 0.102, 0.181, 0, 1, x + 0.078 * s },
+		{ -1.093, 0.14, 0.153, 0, 0.96, x + 0.035 * s },
+		{ -0.996, 0.151, 0.149, 0, 0.68, x },
+	})
+	for j = 0, 3 do
+		local z = (j - 1.5) * 0.085
+		local r = 0.053 - 0.003 * j
+		local dark = F.tint(dye, 1 - j * 0.048)
+		loft(glove, hand, dark, 8, {
+			{ -1.41 + 0.008 * j, 0.064, r * 0.77, z, 0.62, x + s * 0.006 },
+			{ -1.383 + 0.006 * j, 0.123, r, z, 0.92, x + s * 0.011 },
+			{ -1.329, 0.156 - 0.009 * j, r, z, 1, x },
+			{ -1.288, 0.127, r * 0.94, z, 0.78, x },
+		})
+		oval(glove, hand, dark, x - s * (0.117 - j * 0.005), -1.263 + j * 0.009, z, 0.046, 0.092, r, 8)
+		if k.plate then
+			oval(metal, hand, steel, x + s * 0.147, -1.316, z, 0.05, 0.059, r * 0.94, 7)
+		end
+	end
+	cord(glove, hand, dye, { x - s * 0.064, -1.073, 0.075 }, { x - s * 0.14, -1.162, -0.072 }, 0.078, 0.062, 9)
+	oval(glove, hand, dye, x - s * 0.134, -1.194, -0.083, 0.059, 0.086, 0.062, 8)
+	if k.plate then
+		loft(metal, hand, steel, 12, {
+			{ -1.302, 0.05, 0.157, 0, 0.55, x + s * 0.139 },
+			{ -1.277, 0.068, 0.177, 0, 1.19, x + s * 0.139 },
+			{ -1.191, 0.072, 0.168, 0, 0.93, x + s * 0.132 },
+			{ -1.071, 0.064, 0.129, 0, 0.7, x + s * 0.103 },
+		})
 	end
 end
 
@@ -347,8 +477,8 @@ local function arms(m: F.Mesh, k: Kit, s: number)
 	local metal, cloth = F.surface(m, "Metal"), F.surface(m, "Cloth")
 	local lady = k.head == "princess"
 	local bare = k.head == "bare"
-	local dye = if bare then 0xffefe4 elseif k.plate or k.mail then 0x85878a elseif k.coat == WOAD then CREAM else k.coat
-	local w = if lady then 0.82 else 1
+	local dye = if bare then 0xffefe4 elseif k.plate or k.mail then 0xb6babe elseif k.coat == WOAD then CREAM else k.coat
+	local w = if lady then 0.82 elseif k.plate then 0.9 else 1
 	local rows = {
 		{ -1.124, 0.153, 0.158, 0, 0.69, 1.139 * s },
 		{ -0.973, 0.19, 0.194, 0, 0.97, 1.14 * s },
@@ -377,6 +507,13 @@ local function arms(m: F.Mesh, k: Kit, s: number)
 		16,
 		rows,
 		function(x, y, z, a, i)
+			if k.plate then
+				-- Keep the mail beneath the elbow cup even where the arm
+				-- changes from upper-arm to forearm weights.
+				local tuck = math.clamp((0.028 - y) / 0.193, 0, 1)
+				x += (1.126 * s - x) * 0.30 * tuck
+				z *= 1 - 0.29 * tuck
+			end
 			if not bare and y < -0.47 then
 				local inset = math.clamp((-y - 0.47) * 10, 0, 1)
 				x = x * (1 - 0.27 * inset) + s * 1.124 * 0.27 * inset
@@ -390,62 +527,111 @@ local function arms(m: F.Mesh, k: Kit, s: number)
 		end
 	)
 	local steel = if k.coat == WOAD then 0x71777d else IRON
+	local x = 1.124 * s
+	if lady then
+		-- A full hanging oversleeve, drawn up around the wrist over
+		-- a narrow linen cuff. Only the turned lining shows at the lip.
+		loft(cloth, sleeve, k.coat, 24, {
+			{ -0.953, 0.144, 0.15, 0, 0.70, x },
+			{ -0.89, 0.174, 0.194, 0.023, 1, x },
+			{ -0.735, 0.203, 0.242, 0.044, 0.9, x },
+			{ -0.533, 0.211, 0.25, 0.051, 1, x },
+			{ -0.358, 0.19, 0.221, 0.039, 0.96, x - 0.031 * s },
+			{ -0.239, 0.143, 0.164, 0, 0.63, x - 0.059 * s },
+		}, function(px, y, z, a, i)
+			local fold = math.sin(a * 8 + y * 4)
+			local drape = math.max(0, -math.cos(a)) ^ 3
+			return px, y - drape * (0.168 - 0.019 * i), z + 0.054 * drape + 0.009 * fold, 1 + 0.087 * fold
+		end)
+		loft(cloth, sleeve, CREAM, 18, {
+			{ -1.105, 0.129, 0.133, 0, 0.74, x },
+			{ -1.079, 0.14, 0.149, 0, 1, x },
+			{ -0.937, 0.151, 0.165, 0, 0.94, x },
+			{ -0.893, 0.143, 0.14, 0, 0.5, x },
+		})
+		loft(metal, sleeve, BRONZE, 18, {
+			{ -1.038, 0.144, 0.158, 0, 0.74, x },
+			{ -1.026, 0.153, 0.162, 0, 1.33, x },
+			{ -0.989, 0.151, 0.163, 0, 0.91, x },
+			{ -0.981, 0.152, 0.165, 0, 1.23, x },
+		})
+		handMesh(m, k, s, hand, steel)
+		return
+	end
 	if k.plate then
+		-- Tuck the inner half of each lame up under the armpit.
+		-- Paired sliding rivets run down the front and back.
+		local function scallop(px: number, y: number, z: number, a: number): (number, number, number, number)
+			local outer = s * math.sin(a)
+			local cut = 0.102 * math.min(0, outer) ^ 2 - 0.031 * math.max(0, outer) ^ 3
+			local inset = math.clamp((y - 0.48) * 8, 0, 1) * 0.13
+			return px - (px - s * 0.855) * inset, y + cut, z * (1 - inset), 1 + 0.04 * math.cos(6 * a)
+		end
 		for j = 0, 2 do
-			local y = 0.161 + j * 0.145
-			local width = 0.326 + j * 0.037
-			local x = s * (0.976 - j * 0.036)
+			local y = 0.125 + j * 0.142
+			local r = 0.278 + j * 0.031
+			local cx = s * (0.986 - j * 0.038)
 			loft(metal, upper, steel, 20, {
-				{ y, width, width * 1.06, 0, 0.48, x },
-				{ y + 0.025, width + 0.012, width * 1.06 + 0.012, 0, 1.16, x },
-				{ y + 0.074, width, width * 1.06, 0, 0.94, x },
-				{ y + 0.237, width * 0.82, width * 0.937, 0, 0.77, x },
-			})
-			oval(metal, upper, GOLD, x + s * width * 0.63, y + 0.062, -width * 0.85, 0.029, 0.027, 0.029, 6)
+				{ y, r - 0.015, r * 1.06 - 0.016, 0, 0.36, cx },
+				{ y + 0.016, r + 0.008, r * 1.06 + 0.009, 0, 1.26, cx },
+				{ y + 0.039, r + 0.005, r * 1.06 + 0.008, 0, 0.81, cx },
+				{ y + 0.051, r, r * 1.06, 0, 0.65, cx },
+				{ y + 0.079, r, r * 1.06, 0, 1.04, cx },
+				{ y + 0.209, r * 0.89, r * 0.97, 0, 0.58, cx },
+			}, scallop)
+			if j == 0 then
+				-- Fine chased border on the exposed lower rim. Alternate
+				-- catches of light mark the diagonal tool cuts.
+				F.grid(metal, upper, 48, 2, false, function(t, i)
+					local a = s * math.pi / 2 + (t - 0.5) * 2.86
+					local px = cx + (r + 0.009) * math.sin(a)
+					local z = -(r * 1.06 + 0.012) * math.cos(a)
+					local _, py = scallop(px, y + 0.023 + (i - 1) * 0.018, z, a)
+					return px, py, z, F.tint(BRONZE, 0.88 + 0.28 * math.cos(t * 48 * math.pi + (i - 1) * 1.7))
+				end)
+			end
+			for _, sign in { -1, 1 } do
+				oval(metal, upper, BRONZE, cx + s * r * 0.652, y + 0.078, sign * r * 0.806, 0.026, 0.026, 0.025, 6)
+			end
 		end
 		loft(metal, CHEST, steel, 24, {
-			{ 0.498, 0.394, 0.438, 0, 0.55, 0.873 * s },
-			{ 0.542, 0.41, 0.449, 0, 0.96, 0.873 * s },
-			{ 0.747, 0.352, 0.393, 0, 1, 0.83 * s },
-			{ 0.867, 0.265, 0.284, 0, 1.04, 0.788 * s },
-			{ 0.927, 0.137, 0.169, 0, 0.94, 0.751 * s },
+			{ 0.495, 0.395, 0.44, 0, 0.39, 0.873 * s },
+			{ 0.514, 0.42, 0.46, 0, 1.21, 0.873 * s },
+			{ 0.537, 0.415, 0.454, 0, 0.68, 0.872 * s },
+			{ 0.558, 0.41, 0.451, 0, 0.92, 0.872 * s },
+			{ 0.69, 0.389, 0.429, 0, 0.99, 0.854 * s },
+			{ 0.808, 0.338, 0.359, 0, 1, 0.816 * s },
+			{ 0.897, 0.248, 0.278, 0, 1.03, 0.774 * s },
+			{ 0.925, 0.134, 0.163, 0, 0.8, 0.752 * s },
+		}, scallop)
+		-- Swept fan on the outside of the elbow.
+		loft(metal, sleeve, steel, 16, {
+			{ -0.497, 0.202, 0.217, 0, 0.63, x },
+			{ -0.43, 0.239, 0.25, 0.021, 0.96, x },
+			{ -0.325, 0.261, 0.295, 0.049, 0.86, x },
+			{ -0.281, 0.282, 0.32, 0.06, 1.2, x },
+			{ -0.224, 0.259, 0.275, 0.046, 0.96, x },
+			{ -0.124, 0.235, 0.248, 0, 0.74, x - 0.041 * s },
 		})
-		oval(metal, lower, steel, s * 1.099, -0.267, 0.042, 0.27, 0.211, 0.284)
+		oval(metal, sleeve, BRONZE, x + s * 0.272, -0.283, 0.06, 0.031, 0.037, 0.037, 7)
 	end
-	local guard = if k.plate then metal else F.surface(m, "Detail")
-	local leather = if k.plate then steel elseif lady then GOLD else OAK
-	local x = 1.124 * s
 	if not bare then
-		loft(guard, sleeve, leather, 16, {
-			{ -1.039, 0.181, 0.185, 0, 0.76, x },
-			{ -0.983, 0.199, 0.206, 0, 1.11, x },
-			{ -0.84, 0.202, 0.221, 0, 0.88, x },
-			{ -0.561, 0.242, 0.27, 0, 1, x },
-			{ -0.513, 0.244, 0.271, 0, 0.58, x },
+		local guard = if k.plate then metal else F.surface(m, "Detail")
+		loft(guard, sleeve, if k.plate then steel else 0x62402b, 20, {
+			{ -1.094, 0.174, 0.177, 0, 0.64, x },
+			{ -1.06, 0.201, 0.21, 0, 1.18, x },
+			{ -1.028, 0.186, 0.195, 0, 0.72, x },
+			{ -0.958, 0.185, 0.2, 0, 1, x },
+			{ -0.84, 0.198, 0.212, 0, 0.89, x },
+			{ -0.668, 0.227, 0.248, 0, 0.98, x },
+			{ -0.547, 0.244, 0.27, 0, 0.87, x },
+			{ -0.522, 0.253, 0.282, 0, 1.16, x },
+			{ -0.493, 0.239, 0.263, 0, 0.51, x },
 		})
-		for _, y in { -0.932, -0.615 } do
-			local r = if y < -0.7 then 0.213 else 0.253
-			loft(
-				guard,
-				sleeve,
-				if k.plate or lady then GOLD else HIDE,
-				16,
-				{ { y, r, r + 0.018, 0, 0.69, x }, { y + 0.045, r + 0.005, r + 0.022, 0, 1, x } }
-			)
-		end
+		strap(m, sleeve, x, -0.91, 0.208, 0.223, s)
+		strap(m, sleeve, x, -0.606, 0.254, 0.281, s)
 	end
-	local glove = if lady or bare then F.surface(m, "Skin") else F.surface(m, "Detail")
-	local tone = if lady or bare then 0xffeee0 else 0x493222
-	local px = 1.14 * s
-	oval(glove, hand, tone, px, -1.217, 0.046, 0.173, 0.245, 0.179, 12)
-	for j = 0, 3 do
-		local y = -1.123 - j * 0.081
-		oval(glove, hand, F.tint(tone, 0.95 - 0.052 * j), px, y, -0.085, 0.172 - j * 0.009, 0.057, 0.121, 8)
-	end
-	cord(glove, hand, tone, { px - s * 0.116, -1.066, 0.057 }, { px - s * 0.105, -1.232, -0.143 }, 0.081, 0.069, 9)
-	if k.plate then
-		oval(metal, hand, steel, px + 0.093 * s, -1.225, 0.015, 0.105, 0.206, 0.16)
-	end
+	handMesh(m, k, s, hand, steel)
 end
 
 local function leg(m: F.Mesh, k: Kit, s: number)
@@ -480,9 +666,27 @@ local function leg(m: F.Mesh, k: Kit, s: number)
 		{ -2.139, 0.278, 0.282, 0, 1.1, x },
 		{ -2.079, 0.274, 0.285, 0, 0.89, x },
 	})
+	strap(m, boot, x, -2.251, 0.286, 0.306, s)
+	strap(m, boot, x, -2.696, 0.222, 0.248, s)
 	if k.plate then
-		oval(metal, shin, tone, x, -1.983, -0.217, 0.26, 0.216, 0.153, 14)
-		oval(metal, shin, GOLD, x + s * 0.222, -1.99, -0.272, 0.043, 0.046, 0.041, 7)
+		-- The poleyn follows the knee. Roll its edges in over the upper
+		-- greave, with a raised centre crease and a wing on the outer side.
+		local function ridge(px: number, y: number, z: number, a: number): (number, number, number, number)
+			local crease = math.max(0, math.cos(a)) ^ 19
+			return px, y, z - 0.03 * crease, 1 + 0.11 * crease
+		end
+		loft(metal, hose, tone, 20, {
+			{ -2.183, 0.243, 0.234, -0.046, 0.51, x },
+			{ -2.158, 0.283, 0.275, -0.05, 1.21, x },
+			{ -2.14, 0.276, 0.254, -0.063, 0.81, x },
+			{ -2.043, 0.288, 0.266, -0.087, 0.92, x },
+			{ -1.977, 0.294, 0.277, -0.091, 1.06, x },
+			{ -1.892, 0.268, 0.26, -0.057, 0.95, x },
+			{ -1.851, 0.273, 0.266, -0.036, 1.19, x },
+			{ -1.837, 0.247, 0.24, -0.028, 0.69, x },
+		}, ridge)
+		oval(metal, hose, tone, x + s * 0.265, -1.984, -0.024, 0.058, 0.139, 0.229, 10)
+		oval(metal, hose, BRONZE, x + s * 0.316, -1.987, -0.087, 0.026, 0.035, 0.036, 7)
 	end
 	-- Raised instep, narrow heel and long, slightly squared toe.
 	local function toe(px: number, y: number, z: number, a: number): (number, number, number, number)

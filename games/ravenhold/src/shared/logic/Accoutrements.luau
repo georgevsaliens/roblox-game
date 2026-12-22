@@ -27,11 +27,17 @@ local function shield(m: F.Mesh, kite: boolean, guard: boolean)
 		return -1.055 * math.cos(a), 1.055 * math.sin(a)
 	end
 	for _, face in { -1, 1 } do
-		F.grid(wood, ARM, 26, rows + 1, false, function(t, i)
+		F.grid(wood, ARM, 54, rows + 1, false, function(t, i)
 			local y, w = section(i - 1)
 			local u = (2 * t - 1) * w * face
 			local p = at(u, y, face * 0.047)
-			local grain = 0.93 + 0.042 * math.cos(u * 33) + 0.037 * math.sin(u * 15 + y * 0.6)
+			local grain = 0.931 + 0.069 * math.cos(u * 33) + 0.057 * math.sin(u * 15 + y * 0.6)
+			-- Grain under the paint, worn at the rim and along the boards.
+			local knot = math.sin(u * 66 + 0.7 * math.sin(3 * y))
+			grain += 0.046 * knot - 0.184 * math.cos(u * 12) ^ 12
+			if face > 0 and math.abs(2 * t - 1) > 0.875 and math.sin(i * 7 + t * 51) > 0.74 then
+				return p[1], p[2], p[3], F.tint(OAK, grain)
+			end
 			return p[1], p[2], p[3], F.tint(if face > 0 then paint else OAK, grain)
 		end)
 		for i = 0, rows - 1 do
@@ -50,11 +56,14 @@ local function shield(m: F.Mesh, kite: boolean, guard: boolean)
 		cord(wood, ARM, LEATHER, at(0.21, y, -0.05), at(0.18, y, -0.59), 0.06)
 		if not kite or face == 1 then
 			for j = 0, 1 do
-				F.grid(wood, ARM, 8, 2, false, function(t, i)
+				F.grid(wood, ARM, 38, 2, false, function(t, i)
 					local u = (t - 0.5) * 1.39
 					local h = if kite then 0.49 - 0.68 * math.abs(u) - j * 0.232 else face * u
 					local p = at(u, h + (i - 1.5) * 0.115, 0.056 + face * 0.002)
-					return p[1], p[2], p[3], trim
+					return p[1],
+						p[2],
+						p[3],
+						F.tint(trim, 0.94 - 0.18 * math.cos(u * 12) ^ 12 + 0.052 * math.sin(u * 66))
 				end)
 				if not kite then
 					break

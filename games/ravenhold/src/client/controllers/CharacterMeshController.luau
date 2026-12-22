@@ -161,7 +161,7 @@ function Controller.Start()
 				local interval = if distance < 70 then 0 elseif distance < 170 then 1 / 24 else 1 / 10
 				if now - state.last >= interval then
 					state.last = now
-					Fitting.pose(suit)
+					Fitting.pose(suit, now)
 				end
 			end
 		end

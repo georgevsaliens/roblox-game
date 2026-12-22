@@ -49,7 +49,10 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   (`src/server/world/Ground.luau`) of forest hills, crags and snow-capped
   ranges. Knights wear the same gold raven as the castle banners. Armour
   ranges from a gambeson and kettle hat to articulated plate with a plumed
-  great helm. Elara wears braids, a circlet and a gold-trimmed gown.
+  great helm. Plate has recessed eye slits, punched vents, overlapping
+  shoulders and finger plates. Open faces blink. Elara wears plaits, a
+  jewelled circlet, earrings and a fitted gown. The lined cloaks lift at
+  speed and settle as their wearers stop.
   Each client builds skinned meshes for knights, troops, invaders and Elara.
   They follow the R15 body and use a Ravenhold face in place of the avatar
   face during play. The original equipped rig remains visible if a costume
@@ -144,12 +147,15 @@ Rules settled so far are in `docs/notes/siege-rules.md`; sound in
 ## Checking fitted costumes
 
 1. Inspect the kettle hat, sword hand and boots while walking out of spawn.
-   Turn back to see Elara on the dais. In the client Explorer, look for
+   Turn back to see Elara on the dais. Watch her eyelids for five seconds.
+   In the client Explorer, look for
    `Workspace.RavenholdCostumes` and a single model per visible character.
 2. Use the shortcuts below to start at wave 11 and give the knight gold.
    Buy mail, plate and royal plate in order. Hire a Royal Knight, then
    swing, run and respawn. Check the visor, shield, cloak and sword during
-   movement and confirm the old costume disappears on each swap.
+   movement and confirm the old costume disappears on each swap. Look
+   behind the royal knight as you run towards the bridge. The hem should
+   lift clear of the legs while the cloak stays fixed at the shoulders.
 3. Compare the same knight on another client. Check frame pacing, especially
    on a phone as a mixed wave first appears. Watch Output for mesh warnings.
 

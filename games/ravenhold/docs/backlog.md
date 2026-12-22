@@ -10,12 +10,13 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Next
 
-- [ ] Recheck the final cloth, straps and seams from behind in Studio. Verify close camera fading on touch and gamepad, then check a large wave on a phone and on two clients.
+- [ ] Verify close camera fading on touch and gamepad, then check a large wave on a phone and on two clients.
 
 - [ ] Check militia following up both keep stairs and two knights fighting side by side with hired troops. Solo player traversal passed, but generic no-jump paths did not find both stairs.
 
 - [ ] Physical mouse check of shoulder camera sensitivity, zoom and bow aim, including close to a wall
-- [ ] Trace the pre-existing Studio asset type mismatch for 203785492, also present before the camera and castle pass
+- [ ] Check Studio texture pack warnings 82317944658975 and 90292428105349 on a fresh client. The steel and weave appeared after the initial load in the Studio tests.
+- [ ] Trace the pre-existing Studio asset type mismatch for 203785492 (Pop Close Sound), also present before the camera and castle pass
 
 - [ ] A human listens to every sound and the music and swaps any that sound wrong (IDs at the top of `EffectsController.luau`)
 - [ ] A human plays on a phone: tutorial card, top bars and shop on a small screen
@@ -29,6 +30,8 @@ Agents move items between sections as they work; humans reorder "Next".
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
 
 ## Done
+
+- [x] [Codex] Reworked faces, eyelids, hoods, plate, gloves, shields, Elara’s gown and moving cloaks. Inspected staged troops and the player camera in Studio. Checked purchases through royal plate, a hired knight, running, respawn and camera fade.
 
 - [x] [Codex] Built skinned character meshes for the four armour tiers, three troop types, eight invaders and Elara. Checked the lineup, shop swaps, hiring and respawn in Studio. Refined shields, weapons, masonry, courtyard flags, candles and dusk grass.
 

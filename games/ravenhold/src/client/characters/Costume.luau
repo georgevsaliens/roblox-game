@@ -21,6 +21,24 @@ local materials: { [string]: Enum.Material } = {
 	Detail = Enum.Material.SmoothPlastic,
 }
 
+-- Rojo supplies the castle's existing wool and steel maps without
+-- albedo. Runtime scripts cannot edit a MaterialVariant's maps.
+local variants: { [string]: string } = {
+	Mail = "RH_Chainmail",
+	Cloth = "RH_Twill",
+	Hair = "RH_Twill",
+	Skin = "RH_Matte",
+	Detail = "RH_Matte",
+	Metal = "RH_Plate",
+}
+local service = game:GetService("MaterialService")
+local finishes = script.Parent:FindFirstChild("Finishes")
+if finishes then
+	for _, finish in finishes:GetChildren() do
+		finish:Clone().Parent = service
+	end
+end
+
 local function point(vertex: Form.Vertex): Vector3
 	local p = vertex.p
 	return Vector3.new(p[1], p[2], p[3])
@@ -80,9 +98,7 @@ local function layer(name: string, surface: Form.Surface): Layer?
 	part.Name = name
 	part.Color = Color3.new(1, 1, 1)
 	part.Material = materials[name]
-	if name == "Mail" then
-		part.MaterialVariant = "RH_Chainmail"
-	end
+	part.MaterialVariant = variants[name]
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
