@@ -129,12 +129,14 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
   in front, so from the wall walk a knight shoots down at the field between the
   merlons. Invader archers aim at the head and shoulders, so they can hit a
   knight on the wall walk from farther out (about 55 studs and more). The last
-  two invaders of a wave come within 30 studs before they shoot.
+  two invaders of a wave shoot only within 30 studs and otherwise walk on to the
+  gate, so knights on the wall walk are safe from those two.
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
-- **More knights, harder horde:** each extra knight adds 60% more invaders, in bigger
-  groups that come faster, and 25% more health (the HUD shows "Horde x1.6").
+- **More knights, harder horde:** each extra knight adds 60% more invaders, up to
+  three times as many, in bigger groups that come faster, and 25% more health
+  (the HUD shows "Horde x1.6").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
   boss bar, the omen, the knight count and horde size, rank and today's oaths, dodge
   and Valour meters, a kill streak counter, a SHOP button (B or gamepad Y), and a
