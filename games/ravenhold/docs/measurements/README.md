@@ -131,6 +131,16 @@ must target passes and no guard fails. The others are reported either way.
 - Same day: the bot also reports `fightShare` (an invader near, a waiting boon
   choice not counted) and the longest wait after the first kill, so that A4 and
   B1 cannot be met by leaving a choice open.
+- 2026-12-22, after a trial run of the new build (`raw/trial-bot-1`, which counts
+  for nothing): the bot was changed, so the baseline is run again with the same
+  bot and both builds are compared on those runs only. The first bot rolled off
+  the bank into the river and stayed there, and it tried to dodge on every tick of
+  a windup, which made it dodge far more often than its skill says. Now it
+  decides once for each blow, stays off the bank, climbs out of the river, and
+  logs where it stands every 10 s. It also walks from Heartbeat, because the
+  computer's screen was locked during these runs and Studio does not draw then;
+  for the same reason they give no frame rate, and G1 and G4 wait for a drawn
+  window.
 
 ## Limits on "hooked"
 
