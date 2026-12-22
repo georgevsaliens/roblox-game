@@ -273,7 +273,7 @@ local function nextText(report: Remotes.RunReport): string
 	end
 	local parts: { string } = {}
 	if #report.unlocked > 0 then
-		table.insert(parts, `Now yours to draft: {table.concat(report.unlocked, ", ")}!`)
+		table.insert(parts, `New boons you can now get: {table.concat(report.unlocked, ", ")}!`)
 	end
 	if #brings > 0 then
 		table.insert(parts, `Rank {rank + 1}: {table.concat(brings, ", ")}.`)

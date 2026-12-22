@@ -88,6 +88,16 @@ local function onPlayerAdded(player: Player)
 	deal(player, draft)
 end
 
+-- For when a knight's saved rank arrives: draws the offer on the table again,
+-- since it was drawn without the boons their rank gives.
+function BoonService.redeal(player: Player)
+	local draft = drafts[player]
+	if draft and #draft.offer > 0 then
+		draft.offer = {}
+		deal(player, draft)
+	end
+end
+
 local function pick(player: Player, index: unknown)
 	local draft = drafts[player]
 	if not draft or typeof(index) ~= "number" or not math.isfinite(index) then

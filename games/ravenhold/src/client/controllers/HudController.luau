@@ -176,7 +176,7 @@ local function buildTopCentre()
 	startButton.Name = "StartWave"
 	startButton.AnchorPoint = Vector2.new(1, 0)
 	startButton.Size = UDim2.fromOffset(300, 60)
-	startButton.Position = UDim2.new(1, -14, 0.45, 62)
+	startButton.Position = UDim2.new(1, -14, 0.45, 52)
 	startButton.Visible = false
 end
 
@@ -316,7 +316,10 @@ local function refreshStartButton()
 		local secondsLeft = math.max(0, stateNumber(StateNames.PHASE_ENDS_AT, 0) - workspace:GetServerTimeNow())
 		local gold = math.floor(secondsLeft * Balance.EARLY_START_GOLD)
 		local kind = Input.kind()
-		local key = if kind == "KeyboardAndMouse" then "[V]  " elseif kind == "Gamepad" then "[D-pad up]  " else ""
+		local key = if kind == "KeyboardAndMouse"
+			then "[V]  "
+			elseif kind == "Gamepad" and not GuiService.SelectedObject then "[D-pad up]  "
+			else ""
 		local count = if knights > 1 then `  ({votes}/{knights})` else ""
 		startButton.Text = `{key}START NOW\n+{gold} gold{count}`
 		startButton.TextSize = legible(19)

@@ -13,6 +13,7 @@ local OathsConfig = require(ReplicatedStorage.Shared.config.Oaths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Renown = require(ReplicatedStorage.Shared.logic.Renown)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
+local BoonService = require(script.Parent.BoonService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local RunEvents = require(script.Parent.Parent.RunEvents)
 local SaveService = require(script.Parent.SaveService)
@@ -81,6 +82,9 @@ end
 
 local function count(player: Player, counter: OathsConfig.Counter, amount: number)
 	for _, goal in SaveService.record(player, counter, amount) do
+		if not SaveService.isLoaded(player) then
+			continue -- they may have had it long ago
+		end
 		local tally = tallies[player]
 		if tally then
 			table.insert(tally.goals, goal)
@@ -130,10 +134,16 @@ local function nearestFeat(player: Player): { text: string, progress: number, am
 		else nil
 end
 
-local function finish(player: Player, tally: Tally, victory: boolean)
+-- Whether reaching `wave` is a knight's own doing: they cleared half the way
+-- there. Joining a strong siege near its end earns no best wave and no win.
+local function stoodFor(tally: Tally, wave: number): boolean
+	return tally.waves * 2 >= wave
+end
+
+local function finish(player: Player, tally: Tally, victory: boolean, waves: number)
 	-- Arriving after the last wave began is no victory of theirs.
 	local won = victory and tally.waves > 0
-	if won then
+	if won and stoodFor(tally, waves) then
 		count(player, "wins", 1)
 	end
 	local earned = pay(player, tally, won)
@@ -183,21 +193,23 @@ local function onWaveCleared(wave: number)
 		end
 		tally.fighting = 0
 		tally.waves += 1
-		if SaveService.isLoaded(player) and wave > (SaveService.total(player).counts.bestWave or 0) then
-			tally.newBest = true
-		end
 		count(player, "waves", 1)
-		count(player, "bestWave", wave)
+		if stoodFor(tally, wave) then
+			if SaveService.isLoaded(player) and wave > (SaveService.total(player).counts.bestWave or 0) then
+				tally.newBest = true
+			end
+			count(player, "bestWave", wave)
+		end
 		if wave >= FLAWLESS_FROM_WAVE and not tally.hurt then
 			count(player, "flawless", 1)
 		end
 	end
 end
 
-local function onRunEnded(won: boolean, _waves: number)
+local function onRunEnded(won: boolean, waves: number)
 	running = false
 	for player, tally in tallies do
-		finish(player, tally, won)
+		finish(player, tally, won, waves)
 	end
 	table.clear(tallies)
 	table.clear(hadPurse)
@@ -241,6 +253,7 @@ end
 
 local function onChanged(player: Player)
 	publish(player)
+	BoonService.redeal(player)
 	if running and not hadPurse[player.UserId] then
 		PlayerDataService.addGold(player, startingBonus(player))
 	end

@@ -114,6 +114,9 @@ local function playSwing(track: AnimationTrack?, speed: number)
 	if not track then
 		return
 	end
+	if stoppedAt and swingTrack then
+		swingTrack:AdjustSpeed(swingSpeed) -- or it stays frozen half way
+	end
 	track:Play(0.05)
 	track:AdjustSpeed(speed)
 	swingTrack = track

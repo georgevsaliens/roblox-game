@@ -16,6 +16,7 @@
 -- (config/Champions). An omen's paymaster fights nobody: he walks to the gate,
 -- then runs for the camp with the gold.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -504,28 +505,11 @@ end
 
 -- A champion's or the paymaster's name over his head. Walls hide it.
 local function nameplate(root: BasePart, scale: number, title: string, hint: string)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Nameplate"
-	gui.Size = UDim2.fromOffset(260, 40)
-	gui.StudsOffset = Vector3.new(0, 4.2 * scale, 0)
-	gui.MaxDistance = 80
-	gui.LightInfluence = 0
-	local function line(text: string, size: number, y: number, color: Color3)
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.new(1, 0, 0, size + 2)
-		label.Position = UDim2.fromOffset(0, y)
-		label.FontFace = Font.fromEnum(Enum.Font.BuilderSansBold)
-		label.Text = text
-		label.TextColor3 = color
-		label.TextSize = size
-		label.TextStrokeTransparency = 0.2
-		label.Parent = gui
-	end
-	line(title, 18, 0, Color3.fromRGB(237, 216, 170))
-	line(hint, 14, 20, Color3.fromRGB(255, 255, 255))
-	gui.Adornee = root
-	gui.Parent = root
+	root:SetAttribute(StateNames.Nameplate.TITLE, title)
+	root:SetAttribute(StateNames.Nameplate.HINT, hint)
+	root:SetAttribute(StateNames.Nameplate.HEIGHT, 4.2 * scale)
+	root:SetAttribute(StateNames.Nameplate.RANGE, 80)
+	CollectionService:AddTag(root, StateNames.Nameplate.TAG)
 end
 
 -- Pays every knight for a champion or the paymaster. The one who struck him
@@ -632,10 +616,7 @@ local function spawnInvader(entry: Waves.Spawn, healthMultiplier: number, fromMu
 		nameplate(root, scale, title, "Carries the horde's pay. Catch him!")
 	end
 	unit.onDied = function(killer: Player?)
-		local plate = root:FindFirstChild("Nameplate")
-		if plate then
-			plate:Destroy()
-		end
+		CollectionService:RemoveTag(root, StateNames.Nameplate.TAG)
 		if killer and (trait or def.guest) then
 			payEveryone(killer, gold, if trait then def.xp * (ChampionConfig.XP - 1) else 0)
 			announce(StateNames.Notify.TOAST, `{title} has fallen! +{gold} gold for every knight`)

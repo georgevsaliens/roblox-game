@@ -3,6 +3,7 @@
 -- labels, buttons, animated bars, and the pulse/shake/pop animations.
 -- Everything here is client-only and owns no state beyond its Instances.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -255,6 +256,9 @@ end
 -- only one UIScale, so this reuses a button's press scale when it has one.
 -- Never pulse a Ui.screen root.
 function Ui.pulse(guiObject: GuiObject, amount: number?)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
 	local scale = guiObject:FindFirstChildOfClass("UIScale")
 	if not scale then
 		local created = Instance.new("UIScale")

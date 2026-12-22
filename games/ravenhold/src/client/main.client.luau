@@ -17,6 +17,7 @@ local controllers: { Controller } = {
 	require(folder.SummaryController),
 	require(folder.EffectsController),
 	require(folder.TelegraphController),
+	require(folder.NameplateController),
 	require(folder.BoonController),
 	require(folder.SceneryController),
 	require(folder.CharacterMeshController),

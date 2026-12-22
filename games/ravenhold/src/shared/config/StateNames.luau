@@ -62,6 +62,18 @@ local StateNames = {
 		DEFEAT = "Defeat",
 	},
 
+	-- Names over parts, drawn by NameplateController from the part's attributes.
+	-- Set the attributes before adding the tag; remove the tag to take it down.
+	Nameplate = {
+		TAG = "Nameplate",
+		TITLE = "Title",
+		HINT = "Hint", -- a smaller line under it, or none
+		HEIGHT = "Height", -- studs above the part
+		RANGE = "Range", -- studs from which it shows
+		THROUGH_WALLS = "ThroughWalls",
+		HIDDEN_FROM = "HiddenFrom", -- UserId of a player who does not see it
+	},
+
 	-- Kinds of Remotes.Notify messages
 	Notify = {
 		BANNER = "banner", -- big centre title, e.g. "WAVE 3"

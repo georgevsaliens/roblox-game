@@ -443,7 +443,8 @@ function CombatService.strike(player: Player, unit: Unit, blow: Blow): number
 	wound(unit, amount, kind, player, nil, blow.kind ~= "fury")
 	if CombatService.alive(unit) then
 		shove(unit, blow.from, blow.knockback)
-		if stats.burn > 0 then
+		-- Not from Raven's Fury, whose damage must not fill Valour again.
+		if stats.burn > 0 and blow.kind ~= "fury" then
 			local burn = burning[unit]
 			burning[unit] = {
 				player = player,

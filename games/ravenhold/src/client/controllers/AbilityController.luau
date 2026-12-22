@@ -265,10 +265,15 @@ local function dodge(wanted: Vector3?)
 	EffectsController.sound("swing", nil, 0.8, 0.65)
 end
 
+local function fighting(): boolean
+	return folder ~= nil and State.string(folder, StateNames.PHASE, "") == StateNames.Phases.WAVE
+end
+
 local function fury()
 	local character = ready()
 	local now = os.clock()
-	if not character or now - furyAskedAt < 0.5 then
+	-- The server allows it only in a wave; D-pad up starts the wave in a break.
+	if not character or not fighting() or now - furyAskedAt < 0.5 then
 		return
 	end
 	if State.number(player, StateNames.VALOUR, 0) < CombatConfig.VALOUR_MAX then
@@ -448,7 +453,7 @@ local function stepMeters()
 		streakFill.Size = UDim2.fromScale(math.clamp(streakLeft / CombatConfig.STREAK_SECONDS, 0, 1), 1)
 	end
 	local clock = os.clock()
-	if remindedAt > 0 and clock - remindedAt > FURY_REMINDER then
+	if remindedAt > 0 and clock - remindedAt > FURY_REMINDER and fighting() then
 		remindedAt = clock
 		Ui.pulse(furyButton, 0.14)
 		Ui.pulse(furyLabel, 0.12)

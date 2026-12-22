@@ -533,7 +533,8 @@ end
 
 -- Text that pops up at a point in the world, rises and fades. The labels are
 -- kept and used again.
-local function floatText(position: Vector3, text: string, color: Color3, size: number, pop: boolean)
+local function floatText(position: Vector3, text: string, color: Color3, size: number, pops: boolean)
+	local pop = pops and not GuiService.ReducedMotionEnabled
 	if numbers >= MAX_NUMBERS then
 		return
 	end

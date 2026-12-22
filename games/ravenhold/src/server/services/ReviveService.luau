@@ -8,6 +8,7 @@
 -- fall, not on the body, which may slide, sink or be removed. The fallen
 -- knight's Player carries RespawnAt and Rescuer for NotifyController.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -43,6 +44,7 @@ local ReviveService = {}
 local fallen: { [Player]: Fallen } = {}
 local loading: { [Player]: boolean } = {}
 local missingSince: { [Player]: number } = {} -- since when a knight has had no living character
+local raisedThisWave: { [Player]: boolean } = {}
 local sieges = 0 -- goes up with each fresh siege
 
 local function clear(player: Player)
@@ -108,7 +110,11 @@ local function raise(player: Player, record: Fallen, rescuer: Player)
 	local spot = at + Vector3.new(0, height, 0)
 	raised:PivotTo(CFrame.lookAt(spot, spot + record.facing))
 
-	RunEvents.deed.fire(rescuer, "revives", 1)
+	-- Once a wave for each fallen knight, so that falling on purpose pays nothing.
+	if not raisedThisWave[player] then
+		raisedThisWave[player] = true
+		RunEvents.deed.fire(rescuer, "revives", 1)
+	end
 	Remotes.Notify:FireClient(rescuer, StateNames.Notify.TOAST, `You raised {player.DisplayName}!`)
 	Remotes.Notify:FireClient(player, StateNames.Notify.TOAST, `{rescuer.DisplayName} raised you! Back to the fight!`)
 
@@ -159,24 +165,12 @@ local function mark(player: Player, record: Fallen, at: Vector3): Part
 	end)
 	prompt.Parent = marker
 
-	local sign = Instance.new("BillboardGui")
-	sign.Name = "Sign"
-	sign.Size = UDim2.fromOffset(180, 26)
-	sign.StudsOffset = Vector3.new(0, 4, 0)
-	sign.AlwaysOnTop = true
-	sign.LightInfluence = 0
-	sign.MaxDistance = RESCUE_RANGE * 1.5
-	sign.PlayerToHideFrom = player
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = `Raise {player.DisplayName}`
-	label.TextSize = 18
-	label.FontFace = Font.fromEnum(Enum.Font.BuilderSansBold)
-	label.TextColor3 = Color3.fromRGB(237, 216, 170)
-	label.TextStrokeTransparency = 0.2
-	label.Parent = sign
-	sign.Parent = marker
+	marker:SetAttribute(StateNames.Nameplate.TITLE, `Raise {player.DisplayName}`)
+	marker:SetAttribute(StateNames.Nameplate.HEIGHT, 4)
+	marker:SetAttribute(StateNames.Nameplate.RANGE, RESCUE_RANGE * 1.5)
+	marker:SetAttribute(StateNames.Nameplate.THROUGH_WALLS, true)
+	marker:SetAttribute(StateNames.Nameplate.HIDDEN_FROM, player.UserId)
+	CollectionService:AddTag(marker, StateNames.Nameplate.TAG)
 
 	marker.Parent = workspace
 	return marker
@@ -272,8 +266,12 @@ function ReviveService.Init()
 			clear(player)
 		end
 	end)
+	RunEvents.waveStarted.connect(function()
+		table.clear(raisedThisWave)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		clear(player)
+		raisedThisWave[player] = nil
 		loading[player] = nil
 	end)
 end
