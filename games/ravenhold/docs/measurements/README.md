@@ -189,9 +189,15 @@ the spoilt one (`raw/final-bot-novice`) is discussed below.
 
 | | Old | New |
 |---|---|---|
-| skill 0.5 | OLD_LONG | lost in wave 17, after 27 minutes, to a ladder squad |
-| skill 0.15 | OLD_NOVICE | won, after 37 minutes; one death, gate nearly lost in wave 15 |
-| skill 0.95 | OLD_EXPERT | NEW_EXPERT |
+| skill 0.5 | lost in wave 8, after 11 minutes | lost in wave 17, after 27 minutes, to a ladder squad |
+| skill 0.15 | lost in wave 8, after 11 minutes | won, after 37 minutes; one death, gate nearly lost in wave 15 |
+| skill 0.95 | lost in wave 8, after 11 minutes | NEW_EXPERT |
+
+The old build ends the same way each time: the first ladder squad wades the river
+past the knight and kills the princess, whom the robot never goes home to defend.
+A person who heeds the alarm does better, so the robot makes the old build look
+worse than it is. In the new build ladder squads cross the bridge like everyone
+else, where a knight can meet them. The same blind spot cost the robot wave 17.
 
 ### Simulator (C, D, E3): 1500 sieges of each kind
 
