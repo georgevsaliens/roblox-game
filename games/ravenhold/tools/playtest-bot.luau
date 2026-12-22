@@ -201,6 +201,15 @@ local function travel(root, goal, stopAt)
 		headFor(root, if inDoorway then far else near, 1.2)
 		return false
 	end
+	-- Off the road beyond the river, go by the bridge: a straight line snags on its far end.
+	local across = here.Z < -178
+	if across ~= (goal.Z < -178) and (math.abs(here.X) > 10 or math.abs(goal.X) > 10) then
+		local onBridge = math.abs(here.X) < 3 and here.Z <= -108 and here.Z >= -188
+		local castleEnd, farEnd = Vector3.new(0, 0, -112), Vector3.new(0, 0, -185)
+		local own, other = if across then farEnd else castleEnd, if across then castleEnd else farEnd
+		headFor(root, if onBridge then other else own, 2)
+		return false
+	end
 	return headFor(root, goal, stopAt)
 end
 
@@ -363,6 +372,7 @@ local function dodge(root, from)
 end
 
 local lastSwing = 0
+local standing = {} -- invader -> where it was first seen standing, and when
 local function fight(character, humanoid, root)
 	local model, distance = nearestInvader(root.Position)
 	if not model then
@@ -381,7 +391,16 @@ local function fight(character, humanoid, root)
 	end
 	-- Only chase what has crossed the bridge or come close; never leave the castle side.
 	if target.Position.Z < -175 and distance > 25 then
-		return false
+		-- An invader that stands still out there would stall the wave: after 8 s, go to it.
+		local seen = standing[model]
+		-- Compare on the ground: a stuck invader hops in place.
+		if not seen or flat(target.Position - seen.position).Magnitude > 3 then
+			standing[model] = { position = target.Position, since = os.clock() }
+			return false
+		end
+		if os.clock() - seen.since < 8 then
+			return false
+		end
 	end
 	-- Dodge a blow that is on its way, more often the more skilled the bot.
 	local windup = model:GetAttribute("Windup")
@@ -435,6 +454,8 @@ end
 
 local samples, inAction, deadTime, waiting = 0, 0, 0, 0
 local stretch, longestStretch, longestAt = 0, 0, 0
+local longestLater = 0 -- the same, counting only what came after the first kill
+local fighting = 0 -- samples with an invader near, whatever else is open
 local lowSaves, wasLow, minHealth = 0, false, 1
 local minPrincess = 1
 local frames, slowFrames, frameTime = 0, 0, 0
@@ -484,6 +505,9 @@ local function sample()
 	end
 	local offer = player:GetAttribute("BoonOffer")
 	local choosing = type(offer) == "string" and offer ~= ""
+	if busy then
+		fighting += 1
+	end
 	if busy or choosing then
 		inAction += 1
 		actionByMinute[minute].action += 1
@@ -491,6 +515,9 @@ local function sample()
 	else
 		waiting += SAMPLE
 		stretch += SAMPLE
+		if first.kill then
+			longestLater = math.max(longestLater, stretch)
+		end
 		if stretch > longestStretch then
 			longestStretch = stretch
 			longestAt = now()
@@ -534,8 +561,10 @@ local function publish(done)
 		actionByMinute = minutes,
 		waitingSeconds = round(waiting, 0),
 		deadSeconds = round(deadTime, 0),
+		fightShare = round(fighting / math.max(1, samples)),
 		longestIdle = round(longestStretch, 1),
 		longestIdleEndedAt = round(longestAt, 0),
+		longestIdleAfterFirstKill = round(longestLater, 1),
 		rewardsPerMinute = round((#rewards - 1) / (now() / 60)),
 		longestRewardGap = round(longestGap, 1),
 		killsPerMinute = round((player:GetAttribute("Kills") or 0) / (now() / 60)),
@@ -575,7 +604,10 @@ end)
 task.spawn(function()
 	while now() < SECONDS - 5 do
 		task.wait(10)
-		pcall(publish, false)
+		-- never overwrite the final report, which says done
+		if now() < SECONDS then
+			pcall(publish, false)
+		end
 	end
 end)
 

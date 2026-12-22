@@ -121,6 +121,17 @@ must target passes and no guard fails. The others are reported either way.
   reading both papers in full; it had claimed too much. No target rested on the
   numbers.
 
+- 2026-12-22, after reading the baseline and before any new result: the first set
+  of baseline screenshots was taken 74 s later than the other two, so only the
+  second and third set the noise (a stricter bar for G1), and the new build is
+  photographed at the same moment, 29 s after the client starts.
+- Same day: triangle counts differ by up to 5% between two sessions of the same
+  baseline, so 2% cannot be told from chance. G3 keeps 2% for parts and lights
+  and asks triangles to stay within the baseline's own spread.
+- Same day: the bot also reports `fightShare` (an invader near, a waiting boon
+  choice not counted) and the longest wait after the first kill, so that A4 and
+  B1 cannot be met by leaving a choice open.
+
 ## Limits on "hooked"
 
 Teenagers play this. Ravenhold keeps people by being worth replaying, and leaves
