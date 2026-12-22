@@ -23,6 +23,8 @@ local CombatService = require(script.Parent.CombatService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local Gear = require(script.Parent.Parent.npc.Gear)
 local Surfaces = require(script.Parent.Parent.world.Surfaces)
+local KnightStats = require(script.Parent.Parent.KnightStats)
+local RunEvents = require(script.Parent.Parent.RunEvents)
 local State = require(script.Parent.Parent.State)
 
 local TICK = 0.1
@@ -604,6 +606,7 @@ function DefenseService.build(player: Player, pad: PadState, defense: Defenses.D
 		pad.owner = player
 	end
 	pad.nextShot = 0
+	RunEvents.deed.fire(player, "builds", 1)
 	pad.part:SetAttribute("Built", defense.id)
 	pad.part:SetAttribute("Level", level)
 	rebuildModel(pad)
@@ -686,13 +689,14 @@ local function fire(pad: PadState, now: number)
 		return
 	end
 	local id = defense.id
+	local damage = stats.damage * KnightStats.get(pad.owner).defenceDamage
 	if id == "caltrops" then
 		pad.nextShot = now + CALTROP_TICK
 		for _, enemy in CombatService.within(CombatService.enemies(), pad.position, stats.radius) do
 			if enemy.root.Position.Y < 8 then
 				enemy.slowUntil = now + CALTROP_TICK + 0.2
 				enemy.slow = stats.slow
-				CombatService.damageEnemy(enemy, stats.damage * CALTROP_TICK, 0, nil, pad.owner, 1, nil, nil)
+				CombatService.damageEnemy(enemy, damage * CALTROP_TICK, 0, nil, pad.owner, 1, nil, nil)
 			end
 		end
 		return
@@ -707,7 +711,7 @@ local function fire(pad: PadState, now: number)
 		Remotes.Effect:FireAllClients("oil", front)
 		task.delay(0.6, function()
 			for _, enemy in CombatService.within(CombatService.enemies(), front, stats.radius) do
-				CombatService.damageEnemy(enemy, stats.damage, 0.5, nil, pad.owner, 1, nil, nil)
+				CombatService.damageEnemy(enemy, damage, 0.5, nil, pad.owner, 1, nil, nil)
 			end
 		end)
 		return
@@ -730,14 +734,14 @@ local function fire(pad: PadState, now: number)
 	local duration = (to - from).Magnitude / BALLISTA_SPEED
 	Remotes.Projectile:FireAllClients("ballista", from, to, duration)
 	task.delay(duration, function()
-		CombatService.damageEnemy(target, stats.damage, 0.5, nil, pad.owner, 1, from, 20)
+		CombatService.damageEnemy(target, damage, 0.5, nil, pad.owner, 1, from, 20)
 		if stats.pierce > 1 then
 			local others = CombatService.within(CombatService.enemies(), to, BALLISTA_SPLASH)
 			local hits = 1
 			for _, other in others do
 				if other ~= target and hits < stats.pierce then
 					hits += 1
-					CombatService.damageEnemy(other, stats.damage * 0.7, 0.5, nil, pad.owner, 1, from, 14)
+					CombatService.damageEnemy(other, damage * 0.7, 0.5, nil, pad.owner, 1, from, 14)
 				end
 			end
 		end

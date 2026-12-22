@@ -50,6 +50,21 @@ end
 
 export type SummaryPlayer = { name: string, kills: number, level: number }
 export type Summary = { won: boolean, wave: number, players: { SummaryPlayer } }
+export type RunReportLine = { label: string, renown: number }
+export type RunReport = {
+	renown: number, -- earned this siege, in all
+	lines: { RunReportLine }, -- where it came from
+	rankBefore: number,
+	rankAfter: number,
+	into: number, -- into the new rank
+	needs: number, -- from the new rank to the next
+	title: string,
+	unlocked: { string }, -- names of boons the new ranks opened
+	nextUnlock: { name: string, rank: number }?,
+	bestWave: number,
+	newBest: boolean,
+	saved: boolean, -- false when it could not be saved
+}
 
 return {
 	-- client -> server: (category: "weapon" | "armor" | "troop", id: string) -> (ok: boolean, message: string)
@@ -59,14 +74,28 @@ return {
 	Shoot = event("Shoot"),
 	-- client -> server: () vote to start the next wave now, during Prepare
 	VoteSkip = event("VoteSkip"),
+	-- client -> server: (direction: Vector3) roll that way along the ground
+	Dodge = event("Dodge"),
+	-- client -> server: () spend full Valour on Raven's Fury
+	Fury = event("Fury"),
+	-- client -> server: (index: number) take the first, second or third boon on offer
+	PickBoon = event("PickBoon"),
+	-- client -> server: (rating: number) 1 to 5, how fun the last siege was
+	RateRun = event("RateRun"),
 	-- server -> client: (kind: string, text: string), kinds in StateNames.Notify
 	Notify = event("Notify"),
-	-- server -> one client: (position: Vector3, amount: number, kind: "hit" | "crit" | "kill" | "hurt")
+	-- server -> one client: (position: Vector3, amount: number, kind: "hit" | "crit"
+	-- | "finisher" | "burn" | "kill" | "hurt" | "dodged" | "heal")
 	HitFeedback = unreliable("HitFeedback"),
 	-- server -> all: (kind: "arrow" | "bolt" | "ballista", from: Vector3, to: Vector3, duration: number)
 	Projectile = unreliable("Projectile"),
 	-- server -> all: (kind: string, position: Vector3) one-off effects, e.g. "oil", "gatehit", "gatebreak"
 	Effect = event("Effect"),
+	-- server -> all: (position: Vector3, radius: number, seconds: number) a heavy
+	-- blow will land on this circle of ground after this long
+	Telegraph = event("Telegraph"),
 	-- server -> all: (summary: Summary) at victory or defeat
 	Summary = event("Summary"),
+	-- server -> one client: (report: RunReport) what the siege earned them, after Summary
+	RunReport = event("RunReport"),
 }

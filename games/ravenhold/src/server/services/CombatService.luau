@@ -35,6 +35,8 @@ export type Unit = {
 	owner: Player?, -- who is paid for this unit's kills (troops)
 	player: Player?, -- set when the unit is a knight
 	boss: boolean,
+	champion: boolean, -- a named, tougher invader (config/Champions)
+	invulnerableUntil: number, -- os.clock() until which blows miss (a dodging knight)
 	gold: number, -- paid to whoever kills it
 	xp: number,
 	knockbackResist: number, -- 0 = full knockback, 1 = none
@@ -53,6 +55,7 @@ export type UnitFields = {
 	owner: Player?,
 	player: Player?,
 	boss: boolean?,
+	champion: boolean?,
 	gold: number?,
 	xp: number?,
 	knockbackResist: number?,
@@ -79,6 +82,8 @@ function CombatService.newUnit(fields: UnitFields): Unit
 		owner = fields.owner,
 		player = fields.player,
 		boss = fields.boss or false,
+		champion = fields.champion or false,
+		invulnerableUntil = 0,
 		gold = fields.gold or 0,
 		xp = fields.xp or 0,
 		knockbackResist = fields.knockbackResist or 0,
@@ -281,8 +286,9 @@ function CombatService.damageEnemy(
 	return amount
 end
 
--- Hits a knight, troop or the princess with an invader's blow.
-function CombatService.damageDefender(unit: Unit, base: number): number
+-- Hits a knight, troop or the princess with an invader's blow. `attacker` is
+-- the invader who struck. Returns the damage done: 0 if the blow was dodged.
+function CombatService.damageDefender(unit: Unit, base: number, _attacker: Unit?): number
 	if not CombatService.alive(unit) then
 		return 0
 	end

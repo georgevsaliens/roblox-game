@@ -15,12 +15,18 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
 local CollisionService = require(script.Parent.CollisionService)
 local Gear = require(script.Parent.Parent.npc.Gear)
+local KnightStats = require(script.Parent.Parent.KnightStats)
 local State = require(script.Parent.Parent.State)
 
 local CATCH_UP_SHARE = 0.6 -- a knight joining mid-siege gets this share of the wave gold so far
 local SHARED_XP = 0.25 -- other knights get this share of the experience for a kill
 
+local MIN_HEALTH = 60 -- boons that cost health never take a knight below this
+
 local PlayerDataService = {}
+
+-- Extra starting gold for a knight; RenownService sets it from their rank.
+PlayerDataService.startingBonus = nil :: ((player: Player) -> number)?
 
 -- Gold a knight had when they left, by UserId, for this run only: rejoining
 -- gives it back instead of a fresh purse, so leaving cannot refill gold.
@@ -39,7 +45,8 @@ local function setFresh(player: Player)
 			catchUp += Progression.waveClearGold(w)
 		end
 	end
-	local gold = leftWith[player.UserId] or Balance.START_GOLD + math.floor(catchUp * CATCH_UP_SHARE)
+	local bonus = if PlayerDataService.startingBonus then PlayerDataService.startingBonus(player) else 0
+	local gold = leftWith[player.UserId] or Balance.START_GOLD + bonus + math.floor(catchUp * CATCH_UP_SHARE)
 	player:SetAttribute(StateNames.GOLD, gold)
 	player:SetAttribute(StateNames.LEVEL, 1)
 	player:SetAttribute(StateNames.XP, 0)
@@ -76,7 +83,8 @@ function PlayerDataService.trySpend(player: Player, price: number): boolean
 end
 
 local function maxHealth(player: Player): number
-	return Progression.maxHealth(PlayerDataService.level(player), PlayerDataService.armorTier(player))
+	local health = Progression.maxHealth(PlayerDataService.level(player), PlayerDataService.armorTier(player))
+	return math.max(MIN_HEALTH, health + KnightStats.get(player).maxHealth)
 end
 
 -- Raises the character's max health to match level and armour, healing the gain.
@@ -225,7 +233,7 @@ local function onCharacterAdded(player: Player, character: Model)
 		return
 	end
 	CollisionService.setGroup(character, CollisionGroups.DEFENDERS)
-	humanoid.WalkSpeed = Balance.PLAYER_WALK_SPEED
+	humanoid.WalkSpeed = Balance.PLAYER_WALK_SPEED * KnightStats.get(player).moveSpeed
 	humanoid.MaxHealth = maxHealth(player)
 	humanoid.Health = humanoid.MaxHealth
 	humanoid.BreakJointsOnDeath = false
@@ -252,7 +260,18 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+-- New boons can change a knight's health and speed.
+local function onStatsChanged(player: Player)
+	refreshHealth(player, false)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = Balance.PLAYER_WALK_SPEED * KnightStats.get(player).moveSpeed
+	end
+end
+
 function PlayerDataService.Init()
+	KnightStats.onChanged(onStatsChanged)
 	Players.RespawnTime = Balance.RESPAWN_SECONDS
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

@@ -6,9 +6,10 @@ local Balance = {}
 
 -- The run
 Balance.MAX_WAVE = 20
-Balance.INTERMISSION_SECONDS = 12 -- before wave 1 of a fresh run
-Balance.FIRST_PREPARE_SECONDS = 50 -- the calm before wave 1: time to walk from spawn to the bridge
-Balance.PREPARE_SECONDS = 22 -- between waves
+Balance.INTERMISSION_SECONDS = 6 -- before wave 1 of a fresh run
+Balance.FIRST_PREPARE_SECONDS = 12 -- the calm before wave 1: time to walk from spawn to the bridge
+Balance.PREPARE_SECONDS = 20 -- between waves
+Balance.EARLY_START_GOLD = 2 -- to every knight, for each second of the break they give up
 Balance.END_SCREEN_SECONDS = 18 -- victory or defeat screen, then a new run
 
 -- Castle
@@ -45,7 +46,7 @@ Balance.BALLISTA_ACCURACY = 0.8
 Balance.ENEMY_HEALTH_PER_WAVE = 0.06 -- +6% health per wave after the first
 Balance.MAX_ENEMIES_ALIVE = 40 -- spawning pauses while this many are alive
 Balance.SPAWN_INTERVAL = 0.9 -- seconds between enemies in a group
-Balance.GROUP_INTERVAL = 7 -- seconds between groups
+Balance.GROUP_INTERVAL = 5 -- seconds between groups; the next comes at once when the field is empty
 Balance.AGGRO_RANGE = 22 -- invaders turn to fight defenders this close
 
 -- More knights on the server means a bigger, tougher horde. Extra knights first

@@ -28,6 +28,7 @@ local StateNames = {
 	BOSS_NAME = "BossName", -- name of the boss on the field, "" if none
 	BOSS_HEALTH = "BossHealth",
 	BOSS_MAX_HEALTH = "BossMaxHealth",
+	OMEN = "Omen", -- id of the coming or current wave's omen (config/Omens), "" if none
 
 	-- Player attributes
 	GOLD = "Gold",
@@ -37,6 +38,19 @@ local StateNames = {
 	KILLS = "Kills",
 	ARMOR_TIER = "ArmorTier",
 	OWNED_WEAPONS = "OwnedWeapons", -- comma-separated weapon ids, e.g. "arming_sword,longbow"
+	VALOUR = "Valour", -- 0 to 100; at 100 Raven's Fury is ready
+	STREAK = "Streak", -- kills in the current streak, 0 when it ends
+	STREAK_ENDS_AT = "StreakEndsAt", -- workspace:GetServerTimeNow() when it lapses
+	DODGE_READY_AT = "DodgeReadyAt", -- workspace:GetServerTimeNow() when the knight can dodge again
+	BOON_OFFER = "BoonOffer", -- the three boon ids to draft from, comma-separated; "" when none
+	BOONS_PENDING = "BoonsPending", -- drafts waiting, the one on offer included
+	BOONS = "Boons", -- boons held, "id:stacks" comma-separated
+	RENOWN = "Renown", -- saved between sieges: total ever earned
+	RANK = "Rank", -- Renown rank
+	RANK_INTO = "RankInto", -- Renown into the current rank
+	RANK_NEEDS = "RankNeeds", -- Renown from this rank to the next
+	BEST_WAVE = "BestWave", -- saved: the most waves ever cleared in a siege
+	OATHS = "Oaths", -- today's oaths, "id:progress" comma-separated (config/Oaths)
 
 	Phases = {
 		INTERMISSION = "Intermission", -- waiting to start a fresh run
@@ -53,6 +67,10 @@ local StateNames = {
 		ALERT = "alert", -- red warning, e.g. "The gate has fallen!"
 		LEVEL_UP = "levelup", -- text is the new level, e.g. "5"
 		GOLD = "gold", -- text is the gold just earned, e.g. "+12"
+		STREAK = "streak", -- "name|kills", a kill streak reached a new tier
+		PERFECT = "perfect", -- a perfect dodge; text is ""
+		OATH = "oath", -- "text|renown", an oath or feat was just fulfilled
+		OMEN = "omen", -- "name|line", the coming wave's omen
 	},
 }
 

@@ -28,6 +28,7 @@ local Troops = require(ReplicatedStorage.Shared.config.Troops)
 local CombatService = require(script.Parent.CombatService)
 local Npc = require(script.Parent.Parent.npc.Npc)
 local Rigs = require(script.Parent.Parent.npc.Rigs)
+local KnightStats = require(script.Parent.Parent.KnightStats)
 local State = require(script.Parent.Parent.State)
 
 local TICK = 0.1
@@ -366,8 +367,8 @@ function TroopService.hire(player: Player, id: string): (boolean, string)
 		else Vector3.new(spawn.x, spawn.y + height + 0.3, spawn.z)
 	local facing = if root0 then flatFrame(root0).LookVector else Vector3.new(0, 0, -1)
 	rig:PivotTo(CFrame.lookAt(position, position + Vector3.new(facing.X, 0, facing.Z)))
-	humanoid.MaxHealth = def.health
-	humanoid.Health = def.health
+	humanoid.MaxHealth = math.floor(def.health * KnightStats.get(player).troopHealth)
+	humanoid.Health = humanoid.MaxHealth
 	humanoid.DisplayName = def.name
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	humanoid.NameDisplayDistance = 0
@@ -436,7 +437,8 @@ local function strike(soldier: Soldier, target: CombatService.Unit)
 			local from, to = soldier.unit.root.Position, target.root.Position
 			local distance = flatDistance(from, to) - target.radius
 			if distance <= def.reach + 2 and math.abs(to.Y - from.Y) <= REACH_RISE then
-				CombatService.damageEnemy(target, def.damage, 0.1, nil, soldier.owner, 1, soldier.unit.root.Position, 8)
+				local damage = def.damage * KnightStats.troopDamageMult(soldier.owner)
+				CombatService.damageEnemy(target, damage, 0.1, nil, soldier.owner, 1, soldier.unit.root.Position, 8)
 			end
 		end
 	end)
@@ -667,7 +669,21 @@ function TroopService.count(): number
 	return count()
 end
 
+-- A boon that toughens soldiers toughens those already hired.
+local function onStatsChanged(player: Player)
+	for soldier in soldiers do
+		if soldier.owner == player and CombatService.alive(soldier.unit) then
+			local humanoid = soldier.unit.humanoid
+			local newMax = math.floor(soldier.def.health * KnightStats.get(player).troopHealth)
+			local gain = math.max(0, newMax - humanoid.MaxHealth)
+			humanoid.MaxHealth = newMax
+			humanoid.Health = math.min(newMax, humanoid.Health + gain)
+		end
+	end
+end
+
 function TroopService.Init()
+	KnightStats.onChanged(onStatsChanged)
 	folder = Instance.new("Folder")
 	folder.Name = "Troops"
 	folder.Parent = workspace

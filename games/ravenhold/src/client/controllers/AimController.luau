@@ -10,6 +10,7 @@ local Aim = require(ReplicatedStorage:WaitForChild("Shared").logic.Aim)
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Shop = require(script.Parent.ShopController)
 local Summary = require(script.Parent.SummaryController)
+local Modal = require(script.Parent.Parent.ui.Modal)
 local Ui = require(script.Parent.Parent.ui.Ui)
 
 local RAY_LENGTH = 1000
@@ -148,6 +149,7 @@ local function updateCamera()
 		and not UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
 		and not Shop.isOpen()
 		and not Summary.isOpen()
+		and not Modal.any()
 	UserInputService.MouseBehavior = if capture then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 	UserInputService.MouseIconEnabled = not capture
 	reticle.Visible = capture

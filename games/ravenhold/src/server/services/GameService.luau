@@ -22,12 +22,13 @@ local GateService = require(script.Parent.GateService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PrincessService = require(script.Parent.PrincessService)
 local TroopService = require(script.Parent.TroopService)
+local RunEvents = require(script.Parent.Parent.RunEvents)
 local State = require(script.Parent.Parent.State)
 
 local Phases = StateNames.Phases
 local PRINCESS_HEAL_BETWEEN_WAVES = 0.3
 local GATE_MEND_BETWEEN_WAVES = 0.3
-local CLEARED_PAUSE = 4
+local CLEARED_PAUSE = 2
 local FIRST_CLOCK = 15.2 -- mid-afternoon at wave 1
 local LAST_CLOCK = 18.3 -- the sun setting at wave 20
 local CLOCK_TWEEN_SECONDS = 8
@@ -83,18 +84,37 @@ local function clearVotes()
 end
 
 -- Waits out a phase, ending early on a skip vote if allowed, or if the
--- princess falls during a Prepare break.
-local function waitPhase(phase: string, seconds: number, canSkip: boolean)
+-- princess falls during a Prepare break. Returns the seconds given up by voting.
+local function waitPhase(phase: string, seconds: number, canSkip: boolean): number
 	clearVotes()
+	local saved = 0
 	setPhase(phase, seconds)
 	local endsAt = os.clock() + seconds
 	while os.clock() < endsAt do
-		if (canSkip and skipRequested) or (phase == Phases.PREPARE and defeated) then
+		if phase == Phases.PREPARE and defeated then
+			break
+		end
+		if canSkip and skipRequested then
+			saved = math.max(0, endsAt - os.clock())
 			break
 		end
 		task.wait(0.2)
 	end
 	clearVotes()
+	return saved
+end
+
+-- Pays every knight for the part of a break they gave up.
+local function rewardEarlyStart(saved: number)
+	local gold = math.floor(saved * Balance.EARLY_START_GOLD)
+	if gold <= 0 then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		PlayerDataService.addGold(player, gold)
+		RunEvents.deed.fire(player, "earlyStarts", 1)
+	end
+	Remotes.Notify:FireAllClients(StateNames.Notify.GOLD, `+{gold}`)
 end
 
 local function setClock(wave: number)
@@ -137,6 +157,7 @@ local function resetSiege()
 	PlayerDataService.resetAll()
 	PrincessService.reset()
 	Lighting.ClockTime = FIRST_CLOCK
+	RunEvents.runStarted.fire()
 	respawnEveryone()
 end
 
@@ -197,6 +218,7 @@ local function runWave(wave: number): boolean
 	Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `WAVE {wave}|{subtitle}`)
 	Remotes.Effect:FireAllClients("horn", Vector3.zero)
 	setPhase(Phases.WAVE, 0)
+	RunEvents.waveStarted.fire(wave)
 	local cleared = false
 	EnemyService.runWave(plan, function()
 		cleared = true
@@ -238,7 +260,9 @@ local function runSiege()
 				`Prepare for wave {wave}|Build, hire and arm yourselves`
 			)
 		end
-		waitPhase(Phases.PREPARE, if wave == 1 then Balance.FIRST_PREPARE_SECONDS else Balance.PREPARE_SECONDS, true)
+		RunEvents.prepareStarted.fire(wave)
+		local seconds = if wave == 1 then Balance.FIRST_PREPARE_SECONDS else Balance.PREPARE_SECONDS
+		rewardEarlyStart(waitPhase(Phases.PREPARE, seconds, true))
 		if defeated or not runWave(wave) then
 			break
 		end
@@ -248,6 +272,7 @@ local function runSiege()
 		PrincessService.heal(PRINCESS_HEAL_BETWEEN_WAVES)
 		GateService.mend(GATE_MEND_BETWEEN_WAVES)
 		TroopService.restAll()
+		RunEvents.waveCleared.fire(wave)
 		if wave < Balance.MAX_WAVE then
 			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `WAVE {wave} CLEARED|+{gold} gold for every knight`)
 			Remotes.Effect:FireAllClients("cheer", Vector3.zero)
@@ -266,7 +291,8 @@ local function runSiege()
 		EnemyService.clear()
 	end
 	Remotes.Summary:FireAllClients(summary(won, if won then lastWave else lastWave + 1))
-	waitPhase(if won then Phases.VICTORY else Phases.DEFEAT, Balance.END_SCREEN_SECONDS, false)
+	RunEvents.runEnded.fire(won, lastWave)
+	waitPhase(if won then Phases.VICTORY else Phases.DEFEAT, Balance.END_SCREEN_SECONDS, true)
 end
 
 function GameService.Init()
@@ -282,8 +308,7 @@ function GameService.Init()
 	end
 
 	Remotes.VoteSkip.OnServerEvent:Connect(function(player)
-		local phase = State:GetAttribute(StateNames.PHASE)
-		if phase == Phases.PREPARE or phase == Phases.INTERMISSION then
+		if State:GetAttribute(StateNames.PHASE) ~= Phases.WAVE then
 			votes[player] = true
 			countVotes()
 		end
