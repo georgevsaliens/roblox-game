@@ -22,7 +22,7 @@ Decided while building the first version (2026-12-18). Numbers live in
   harder blows or tougher bosses only pile the losses up in waves 10, 15 and 20,
   and more invaders make a siege easier, since they pay. Bosses grow with the wave
   too, so their numbers in `config/Enemies` look small.
-- **Gentle start:** waves 1 to 3 come in groups of 2, 3 and 4 with a 5 s pause
+- **Gentle start:** for one knight, waves 1 to 3 come in groups of 2, 3 and 4 with a 5 s pause
   between groups (6 from wave 4, growing to 12), which ends at once when the field
   is empty, and invaders' blows on knights do 50% in wave 1
   and 75% in wave 2 (`Waves.groupSize`, `Waves.knightDamage`). The first-time
@@ -34,7 +34,7 @@ Decided while building the first version (2026-12-18). Numbers live in
   knight keeps facing the cursor and the swing still lands (kept on purpose in
   round 3, though it can hit an invader behind the knight).
 - **No safe spots:** an invader that cannot get at a knight goes back to the road,
-  and leaves that knight alone until they move 8 studs, so standing on a ledge
+  and leaves that knight alone until they move 8 studs or are within its reach, so standing on a ledge
   costs the gate instead of holding up the wave.
 - **Rejoining** in the same run gives back the gold a knight left with, not a
   fresh purse, so leaving cannot refill gold.

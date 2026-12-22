@@ -76,7 +76,7 @@ local STUCK_JUMP_AFTER = 1.5
 local STUCK_AFTER = 5 -- no nearer its goal for this long: moved along the road
 local STUCK_STRAGGLER_AFTER = 3
 local GIVE_UP_CHASE = 6 -- after a chase that got stuck, picks nobody for this long
-local COME_DOWN = 8 -- nor that knight again until they move this far from there
+local COME_DOWN = 8 -- nor that knight again until they move this far from there, or stand within its reach
 local RAM_LINGER = 15 -- a ram whose gate is already down falls apart after this long
 local FLEE_SPEED = 17 -- the paymaster running off; a knight runs at 20
 local SAME_LEVEL = 7 -- melee needs targets within this height
@@ -836,6 +836,7 @@ local function think(invader: Invader, now: number)
 					and not (
 						missed
 						and missed.unit == candidate
+						and flatDistance(position, candidate.root.Position) - candidate.radius > def.reach
 						and (candidate.root.Position - missed.at).Magnitude < COME_DOWN
 					)
 			end)

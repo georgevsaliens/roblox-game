@@ -135,7 +135,8 @@ local function nearestFeat(player: Player): { text: string, progress: number, am
 end
 
 -- Whether reaching `wave` is a knight's own doing: they cleared half the way
--- there. Joining a strong siege near its end earns no best wave and no win.
+-- there. Joining a strong siege near its end pays its victory Renown, but counts
+-- as neither a best wave nor a win.
 local function stoodFor(tally: Tally, wave: number): boolean
 	return tally.waves * 2 >= wave
 end
