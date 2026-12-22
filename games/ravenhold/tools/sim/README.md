@@ -80,8 +80,10 @@ to nothing else. After the fit, at skill 0.5 (3 Studio runs, 40 simulated):
 | Length of waves 1 to 7, s | 47, 49, 59, 53, 77, 79, 83 | 47, 50, 54, 56, 84, 71, 78 |
 
 Only the first 8 waves of solo sieges have been checked this way. Waves 9 to 20,
-defeat, co-op, boons, dodging, Fury, champions and omens have not: there is no
-recording of them.
+defeat, co-op, boons, dodging, Fury, champions and omens have not: when this was
+written there was no usable recording of the new build (in the one trial the bot
+was stuck for minutes). The simulated bot does not dodge; teach it before
+comparing it with a newer recording.
 
 **Players' skill is assumed, not fitted.** The bot's skill dial made no
 difference in Studio (every run reached wave 8 with 94 to 103 kills; the "expert"
