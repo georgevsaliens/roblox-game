@@ -14,8 +14,9 @@ Decided while building the first version (2026-12-18). Numbers live in
 - **More knights, harder horde:** each extra knight adds 50% more invaders and 12%
   more health. The count reaches its cap (3x) at 5 knights; past that, extra
   knights add health instead (`Waves.playerMultipliers`).
-- **Gentle start:** waves 1 to 3 come in groups of 2, 3 and 4 with a 7 s pause
-  between groups (6 from wave 4), and invaders' blows on knights do 50% in wave 1
+- **Gentle start:** waves 1 to 3 come in groups of 2, 3 and 4 with a 5 s pause
+  between groups (6 from wave 4, growing to 12), which ends at once when the field
+  is empty, and invaders' blows on knights do 50% in wave 1
   and 75% in wave 2 (`Waves.groupSize`, `Waves.knightDamage`). The first-time
   player test lost wave 1 when all 8 raiders reached the knight together and
   killed them in about 3 s.
@@ -38,7 +39,9 @@ Decided while building the first version (2026-12-18). Numbers live in
 - **Every invader death counts**, including ones from a fall or a script:
   CombatService listens to `Humanoid.Died`, so a wave never waits on a dead
   invader. Kills only pay gold when they come through `damageEnemy`.
-- **Stuck invaders:** they jump after 4 s without progress, teleport ahead after
-  12 s, and are discarded below y -30 or beyond 1200 studs.
-- Invaders march at 1.5x speed until the bridge road (z < -190), so the long walk
-  from the camps doesn't drag.
+- **Stuck invaders:** see `fighting-and-choices.md`. They are discarded below
+  y -30 or beyond 1200 studs.
+- Invaders march at twice their speed until the bridge road (z < -190), kept
+  between 16 and 30 studs a second, so the long walk from the camps doesn't drag.
+- **Starting early pays:** when everyone votes, each knight gets 2 gold for every
+  second of the break given up. The end screen can be voted away too.
