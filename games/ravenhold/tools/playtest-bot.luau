@@ -213,6 +213,19 @@ local function travel(root, goal, stopAt)
 		headFor(root, Vector3.new(-32, 0, -72), 1)
 		return false
 	end
+	-- To someone at the gate, go past the front of its tower, not through it.
+	if
+		math.abs(here.X) > 9
+		and math.abs(here.X) < 45
+		and here.Z < -52
+		and here.Z > -90
+		and goal.Z < -52
+		and goal.Z > -70
+		and math.abs(goal.X) <= 9
+	then
+		headFor(root, Vector3.new(if here.X < 0 then -6 else 6, 0, -72), 1)
+		return false
+	end
 	-- In the river: out by the castle bank, clear of the bridge's wing walls.
 	if here.Y < -2 and here.Z < -118 and here.Z > -172 then
 		headFor(root, Vector3.new(if here.X < 0 then -28 else 28, 0, -108), 1)
