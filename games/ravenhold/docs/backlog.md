@@ -29,6 +29,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Later (when the game needs it)
 
+- [ ] When a wave brings a new kind of invader, its tip and the "WAVE N" banner come at once and overlap by a few pixels (as before the fun round). Send the tip once the banner has gone.
 - [ ] An invader whose chase got stuck picks nobody for 6 s (`GIVE_UP_CHASE`), even someone within its reach. Let it strike those, if players notice.
 - [ ] A knight who falls in the river gets out by jumping, not by walking: the banks are too steep. Unchanged from before the fun round.
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
