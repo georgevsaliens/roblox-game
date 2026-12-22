@@ -556,6 +556,7 @@ function NotifyController.Init()
 
 	centre = Ui.box(root, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	centre.Name = "Centre"
+	centre.ZIndex = 2 -- a banner covers an alert, not the other way round
 end
 
 -- The boon cards stand where the wave banner and "You fell!" do, and nobody can

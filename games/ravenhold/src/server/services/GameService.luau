@@ -264,6 +264,8 @@ local function runSiege()
 		task.wait(0.5)
 	end
 	resetSiege()
+	-- Now, because the first break opens the boon cards where the banner stands.
+	Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, "RAVENHOLD|Defend Princess Elara at all costs!")
 	waitPhase(Phases.INTERMISSION, Balance.INTERMISSION_SECONDS, true)
 
 	local start = firstWave()
@@ -272,9 +274,6 @@ local function runSiege()
 		State:SetAttribute(StateNames.WAVE, wave)
 		setClock(wave)
 		GateService.newWave()
-		if wave == 1 then
-			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, "RAVENHOLD|Defend Princess Elara at all costs!")
-		end
 		foretell(wave)
 		RunEvents.prepareStarted.fire(wave)
 		local seconds = if wave == 1 then Balance.FIRST_PREPARE_SECONDS else Balance.PREPARE_SECONDS

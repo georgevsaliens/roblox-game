@@ -7,8 +7,8 @@ local folder = script.Parent.controllers
 
 type Controller = { Init: () -> (), Start: () -> () }
 
--- Shop needs Notify, Tutorial needs Shop, Boon needs Shop, Summary and Effects,
--- Weapon needs Effects and Aim.
+-- Shop needs Notify, Tutorial needs Shop, Boon needs Notify, Shop, Summary and
+-- Effects, Weapon needs Effects and Aim.
 local controllers: { Controller } = {
 	require(folder.NotifyController),
 	require(folder.HudController),
