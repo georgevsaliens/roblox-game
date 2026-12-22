@@ -1,6 +1,46 @@
 --!strict
 local Enemies = require("../src/shared/config/Enemies")
+local Champions = require("../src/shared/logic/Champions")
+local Omens = require("../src/shared/config/Omens")
 local Waves = require("../src/shared/logic/Waves")
+
+-- A seeded source of numbers from 0 to 1 (a small linear congruential generator).
+local function seeded(seed: number): () -> number
+	local state = seed * 7919 % 2147483647 + 1
+	return function()
+		state = state * 48271 % 2147483647
+		return state / 2147483647
+	end
+end
+
+local function champions(plan: Waves.Plan): { Champions.Champion }
+	local found = {}
+	for _, spawn in plan.spawns do
+		if spawn.champion then
+			table.insert(found, spawn.champion)
+		end
+	end
+	return found
+end
+
+local function lineUp(plan: Waves.Plan): string
+	local counts: { [string]: number } = {}
+	local ids: { string } = {}
+	for _, spawn in plan.spawns do
+		local id = if spawn.route == "ladder" then spawn.enemy .. "/" else spawn.enemy
+		if not counts[id] then
+			counts[id] = 0
+			table.insert(ids, id)
+		end
+		counts[id] += 1
+	end
+	table.sort(ids)
+	local parts = {}
+	for _, id in ids do
+		table.insert(parts, `{id} {counts[id]}`)
+	end
+	return table.concat(parts, ", ")
+end
 
 local function count(plan: Waves.Plan, id: string, route: string?): number
 	local n = 0
@@ -42,7 +82,7 @@ return {
 
 	["each new kind shows up on the wave it is introduced"] = function()
 		for _, enemy in Enemies do
-			if not enemy.boss then
+			if not enemy.boss and not enemy.guest then
 				local plan = Waves.plan(enemy.firstWave, 1)
 				assert(count(plan, enemy.id) >= 1, `{enemy.id} missing from wave {enemy.firstWave}`)
 			end
@@ -67,10 +107,12 @@ return {
 		end
 	end,
 
-	["bosses come on waves 10 and 20, once"] = function()
+	["a boss comes every fifth wave, once, the great ones on waves 10 and 20"] = function()
 		assert(count(Waves.plan(10, 1), "grimwald") == 1)
 		assert(count(Waves.plan(20, 1), "vorgath") == 1)
 		assert(Waves.plan(10, 1).boss == "grimwald")
+		assert(count(Waves.plan(5, 1), "skarde") == 1)
+		assert(count(Waves.plan(15, 1), "aldric") == 1)
 		assert(Waves.plan(9, 1).boss == nil)
 		for wave = 1, 19 do
 			assert(count(Waves.plan(wave, 1), "vorgath") == 0)
@@ -148,7 +190,110 @@ return {
 	end,
 
 	["the horde stays a size the server can run"] = function()
-		local plan = Waves.plan(20, 8)
-		assert(#plan.spawns <= 700, `wave 20 with 8 knights has {#plan.spawns}`)
+		for _, omen in Omens do
+			local plan = Waves.plan(20, 8, { omen = omen.id, random = seeded(1) })
+			assert(#plan.spawns <= 700, `wave 20 with 8 knights and {omen.id} has {#plan.spawns}`)
+		end
+	end,
+
+	["without options the horde is the one before omens, plus the two captains"] = function()
+		-- Each kind and how many, with one knight; "/" marks ladder squads.
+		local before: { [number]: string } = {
+			[1] = "raider 8",
+			[4] = "archer 2, footman 3, raider 10, spearman 2",
+			[7] = "archer 3, berserker 1, black_knight 1, footman 4, raider 15, spearman 3",
+			[8] = "archer 3, berserker 1, footman 5, footman/ 2, raider 27, raider/ 2, ram 1, spearman 3",
+			[12] = "archer 7, berserker 3, black_knight 1, footman 10, footman/ 4, raider 25, raider/ 4, ram 1, spearman 7",
+			[20] = "archer 17, berserker 8, black_knight 3, footman 25, footman/ 4, raider 24, raider/ 4, ram 3, spearman 17, vorgath 1",
+		}
+		for wave, expected in before do
+			assert(lineUp(Waves.plan(wave, 1)) == expected, `wave {wave}: {lineUp(Waves.plan(wave, 1))}`)
+		end
+		for wave = 1, 20 do
+			local plan = Waves.plan(wave, 1)
+			assert(plan.speed == 1 and plan.gold == 1 and plan.omen == nil)
+			for _, spawn in plan.spawns do
+				assert(spawn.champion == nil and spawn.enemy ~= "paymaster")
+			end
+		end
+	end,
+
+	["the first four waves are as gentle as they were, later ones hit harder"] = function()
+		for wave = 1, 4 do
+			assert(Waves.plan(wave, 1).damage == 1, `wave {wave}`)
+		end
+		for wave = 5, 20 do
+			local plan, last = Waves.plan(wave, 1), Waves.plan(wave - 1, 1)
+			assert(plan.damage > last.damage and plan.healthMultiplier > last.healthMultiplier, `wave {wave}`)
+		end
+	end,
+
+	["an omen's numbers reach the plan"] = function()
+		local plain = Waves.plan(12, 2)
+		local swarm = Waves.plan(12, 2, { omen = "swarm" })
+		assert(swarm.omen == "swarm" and #swarm.spawns > #plain.spawns * 1.25)
+		assert(math.abs(swarm.healthMultiplier / plain.healthMultiplier - 0.65) < 1e-9)
+		assert(swarm.gold == 0.8)
+		assert(Waves.plan(12, 2, { omen = "forced_march" }).speed == 1.35)
+	end,
+
+	["each omen's special changes who comes"] = function()
+		local plain = Waves.plan(9, 1)
+		assert(count(Waves.plan(9, 1, { omen = "twin_rams" }), "ram") == count(plain, "ram") + 1)
+		local storm = Waves.plan(9, 1, { omen = "arrow_storm" })
+		assert(count(storm, "archer") >= count(plain, "archer") * 2)
+		assert(math.abs(Waves.cost(storm) - Waves.cost(plain)) <= 1, "from the same budget")
+		local mist = Waves.plan(9, 1, { omen = "red_mist" })
+		assert(count(mist, "berserker") >= count(plain, "berserker") * 2)
+		local pay = Waves.plan(2, 1, { omen = "paymaster" })
+		assert(count(pay, "paymaster") == 1 and #pay.spawns == #Waves.plan(2, 1).spawns + 1)
+		assert(Waves.purse(10) > Waves.purse(2) and Waves.purse(2) > 0)
+	end,
+
+	["the trial of champions brings two, with their own names and traits"] = function()
+		for seed = 1, 50 do
+			local found = champions(Waves.plan(4 + seed % 16, 1, { omen = "duel", random = seeded(seed) }))
+			assert(#found == 2, `seed {seed} has {#found}`)
+			assert(found[1].trait ~= found[2].trait and found[1].name ~= found[2].name)
+		end
+	end,
+
+	["champions come from wave 3, on foot, of kinds already met"] = function()
+		local with, waves = 0, 0
+		for seed = 1, 40 do
+			for wave = 1, 20 do
+				local plan = Waves.plan(wave, 1, { random = seeded(seed * 100 + wave) })
+				local n = 0
+				for _, spawn in plan.spawns do
+					if spawn.champion then
+						n += 1
+						assert(spawn.route == "gate" and spawn.enemy ~= "archer" and spawn.enemy ~= "ram")
+						assert(firstWaveOf(spawn.enemy) + 2 <= wave, `{spawn.enemy} champion in wave {wave}`)
+					end
+				end
+				assert(n <= 1 and (wave >= 3 or n == 0), `{n} champions in wave {wave}`)
+				if wave >= 3 and not plan.boss then
+					waves += 1
+					with += n
+				end
+			end
+		end
+		assert(with / waves > 0.65 and with / waves < 0.95, `{with} of {waves}`)
+	end,
+
+	["the same seed gives the same wave, another seed another"] = function()
+		local function text(seed: number): string
+			local parts = {}
+			local random = seeded(seed)
+			for wave = 1, 20 do
+				for _, spawn in Waves.plan(wave, 1, { random = random }).spawns do
+					local champion = spawn.champion
+					table.insert(parts, spawn.enemy .. (if champion then champion.trait .. champion.name else ""))
+				end
+			end
+			return table.concat(parts, " ")
+		end
+		assert(text(1) == text(1))
+		assert(text(1) ~= text(2))
 	end,
 }

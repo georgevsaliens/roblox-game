@@ -5,7 +5,11 @@
 -- `reach` is melee reach, or shooting range for ranged kinds. `gateDamage` is
 -- what one blow does to the gate. A kind with `gateOnly` ignores defenders and
 -- only batters the gate. `boss` kinds never come from the budget; Waves adds
--- them by name. `gold` and `xp` go to whoever lands the killing blow.
+-- them by name, and `guest` kinds only come with an omen. `gold` and `xp` go to
+-- whoever lands the killing blow. `look` is the npc/Looks id to wear when it is
+-- not the kind's own id, at `scale` times the ordinary size. A `heavy` kind makes
+-- every few blows a heavy one, marked on the ground; a `slam` kind strikes the
+-- ground around it now and then (numbers in config/Combat).
 
 export type Enemy = {
 	id: string,
@@ -25,6 +29,10 @@ export type Enemy = {
 	gateOnly: boolean,
 	boss: boolean,
 	scale: number,
+	guest: boolean?,
+	look: string?,
+	heavy: boolean?,
+	slam: boolean?,
 }
 
 local Enemies: { Enemy } = {
@@ -141,6 +149,7 @@ local Enemies: { Enemy } = {
 		gateOnly = false,
 		boss = false,
 		scale = 1.15,
+		heavy = true,
 	},
 	{
 		id = "ram",
@@ -179,6 +188,8 @@ local Enemies: { Enemy } = {
 		gateOnly = false,
 		boss = true,
 		scale = 1.6,
+		heavy = true,
+		slam = true,
 	},
 	{
 		id = "vorgath",
@@ -198,6 +209,73 @@ local Enemies: { Enemy } = {
 		gateOnly = false,
 		boss = true,
 		scale = 1.9,
+		heavy = true,
+		slam = true,
+	},
+	-- Lesser captains, halfway to each great boss.
+	{
+		id = "skarde",
+		name = "Skarde Redhand",
+		health = 700,
+		damage = 18,
+		cooldown = 1.3,
+		reach = 7,
+		speed = 13,
+		armor = 0.1,
+		gateDamage = 15,
+		gold = 90,
+		xp = 110,
+		firstWave = 5,
+		cost = 0,
+		ranged = false,
+		gateOnly = false,
+		boss = true,
+		scale = 1.35,
+		look = "berserker",
+		heavy = true,
+	},
+	{
+		id = "aldric",
+		name = "Aldric the Forsworn",
+		health = 2400,
+		damage = 40,
+		cooldown = 1.5,
+		reach = 8.5,
+		speed = 11,
+		armor = 0.4,
+		gateDamage = 45,
+		gold = 350,
+		xp = 550,
+		firstWave = 15,
+		cost = 0,
+		ranged = false,
+		gateOnly = false,
+		boss = true,
+		scale = 1.45,
+		look = "black_knight",
+		heavy = true,
+	},
+	-- He carries the horde's pay (logic/Waves.purse), strikes nobody, and runs.
+	{
+		id = "paymaster",
+		name = "The Paymaster",
+		health = 110,
+		damage = 0,
+		cooldown = 2,
+		reach = 0,
+		speed = 15,
+		armor = 0,
+		gateDamage = 0,
+		gold = 0,
+		xp = 20,
+		firstWave = 2,
+		cost = 0,
+		ranged = false,
+		gateOnly = false,
+		boss = false,
+		scale = 1,
+		guest = true,
+		look = "raider",
 	},
 }
 
