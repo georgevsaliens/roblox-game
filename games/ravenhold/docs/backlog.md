@@ -5,6 +5,7 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## In progress
 
+- [ ] The fun round on `feat/ravenhold-fun` (owner's request, December 2026): make the game more fun and prove it against `82cf55e`. Targets, methods and results are in `docs/measurements/README.md`. Waiting for a human to play it, then a pull request.
 - [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
 - [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Also merged: walls and gatehouse redesign (crenel sills at walk + 3, embrasures at the pads; N2 and N3 moved to x +-26); fixed the world failing to build (Sky wrote LightingStyle); review fixes (any finite aim point, arrows lean over parapets, faster path worker). Fixed world views and close-ups of the soldier and invader checked in Studio. The bow and archers on the wall walk still need a playtest.
 
@@ -26,7 +27,6 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## Later (when the game needs it)
 
-- [ ] Save progress between sessions (DataStore) if players ask for it
 - [ ] Sounds for troops and invaders fighting each other (only the knight's own hits make sound now)
 
 ## Done
