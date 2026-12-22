@@ -147,9 +147,7 @@ local function updateCamera()
 		and not GuiService.MenuIsOpen
 		and not UserInputService:GetFocusedTextBox()
 		and not UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
-		and not Shop.isOpen()
-		and not Summary.isOpen()
-		and not Modal.any()
+		and not AimController.panelOpen()
 	UserInputService.MouseBehavior = if capture then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
 	UserInputService.MouseIconEnabled = not capture
 	reticle.Visible = capture
@@ -185,6 +183,11 @@ local function step(dt: number)
 		-- Aim straight along the view even when looking down at our feet.
 		face(root, yaw, dt)
 	end
+end
+
+-- Whether a panel is open that the knight is using instead of fighting.
+function AimController.panelOpen(): boolean
+	return Shop.isOpen() or Summary.isOpen() or Modal.any()
 end
 
 -- Whether the knight aims with the mouse (keyboard and mouse is the device).

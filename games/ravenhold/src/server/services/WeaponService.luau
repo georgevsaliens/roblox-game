@@ -1,22 +1,34 @@
 --!strict
 -- Knights' weapons. Every owned weapon is a Tool in the backpack, given again
--- on each respawn, with the best melee weapon in hand. A melee swing is
--- decided here on Tool.Activated: it hits up to `maxTargets` invaders in an arc
--- in front of the knight (the client turns the knight to face the mouse
--- cursor). A bow or crossbow fires on Remotes.Shoot: with an aim point (the
--- mouse) the arrow flies along that line; without one (touch, gamepad) it aims
--- itself at the invader the knight faces, or the nearest one with a clear shot.
+-- on each respawn, with the best melee weapon in hand. The client asks for each
+-- attack with Remotes.Shoot, and this decides whether the weapon in hand is
+-- ready and what it hits.
+--
+-- A melee swing hits up to `maxTargets` invaders in an arc in front of the
+-- knight (the client turns the knight to face the mouse cursor). Swings that
+-- connect build a chain, kept here, whose third is a finisher (logic/Combo).
+-- A bow or crossbow with an aim point (the mouse) sends the arrow along that
+-- line; without one (touch, gamepad) it aims itself at the invader the knight
+-- faces, or the nearest one with a clear shot.
+--
+-- A knight's boons change a weapon's pace and reach. Each Tool carries its
+-- current "Cooldown" and "Reach" as attributes for the client.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
+local CombatConfig = require(ReplicatedStorage.Shared.config.Combat)
+local Combo = require(ReplicatedStorage.Shared.logic.Combo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
+local Stats = require(ReplicatedStorage.Shared.logic.Stats)
 local Weapons = require(ReplicatedStorage.Shared.config.Weapons)
 local CombatService = require(script.Parent.CombatService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local KnightStats = require(script.Parent.Parent.KnightStats)
+local RunEvents = require(script.Parent.Parent.RunEvents)
 local WeaponModels = require(script.Parent.Parent.weapons.WeaponModels)
 
 local AIM_CONE = math.rad(40) -- ranged weapons prefer invaders within this angle of the facing
@@ -26,6 +38,8 @@ local NO_TARGET_TOAST_INTERVAL = 3
 local DRAW_HEIGHT = 1.5 -- arrows leave this far above the root (the shoulder)
 local LEAN_MAX = 12 -- or up to this far out (a knight at the back of the walk), leaning over a parapet
 local LEAN_PAST = 3.5 -- that far past where the parapet first blocks the line (its depth)
+local PACE_SLACK = 0.25 -- an attack may arrive this share of its cooldown early (lag bunches them up)
+local SPLIT_CONE = math.rad(35) -- extra arrows find foes within this angle of the first
 local ARROW_WIDTH = 2.5 -- an aimed arrow hits an invader its line passes this near (plus the body)
 
 local WeaponService = {}
@@ -35,12 +49,18 @@ for _, weapon in Weapons do
 	byId[weapon.id] = weapon
 end
 
-local lastSwing: { [Player]: number } = {}
+local readyAt: { [Player]: number } = {} -- os.clock() when the knight's next attack is due
+local chains: { [Player]: Combo.Chain } = {}
 local lastNoTarget: { [Player]: number } = {}
+
+local function cooldownOf(player: Player, weapon: Weapons.Weapon): number
+	return weapon.cooldown / math.max(0.1, KnightStats.get(player).attackSpeed)
+end
 
 -- The invaders a melee swing from `origin` toward `look` reaches, nearest first.
 local function meleeHits(
-	weapon: Weapons.Weapon,
+	reach: number,
+	arc: number,
 	origin: Vector3,
 	look: Vector3
 ): { { unit: CombatService.Unit, distance: number } }
@@ -50,17 +70,7 @@ local function meleeHits(
 			local position = unit.root.Position
 			if
 				math.abs(position.Y - origin.Y) <= SAME_LEVEL + unit.radius
-				and Combat.inArc(
-					origin.X,
-					origin.Z,
-					look.X,
-					look.Z,
-					position.X,
-					position.Z,
-					weapon.reach,
-					weapon.arc,
-					unit.radius
-				)
+				and Combat.inArc(origin.X, origin.Z, look.X, look.Z, position.X, position.Z, reach, arc, unit.radius)
 			then
 				local entry: { unit: CombatService.Unit, distance: number } =
 					{ unit = unit, distance = (position - origin).Magnitude }
@@ -80,31 +90,64 @@ local function meleeHits(
 	return hits
 end
 
+local function setChain(player: Player, chain: Combo.Chain)
+	chains[player] = chain
+	player:SetAttribute(Combo.ATTRIBUTE, chain.hits)
+end
+
 -- Strikes what is in front of the knight; if nothing is, the swing goes at the
 -- nearest invader in reach instead (the client turns the knight to face it).
 local function meleeSwing(player: Player, weapon: Weapons.Weapon, root: BasePart)
+	local now = os.clock()
+	local chain = chains[player] or Combo.newChain()
+	local finisher = Combo.isFinisher(chain, now)
+	local riposte = CombatService.riposteReady(player)
+	local swing = Combo.swing(weapon, KnightStats.get(player), finisher, riposte)
+
 	local origin = root.Position
-	local hits = meleeHits(weapon, origin, root.CFrame.LookVector)
+	local hits = meleeHits(swing.reach, weapon.arc, origin, root.CFrame.LookVector)
 	if #hits == 0 then
-		local nearest = CombatService.nearest(CombatService.enemies(), origin, weapon.reach, function(unit)
+		local nearest = CombatService.nearest(CombatService.enemies(), origin, swing.reach, function(unit)
 			return math.abs(unit.root.Position.Y - origin.Y) <= SAME_LEVEL + unit.radius
 		end)
 		if nearest then
-			hits = meleeHits(weapon, origin, nearest.root.Position - origin)
+			hits = meleeHits(swing.reach, weapon.arc, origin, nearest.root.Position - origin)
 		end
 	end
-	local level = PlayerDataService.level(player)
-	for i = 1, math.min(#hits, weapon.maxTargets) do
-		CombatService.damageEnemy(
-			hits[i].unit,
-			weapon.damage,
-			weapon.armorPierce,
-			player,
-			nil,
-			level,
-			origin,
-			weapon.knockback
-		)
+	setChain(player, Combo.swung(chain, now, cooldownOf(player, weapon), #hits > 0))
+	if #hits == 0 then
+		return
+	end
+	if riposte then
+		CombatService.spendRiposte(player)
+	end
+	if finisher then
+		CombatService.addValour(player, CombatConfig.VALOUR.finisher)
+		RunEvents.deed.fire(player, "finishers", 1)
+	end
+
+	local blow: CombatService.Blow = {
+		kind = if finisher then "finisher" else "swing",
+		damage = swing.damage,
+		pierce = weapon.armorPierce,
+		knockback = swing.knockback,
+		from = origin,
+		riposte = riposte,
+	}
+	local struck: { [CombatService.Unit]: boolean } = {}
+	for i = 1, math.min(#hits, swing.targets) do
+		struck[hits[i].unit] = true
+		CombatService.strike(player, hits[i].unit, blow)
+	end
+	if swing.splash > 0 then
+		local splash = table.clone(blow)
+		splash.kind = "splash"
+		splash.damage *= swing.splash
+		for _, unit in CombatService.within(CombatService.enemies(), origin, Stats.SPLASH_RADIUS) do
+			if not struck[unit] then
+				CombatService.strike(player, unit, splash)
+			end
+		end
 	end
 end
 
@@ -209,19 +252,94 @@ local function traceShot(from: Vector3, aim: Vector3, reach: number): (CombatSer
 	return hit, from + direction * length
 end
 
+-- Up to `count` more invaders for a split shot: those nearest the line of the
+-- first arrow, each with a clear shot from the shoulder.
+local function splitTargets(
+	root: BasePart,
+	first: CombatService.Unit?,
+	direction: Vector3,
+	reach: number,
+	count: number
+): { CombatService.Unit }
+	local candidates: { { unit: CombatService.Unit, angle: number } } = {}
+	for unit in CombatService.enemies() do
+		local offset = aimPoint(unit) - root.Position
+		if unit ~= first and CombatService.alive(unit) and offset.Magnitude > 0.1 and offset.Magnitude <= reach then
+			local angle = math.acos(math.clamp(offset.Unit:Dot(direction), -1, 1))
+			if angle <= SPLIT_CONE then
+				table.insert(candidates, { unit = unit, angle = angle })
+			end
+		end
+	end
+	table.sort(
+		candidates,
+		function(
+			a: { unit: CombatService.Unit, angle: number },
+			b: { unit: CombatService.Unit, angle: number }
+		): boolean
+			return a.angle < b.angle
+		end
+	)
+	local chosen: { CombatService.Unit } = {}
+	for _, candidate in candidates do
+		if #chosen >= count then
+			break
+		end
+		local mark = aimPoint(candidate.unit)
+		if CombatService.clearShot(shotOrigin(root, mark), mark) then
+			table.insert(chosen, candidate.unit)
+		end
+	end
+	return chosen
+end
+
+-- One arrow from `from` to `to`, striking `target` (if any) when it lands.
+local function loose(
+	player: Player,
+	weapon: Weapons.Weapon,
+	from: Vector3,
+	to: Vector3,
+	target: CombatService.Unit?,
+	damage: number,
+	riposte: boolean
+)
+	local speed = if weapon.id == "crossbow" then 170 else 140
+	local duration = (to - from).Magnitude / speed
+	Remotes.Projectile:FireAllClients(if weapon.id == "crossbow" then "bolt" else "arrow", from, to, duration)
+	if not target then
+		return
+	end
+	local struck: CombatService.Unit = target
+	task.delay(duration, function()
+		if player.Parent ~= Players then
+			return
+		end
+		CombatService.strike(player, struck, {
+			kind = "arrow",
+			damage = damage,
+			pierce = weapon.armorPierce,
+			knockback = weapon.knockback,
+			from = from,
+			riposte = riposte,
+		})
+	end)
+end
+
 -- Shoots toward `aim`, or with no aim at the invader the bow picks itself.
 local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart, aim: Vector3?)
+	local stats = KnightStats.get(player)
+	local reach = weapon.reach + stats.reach
 	local from: Vector3
 	local target: CombatService.Unit?
 	local to: Vector3
 	if aim then
 		from = shotOrigin(root, aim)
-		target, to = traceShot(from, aim, weapon.reach)
+		target, to = traceShot(from, aim, reach)
 		if to == from then
 			return
 		end
 	else
-		target = pickRangedTarget(root, weapon.reach)
+		target = pickRangedTarget(root, reach)
 		if not target then
 			local now = os.clock()
 			if now - (lastNoTarget[player] or 0) > NO_TARGET_TOAST_INTERVAL then
@@ -233,17 +351,19 @@ local function rangedShot(player: Player, weapon: Weapons.Weapon, root: BasePart
 		to = aimPoint(target)
 		from = shotOrigin(root, to)
 	end
-	local speed = if weapon.id == "crossbow" then 170 else 140
-	local duration = (to - from).Magnitude / speed
-	Remotes.Projectile:FireAllClients(if weapon.id == "crossbow" then "bolt" else "arrow", from, to, duration)
-	if not target then
-		return
+	local riposte = target ~= nil and CombatService.riposteReady(player)
+	local damage = weapon.damage
+	if riposte then
+		CombatService.spendRiposte(player)
+		damage *= Combo.riposte(stats)
 	end
-	local struck: CombatService.Unit = target
-	local level = PlayerDataService.level(player)
-	task.delay(duration, function()
-		CombatService.damageEnemy(struck, weapon.damage, weapon.armorPierce, player, nil, level, from, weapon.knockback)
-	end)
+	loose(player, weapon, from, to, target, damage, riposte)
+	if stats.arrows > 0 and (to - from).Magnitude > 0.1 then
+		for _, other in splitTargets(root, target, (to - from).Unit, reach, stats.arrows) do
+			local mark = aimPoint(other)
+			loose(player, weapon, shotOrigin(root, mark), mark, other, damage, riposte)
+		end
+	end
 end
 
 local function weaponOf(tool: Tool): Weapons.Weapon?
@@ -251,40 +371,23 @@ local function weaponOf(tool: Tool): Weapons.Weapon?
 	return if type(id) == "string" then byId[id] else nil
 end
 
--- The knight's root if they are alive and holding `tool`, and their weapon is
--- off cooldown (which this starts again).
-local function ready(player: Player, tool: Tool, weapon: Weapons.Weapon): BasePart?
-	local character = player.Character
-	if not character or tool.Parent ~= character then
-		return nil
-	end
+-- The knight's root if they are alive and their weapon is off cooldown (which
+-- this starts again).
+local function ready(player: Player, character: Model, weapon: Weapons.Weapon): BasePart?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
 		return nil
 	end
-	local now = os.clock()
-	if now - (lastSwing[player] or 0) < weapon.cooldown * 0.9 then
-		return nil
-	end
-	lastSwing[player] = now
-	return root
+	local cooldown = cooldownOf(player, weapon)
+	local allowed, nextAt = Combat.paced(readyAt[player] or 0, os.clock(), cooldown, cooldown * PACE_SLACK)
+	readyAt[player] = nextAt
+	return if allowed then root else nil
 end
 
--- Melee only: bows and crossbows fire on Remotes.Shoot, which carries the aim.
-local function onActivated(player: Player, tool: Tool)
-	local weapon = weaponOf(tool)
-	if not weapon or weapon.kind ~= "melee" then
-		return
-	end
-	local root = ready(player, tool, weapon)
-	if root then
-		meleeSwing(player, weapon, root)
-	end
-end
-
--- A request to shoot the bow or crossbow in hand, toward `aim` or (nil) auto-aimed.
-local function onShoot(player: Player, aim: unknown)
+-- A request to use the weapon in hand: to swing it, or to shoot it toward `aim`
+-- or (nil) auto-aimed.
+local function onAttack(player: Player, aim: unknown)
 	if aim ~= nil and typeof(aim) ~= "Vector3" then
 		return
 	end
@@ -296,21 +399,40 @@ local function onShoot(player: Player, aim: unknown)
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	local weapon = if tool then weaponOf(tool) else nil
-	if not tool or not weapon or weapon.kind ~= "ranged" then
+	if not character or not weapon then
 		return
 	end
-	local root = ready(player, tool, weapon)
+	local root = ready(player, character, weapon)
 	if not root then
 		return
 	end
-	rangedShot(player, weapon, root, if typeof(aim) == "Vector3" then aim else nil)
+	if weapon.kind == "melee" then
+		meleeSwing(player, weapon, root)
+	else
+		rangedShot(player, weapon, root, if typeof(aim) == "Vector3" then aim else nil)
+	end
+end
+
+-- Tells the client a weapon's pace and reach with the knight's boons.
+local function describe(player: Player, tool: Tool, weapon: Weapons.Weapon)
+	tool:SetAttribute("Cooldown", cooldownOf(player, weapon))
+	tool:SetAttribute("Reach", weapon.reach + KnightStats.get(player).reach)
+end
+
+local function onStatsChanged(player: Player)
+	for _, holder in { player.Character :: Instance?, player:FindFirstChildOfClass("Backpack") :: Instance? } do
+		for _, child in holder:GetChildren() do
+			local weapon = if child:IsA("Tool") then weaponOf(child) else nil
+			if weapon and child:IsA("Tool") then
+				describe(player, child, weapon)
+			end
+		end
+	end
 end
 
 local function makeTool(player: Player, weapon: Weapons.Weapon): Tool
 	local tool = WeaponModels.tool(weapon.id, weapon.name, weapon.blurb)
-	tool.Activated:Connect(function()
-		onActivated(player, tool)
-	end)
+	describe(player, tool, weapon)
 	return tool
 end
 
@@ -369,7 +491,10 @@ local function arm(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
+	setChain(player, Combo.newChain())
 	player.CharacterAdded:Connect(function(character)
+		readyAt[player] = nil
+		setChain(player, Combo.newChain())
 		character:WaitForChild("Humanoid", 10)
 		task.defer(arm, player)
 	end)
@@ -379,13 +504,15 @@ local function onPlayerAdded(player: Player)
 end
 
 function WeaponService.Init()
-	Remotes.Shoot.OnServerEvent:Connect(onShoot)
+	Remotes.Shoot.OnServerEvent:Connect(onAttack)
+	KnightStats.onChanged(onStatsChanged)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		lastSwing[player] = nil
+		readyAt[player] = nil
+		chains[player] = nil
 		lastNoTarget[player] = nil
 	end)
 end

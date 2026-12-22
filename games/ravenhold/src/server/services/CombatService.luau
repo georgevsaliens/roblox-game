@@ -4,24 +4,38 @@
 -- Every fighter is a Unit: invaders (team "enemy") and knights, hired troops
 -- and the princess (team "defender"). The services that make fighters
 -- register them here; everything that attacks finds targets here and deals
--- damage through damageEnemy or damageDefender, which apply armour, crits and
--- knockback, show hit numbers to the knight responsible, and pay for kills.
+-- damage: a knight's own blow through strike, a troop's or a defence's through
+-- damageEnemy, an invader's through damageDefender. These apply armour, crits,
+-- knockback and the knight's boons (KnightStats), show hit numbers to the
+-- knight responsible, and pay for kills.
+--
+-- Fighting well is counted here too: Valour, kill streaks, perfect dodges and
+-- the riposte they earn. Raven's Fury and the roll itself are AbilityService's.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CollisionGroups = require(ReplicatedStorage.Shared.config.CollisionGroups)
 local Aim = require(ReplicatedStorage.Shared.logic.Aim)
 local Combat = require(ReplicatedStorage.Shared.logic.Combat)
+local CombatConfig = require(ReplicatedStorage.Shared.config.Combat)
+local Combo = require(ReplicatedStorage.Shared.logic.Combo)
 local Progression = require(ReplicatedStorage.Shared.logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
+local Stats = require(ReplicatedStorage.Shared.logic.Stats)
 local CollisionService = require(script.Parent.CollisionService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local KnightStats = require(script.Parent.Parent.KnightStats)
+local RunEvents = require(script.Parent.Parent.RunEvents)
 
 local BODY_SECONDS = 4 -- a fallen invader lies this long before it is removed
 local KNIGHT_RADIUS = 1.5
 local MISS_OVERSHOOT = 6 -- a missed shot flies this far past its mark looking for ground
+local MAX_ARMOR = 0.8 -- the most a knight's armour and boons block together
+local BURN_TICK = 1 -- seconds between a burn's bites
+local STEP = 0.1 -- how often burns and streaks are looked at
 
 export type Team = "enemy" | "defender"
 export type Unit = {
@@ -61,7 +75,34 @@ export type UnitFields = {
 	knockbackResist: number?,
 }
 
+-- What a knight strikes with. Only the direct blows of a weapon ("swing",
+-- "finisher", "arrow") earn Valour for hitting; Raven's Fury earns none at all,
+-- or it would pay for the next one.
+export type Blow = {
+	kind: "swing" | "finisher" | "arrow" | "splash" | "fury",
+	damage: number, -- before the knight's level and bonuses
+	pierce: number,
+	knockback: number,
+	from: Vector3,
+	riposte: boolean, -- the blow after a perfect dodge
+}
+
+-- How a knight is fighting right now (os.clock times).
+type Knight = {
+	streak: number,
+	streakEndsAt: number,
+	rolledAt: number,
+	perfect: boolean, -- this roll has already dodged a blow
+	riposteUntil: number,
+	windUsed: boolean, -- Second Wind has saved them this wave
+}
+
+type Burn = { player: Player, damage: number, bites: number, nextAt: number }
+
 local CombatService = {}
+
+local knights: { [Player]: Knight } = {}
+local burning: { [Unit]: Burn } = {}
 
 local enemies: { [Unit]: boolean } = {}
 local defenders: { [Unit]: boolean } = {}
@@ -95,7 +136,7 @@ function CombatService.newUnit(fields: UnitFields): Unit
 end
 
 -- Set below; register needs it for deaths that skip damageEnemy.
-local killEnemy: (unit: Unit, killer: Player?, credit: Player?) -> ()
+local killEnemy: (unit: Unit, killer: Player?, credit: Player?, earnsValour: boolean) -> ()
 
 function CombatService.register(unit: Unit)
 	if unit.team == "enemy" then
@@ -104,7 +145,7 @@ function CombatService.register(unit: Unit)
 		-- still counts, unpaid, so a wave can never wait on a dead invader.
 		unit.humanoid.Died:Once(function()
 			if not unit.dead then
-				killEnemy(unit, nil, nil)
+				killEnemy(unit, nil, nil, false)
 			end
 		end)
 	else
@@ -116,6 +157,7 @@ end
 function CombatService.unregister(unit: Unit)
 	enemies[unit] = nil
 	defenders[unit] = nil
+	burning[unit] = nil
 	if byModel[unit.model] == unit then
 		byModel[unit.model] = nil
 	end
@@ -234,27 +276,129 @@ local function layToRest(unit: Unit)
 	end)
 end
 
-function killEnemy(unit: Unit, killer: Player?, credit: Player?)
+-- Heals a knight, showing how much when `shown`.
+local function heal(player: Player, amount: number, shown: boolean)
+	local unit = player.Character and byModel[player.Character]
+	if not unit or not CombatService.alive(unit) or amount <= 0 then
+		return
+	end
+	local humanoid = unit.humanoid
+	local healed = math.min(amount, humanoid.MaxHealth - humanoid.Health)
+	if healed <= 0 then
+		return
+	end
+	humanoid.Health += healed
+	if shown and healed >= 1 then
+		feedback(player, unit.root.Position + Vector3.new(0, 2, 0), healed, "heal")
+	end
+end
+CombatService.heal = heal
+
+-- Fills (or with a negative amount, spends) a knight's Valour. The knight's
+-- boons and the wave's omen raise what they gain.
+function CombatService.addValour(player: Player, amount: number)
+	if not knights[player] then
+		return
+	end
+	if amount > 0 then
+		amount *= KnightStats.get(player).valourGain * KnightStats.waveValour
+	end
+	player:SetAttribute(StateNames.VALOUR, Combo.valour(CombatService.valour(player), amount))
+end
+
+function CombatService.valour(player: Player): number
+	local value = player:GetAttribute(StateNames.VALOUR)
+	return if type(value) == "number" then value else 0
+end
+
+local function endStreak(player: Player, knight: Knight)
+	knight.streak = 0
+	player:SetAttribute(StateNames.STREAK, 0)
+	player:SetAttribute(StateNames.STREAK_ENDS_AT, 0)
+end
+
+-- Counts a kill toward the knight's streak and returns its new length.
+local function extendStreak(player: Player, knight: Knight): number
+	local now = os.clock()
+	knight.streak = if now <= knight.streakEndsAt then knight.streak + 1 else 1
+	knight.streakEndsAt = now + CombatConfig.STREAK_SECONDS
+	player:SetAttribute(StateNames.STREAK_ENDS_AT, workspace:GetServerTimeNow() + CombatConfig.STREAK_SECONDS)
+	player:SetAttribute(StateNames.STREAK, knight.streak)
+	local tier = CombatConfig.STREAKS[Combo.streakTier(knight.streak)]
+	if tier and tier.kills == knight.streak then
+		Remotes.Notify:FireClient(player, StateNames.Notify.STREAK, `{tier.name}|{knight.streak}`)
+	end
+	RunEvents.deed.fire(player, "bestStreak", knight.streak)
+	return knight.streak
+end
+
+function killEnemy(unit: Unit, killer: Player?, credit: Player?, earnsValour: boolean)
 	unit.dead = true
 	CombatService.unregister(unit)
-	local paid = killer or credit
-	if paid then
-		feedback(paid, unit.root.Position + Vector3.new(0, 3, 0), unit.gold, "kill")
-		if killer then
-			PlayerDataService.rewardKill(killer, unit.gold, unit.xp)
-		else
-			PlayerDataService.rewardAssist(paid, unit.gold, unit.xp)
+	local above = unit.root.Position + Vector3.new(0, 3, 0)
+	local knight = if killer then knights[killer] else nil
+	if killer and knight then
+		local stats = KnightStats.get(killer)
+		local gold = Combo.killGold(unit.gold, stats.goldGain, extendStreak(killer, knight))
+		feedback(killer, above, gold, "kill")
+		PlayerDataService.rewardKill(killer, gold, unit.xp)
+		heal(killer, stats.killHeal, true)
+		if earnsValour then
+			local valour = CombatConfig.VALOUR
+			CombatService.addValour(killer, if unit.champion or unit.boss then valour.champion else valour.kill)
+		end
+		RunEvents.deed.fire(killer, "kills", 1)
+	elseif credit then
+		feedback(credit, above, unit.gold, "kill")
+		PlayerDataService.rewardAssist(credit, unit.gold, unit.xp)
+	end
+	-- Champions and bosses are everyone's victory, whoever lands the last blow.
+	if killer or credit then
+		for player in knights do
+			if unit.champion then
+				RunEvents.deed.fire(player, "champions", 1)
+			end
+			if unit.boss then
+				RunEvents.deed.fire(player, "bosses", 1)
+			end
 		end
 	end
 	if unit.onDied then
-		unit.onDied(paid)
+		unit.onDied(killer or credit)
 	end
 	layToRest(unit)
 end
 
--- Hits an invader. `attacker` is the knight who struck (gets the kill and the
--- hit numbers); `credit` is the owner of the troop or defence that struck
--- (paid for the kill, no kill count). `level` is the striker's level.
+-- Takes health from an invader and pays whoever felled it. `kind` is the
+-- hit number's look (Remotes.HitFeedback).
+local function wound(unit: Unit, amount: number, kind: string, attacker: Player?, credit: Player?, earnsValour: boolean)
+	local taken = math.min(amount, unit.humanoid.Health)
+	unit.humanoid.Health -= taken
+	if attacker then
+		feedback(attacker, unit.root.Position + Vector3.new(0, 2.5, 0), amount, kind)
+		heal(attacker, taken * KnightStats.get(attacker).lifesteal, false)
+	end
+	if unit.humanoid.Health <= 0 then
+		killEnemy(unit, attacker, credit, earnsValour)
+	end
+end
+
+local function shove(unit: Unit, from: Vector3, knockback: number)
+	if knockback <= 0 or unit.knockbackResist >= 1 or unit.root.Anchored then
+		return
+	end
+	local away = unit.root.Position - from
+	away = Vector3.new(away.X, 0, away.Z)
+	if away.Magnitude > 0.01 then
+		local speed = Combat.knockback(knockback, unit.armor) * (1 - unit.knockbackResist)
+		unit.root:ApplyImpulse((away.Unit * speed + Vector3.new(0, speed * 0.25, 0)) * unit.root.AssemblyMass)
+	end
+end
+
+-- Hits an invader with a troop's or a defence's blow. `credit` is its owner
+-- (paid for the kill, no kill count). `level` is the striker's level. With an
+-- `attacker` the kill and the hit numbers are that knight's, but none of their
+-- boons apply: a knight's own blows go through strike.
 function CombatService.damageEnemy(
 	unit: Unit,
 	base: number,
@@ -269,33 +413,149 @@ function CombatService.damageEnemy(
 		return 0
 	end
 	local amount, crit = Combat.damage(base, level, unit.armor, pierce, math.random())
-	unit.humanoid.Health = math.max(0, unit.humanoid.Health - amount)
-	feedback(attacker, unit.root.Position + Vector3.new(0, 2.5, 0), amount, if crit then "crit" else "hit")
-	if unit.humanoid.Health <= 0 then
-		killEnemy(unit, attacker, credit)
-		return amount
+	wound(unit, amount, if crit then "crit" else "hit", attacker, credit, true)
+	if knockFrom and knockback and CombatService.alive(unit) then
+		shove(unit, knockFrom, knockback)
 	end
-	if knockFrom and knockback and knockback > 0 and unit.knockbackResist < 1 and not unit.root.Anchored then
-		local away = unit.root.Position - knockFrom
-		away = Vector3.new(away.X, 0, away.Z)
-		if away.Magnitude > 0.01 then
-			local speed = Combat.knockback(knockback, unit.armor) * (1 - unit.knockbackResist)
-			unit.root:ApplyImpulse((away.Unit * speed + Vector3.new(0, speed * 0.25, 0)) * unit.root.AssemblyMass)
+	return amount
+end
+
+-- Hits an invader with a knight's own blow: their level, boons and any rally
+-- count, the blow may burn, and it earns Valour. Returns the damage done.
+function CombatService.strike(player: Player, unit: Unit, blow: Blow): number
+	if not CombatService.alive(unit) then
+		return 0
+	end
+	local stats = KnightStats.get(player)
+	local base = blow.damage * KnightStats.damageMult(player)
+	if unit.champion or unit.boss then
+		base *= stats.championDamage
+	end
+	local level = PlayerDataService.level(player)
+	local amount, crit = Combat.damage(base, level, unit.armor, blow.pierce, math.random(), stats.critChance)
+	local kind = if blow.kind == "finisher" or blow.kind == "fury"
+		then "finisher"
+		elseif crit or blow.riposte then "crit"
+		else "hit"
+	if blow.kind ~= "splash" and blow.kind ~= "fury" then
+		CombatService.addValour(player, CombatConfig.VALOUR.hit)
+	end
+	wound(unit, amount, kind, player, nil, blow.kind ~= "fury")
+	if CombatService.alive(unit) then
+		shove(unit, blow.from, blow.knockback)
+		if stats.burn > 0 then
+			local burn = burning[unit]
+			burning[unit] = {
+				player = player,
+				damage = stats.burn * BURN_TICK,
+				bites = Stats.BURN_SECONDS / BURN_TICK,
+				nextAt = if burn then burn.nextAt else os.clock() + BURN_TICK,
+			}
 		end
 	end
 	return amount
 end
 
+-- A knight starts to roll: blows miss them for DODGE_SECONDS.
+function CombatService.startRoll(player: Player, unit: Unit)
+	local knight = knights[player]
+	if not knight then
+		return
+	end
+	local now = os.clock()
+	knight.rolledAt = now
+	knight.perfect = false
+	unit.invulnerableUntil = math.max(unit.invulnerableUntil, now + CombatConfig.DODGE_SECONDS)
+end
+
+-- Whether a perfect dodge has earned this knight a riposte.
+function CombatService.riposteReady(player: Player): boolean
+	local knight = knights[player]
+	return knight ~= nil and os.clock() <= knight.riposteUntil
+end
+
+function CombatService.spendRiposte(player: Player)
+	local knight = knights[player]
+	if knight then
+		knight.riposteUntil = 0
+	end
+end
+
+-- A blow missed a knight. If that was a roll's doing (and not, say, the
+-- moment's grace after being raised), the first blow of the roll is a perfect dodge.
+local function missed(player: Player, unit: Unit, now: number)
+	local knight = knights[player]
+	if not knight or now - knight.rolledAt > CombatConfig.PERFECT_WINDOW then
+		return
+	end
+	feedback(player, unit.root.Position + Vector3.new(0, 2, 0), 0, "dodged")
+	if knight.perfect then
+		return
+	end
+	knight.perfect = true
+	knight.riposteUntil = now + CombatConfig.RIPOSTE_SECONDS
+	CombatService.addValour(player, CombatConfig.VALOUR.perfect)
+	Remotes.Notify:FireClient(player, StateNames.Notify.PERFECT, "")
+	RunEvents.deed.fire(player, "perfects", 1)
+end
+
 -- Hits a knight, troop or the princess with an invader's blow. `attacker` is
 -- the invader who struck. Returns the damage done: 0 if the blow was dodged.
-function CombatService.damageDefender(unit: Unit, base: number, _attacker: Unit?): number
+function CombatService.damageDefender(unit: Unit, base: number, attacker: Unit?): number
 	if not CombatService.alive(unit) then
 		return 0
 	end
+	local player = unit.player
+	local now = os.clock()
+	if now < unit.invulnerableUntil then
+		if player then
+			missed(player, unit, now)
+		end
+		return 0
+	end
 	local amount = Combat.mitigate(base, unit.armor)
-	unit.humanoid:TakeDamage(amount)
-	feedback(unit.player, unit.root.Position + Vector3.new(0, 2, 0), amount, "hurt")
+	local humanoid = unit.humanoid
+	local knight = if player then knights[player] else nil
+	if not player or not knight then
+		humanoid:TakeDamage(amount)
+		return amount
+	end
+
+	local stats = KnightStats.get(player)
+	if amount >= humanoid.Health and stats.secondWind > 0 and not knight.windUsed then
+		knight.windUsed = true
+		humanoid.Health = humanoid.MaxHealth * Stats.SECOND_WIND_HEALTH
+		feedback(player, unit.root.Position + Vector3.new(0, 3, 0), humanoid.Health, "heal")
+		Remotes.Notify:FireClient(player, StateNames.Notify.TOAST, "Second Wind! You fight on.")
+	else
+		humanoid:TakeDamage(amount)
+	end
+	feedback(player, unit.root.Position + Vector3.new(0, 2, 0), amount, "hurt")
+	RunEvents.knightHurt.fire(player, amount)
+	if attacker and stats.thorns > 0 and CombatService.alive(attacker) then
+		wound(attacker, math.max(1, math.floor(base * stats.thorns + 0.5)), "burn", player, nil, true)
+	end
 	return amount
+end
+
+local function stepBurns(now: number)
+	for unit, burn in burning do
+		if now >= burn.nextAt then
+			burn.nextAt += BURN_TICK
+			burn.bites -= 1
+			if burn.bites <= 0 then
+				burning[unit] = nil
+			end
+			if CombatService.alive(unit) then
+				wound(unit, burn.damage, "burn", burn.player, nil, true)
+			end
+		end
+	end
+end
+
+local function knightArmor(player: Player): number
+	local worn = Progression.armorReduction(PlayerDataService.armorTier(player))
+	return math.min(MAX_ARMOR, worn + KnightStats.get(player).armor)
 end
 
 -- Knights are defenders too: register each character while it lives.
@@ -310,18 +570,26 @@ local function trackCharacter(player: Player, character: Model)
 		team = "defender",
 		kind = "player",
 		player = player,
-		armor = Progression.armorReduction(PlayerDataService.armorTier(player)),
+		armor = knightArmor(player),
 	})
 	CombatService.register(unit)
 	local armorChanged = player:GetAttributeChangedSignal(StateNames.ARMOR_TIER):Connect(function()
-		unit.armor = Progression.armorReduction(PlayerDataService.armorTier(player))
+		unit.armor = knightArmor(player)
 	end)
 	local removed: RBXScriptConnection
 	local function finish()
+		if unit.dead then
+			return
+		end
 		unit.dead = true
 		CombatService.unregister(unit)
 		armorChanged:Disconnect()
 		removed:Disconnect()
+		local knight = knights[player]
+		if knight then
+			knight.riposteUntil = 0
+			endStreak(player, knight)
+		end
 	end
 	-- A respawn or leaving may only unparent the old character, not destroy it.
 	removed = character.AncestryChanged:Connect(function(_, parent)
@@ -334,6 +602,17 @@ local function trackCharacter(player: Player, character: Model)
 end
 
 local function onPlayerAdded(player: Player)
+	knights[player] = {
+		streak = 0,
+		streakEndsAt = 0,
+		rolledAt = 0,
+		perfect = false,
+		riposteUntil = 0,
+		windUsed = false,
+	}
+	player:SetAttribute(StateNames.VALOUR, 0)
+	player:SetAttribute(StateNames.STREAK, 0)
+	player:SetAttribute(StateNames.STREAK_ENDS_AT, 0)
 	player.CharacterAdded:Connect(function(character)
 		trackCharacter(player, character)
 	end)
@@ -347,8 +626,46 @@ function CombatService.Init()
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		knights[player] = nil
+	end)
+	-- New boons can change what a knight's armour blocks.
+	KnightStats.onChanged(function(player)
+		local unit = player.Character and byModel[player.Character]
+		if unit then
+			unit.armor = knightArmor(player)
+		end
+	end)
+	RunEvents.runStarted.connect(function()
+		for player, knight in knights do
+			player:SetAttribute(StateNames.VALOUR, 0)
+			knight.riposteUntil = 0
+			endStreak(player, knight)
+		end
+	end)
+	RunEvents.waveStarted.connect(function()
+		for _, knight in knights do
+			knight.windUsed = false
+		end
+	end)
 end
 
-function CombatService.Start() end
+function CombatService.Start()
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < STEP then
+			return
+		end
+		elapsed = 0
+		local now = os.clock()
+		stepBurns(now)
+		for player, knight in knights do
+			if knight.streak > 0 and now > knight.streakEndsAt then
+				endStreak(player, knight)
+			end
+		end
+	end)
+end
 
 return CombatService

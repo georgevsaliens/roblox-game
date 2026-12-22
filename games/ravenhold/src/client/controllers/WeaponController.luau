@@ -1,21 +1,32 @@
 --!strict
--- The knight's own swing and shot. When the local player uses a melee weapon,
--- this plays a slash (every third swing a lunge) on their character with a
--- whoosh. Animations on your own character replicate, so everyone sees the
--- swing. The server decides what the swing hits, on the same Tool.Activated,
--- from the way the knight faces: with the mouse that is the camera yaw
+-- The knight's own swing and shot. A click, tap or trigger pull attacks once;
+-- held, the knight keeps attacking at the weapon's own pace (on touch screens
+-- AbilityController has an attack button to hold). A press that comes a moment
+-- too early is kept and used as soon as the weapon is ready.
+--
+-- Each attack asks the server (Remotes.Shoot), which decides what it hits from
+-- the way the knight faces: with the mouse that is the camera yaw
 -- (AimController); on touch and gamepad this turns the knight to the nearest
--- invader in reach so a swing goes where a young player means it to.
--- A bow or crossbow asks the server to shoot (Remotes.Shoot) at the point
--- under the reticle, or with no point on touch and gamepad, where the server
--- aims for the player; the server sends the arrow to everyone.
+-- invader in reach so a swing goes where a young player means it to. A bow or
+-- crossbow sends the point under the reticle, or no point on touch and gamepad,
+-- where the server aims for the player; the server sends the arrow to everyone.
+--
+-- A swing plays a slash with a whoosh, and the finisher of a chain a lunge: the
+-- server counts the chain and says how far it is (logic/Combo). Animations on
+-- your own character replicate, so everyone sees the swing. When a blow lands
+-- the swing hangs for an instant, longer the better the blow. Only the swing:
+-- the knight and the camera never stop.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local Weapons = require(Shared.config.Weapons)
+local CombatConfig = require(Shared.config.Combat)
+local Combo = require(Shared.logic.Combo)
 
 local AimController = require(script.Parent.AimController)
 local EffectsController = require(script.Parent.EffectsController)
@@ -26,6 +37,11 @@ local LUNGE = "rbxassetid://522638767"
 -- faster for quicker weapons and slower for heavier ones.
 local BASE_COOLDOWN = 0.6
 local TURN_EXTRA_REACH = 2 -- turn toward invaders a little past the weapon's reach
+local EARLY_PRESS = 0.25 -- a press this many seconds before the weapon is ready still counts
+
+-- How long the swing hangs when a blow lands, in seconds, by Remotes.HitFeedback kind.
+local HIT_STOP: { [string]: number } = { hit = 0.04, crit = 0.055, kill = 0.065, finisher = 0.09 }
+local HIT_STOP_WITHIN = 0.35 -- only for blows this soon after a swing
 
 type Weapon = Weapons.Weapon
 
@@ -34,9 +50,21 @@ local WeaponController = {}
 local player = Players.LocalPlayer
 local slash: AnimationTrack? = nil
 local lunge: AnimationTrack? = nil
-local lastSwing = 0
-local swings = 0
 local bound: { [Tool]: RBXScriptConnection } = {}
+
+local readyAt = 0 -- os.clock() when the weapon can be used again
+local chainLapsesAt = 0
+local pressedAt = -1
+local held = false -- the mouse button or trigger that attacked is still down
+local touchHeld = false -- the on-screen attack button is down
+local pausedUntil = 0
+
+-- The swing on show, for its hit stop
+local swingTrack: AnimationTrack? = nil
+local swingSpeed = 1
+local swungAt = 0
+local stoppedAt: number? = nil
+local stopSeconds = 0
 
 local function weaponFor(tool: Tool): Weapon?
 	local id = tool:GetAttribute("WeaponId")
@@ -46,6 +74,12 @@ local function weaponFor(tool: Tool): Weapon?
 		end
 	end
 	return nil
+end
+
+-- A weapon's pace or reach as the server set it on the Tool (boons change them).
+local function toolNumber(tool: Tool, name: string, default: number): number
+	local value = tool:GetAttribute(name)
+	return if typeof(value) == "number" then value else default
 end
 
 -- Turns the knight to face the nearest living invader within reach, if any.
@@ -76,53 +110,143 @@ local function faceNearest(reach: number)
 	end
 end
 
-local function swing(weapon: Weapon)
-	local now = os.clock()
-	-- The same allowance the server gives, so a swing shown is a swing made.
-	if now - lastSwing < weapon.cooldown * 0.9 then
+local function playSwing(track: AnimationTrack?, speed: number)
+	if not track then
 		return
 	end
-	lastSwing = now
-	swings += 1
+	track:Play(0.05)
+	track:AdjustSpeed(speed)
+	swingTrack = track
+	swingSpeed = speed
+	swungAt = os.clock()
+	stoppedAt = nil
+end
+
+local function swing(tool: Tool, weapon: Weapon, cooldown: number, now: number)
 	if AimController.active() then
 		AimController.faceNow()
 	else
-		faceNearest(weapon.reach)
+		faceNearest(toolNumber(tool, "Reach", weapon.reach))
 	end
-	local track = if swings % 3 == 0 then lunge else slash
-	if track then
-		track:Play(0.05)
-		track:AdjustSpeed(math.clamp(BASE_COOLDOWN / weapon.cooldown, 0.7, 1.6))
-	end
-	EffectsController.sound("swing", nil, 1, if weapon.cooldown > 0.8 then 0.8 else nil)
+	local hits = player:GetAttribute(Combo.ATTRIBUTE)
+	local chain = { hits = if typeof(hits) == "number" then hits else 0, lapsesAt = chainLapsesAt }
+	local finisher = Combo.isFinisher(chain, now)
+	chainLapsesAt = now + cooldown + CombatConfig.COMBO_WINDOW
+	playSwing(if finisher then lunge else slash, math.clamp(BASE_COOLDOWN / cooldown, 0.7, 2))
+	local heavy = weapon.cooldown > 0.8 or finisher
+	EffectsController.sound("swing", nil, 1, if heavy then 0.8 else nil)
+	Remotes.Shoot:FireServer()
 end
 
-local function shoot(weapon: Weapon)
-	local now = os.clock()
-	if now - lastSwing < weapon.cooldown * 0.9 then
-		return
-	end
-	lastSwing = now
+local function shoot()
 	if AimController.active() then
 		AimController.faceNow()
 	end
 	Remotes.Shoot:FireServer(AimController.point())
 end
 
-local function bind(child: Instance)
-	if not child:IsA("Tool") or bound[child] then
+-- Whether the button that started the attack is still held down.
+local function holding(): boolean
+	if touchHeld then
+		return true
+	end
+	held = held
+		and (
+			UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonR2)
+		)
+	return held
+end
+
+-- Attacks if the player wants to and the weapon in hand is ready.
+local function step()
+	local now = os.clock()
+	if AimController.panelOpen() then
+		held = false
+		touchHeld = false
+		pressedAt = -1
 		return
 	end
-	local weapon = weaponFor(child)
-	if not weapon then
+	if not holding() and now - pressedAt > EARLY_PRESS then
+		return
+	end
+	if now < readyAt or now < pausedUntil then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local weapon = if tool then weaponFor(tool) else nil
+	if not tool or not weapon or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	pressedAt = -1
+	local cooldown = toolNumber(tool, "Cooldown", weapon.cooldown)
+	readyAt = now + cooldown
+	if weapon.kind == "ranged" then
+		shoot()
+	else
+		swing(tool, weapon, cooldown, now)
+	end
+end
+
+local function press()
+	pressedAt = math.max(os.clock(), pausedUntil)
+	step()
+end
+
+-- Presses (true) or lets go of (false) the on-screen attack button.
+function WeaponController.hold(down: boolean)
+	touchHeld = down
+	if down then
+		press()
+	end
+end
+
+-- No attacks for this long (a rolling knight). A held or early press waits.
+function WeaponController.pause(seconds: number)
+	pausedUntil = os.clock() + seconds
+end
+
+-- Shows a finisher's lunge without an attack, for Raven's Fury.
+function WeaponController.flourish()
+	playSwing(lunge, 1.2)
+end
+
+-- Lets the swing hang for a moment as the blow lands. Several blows of one
+-- swing share one stop, as long as the best of them asks for.
+local function hitStop(_position: unknown, _amount: unknown, kind: unknown)
+	local seconds = if typeof(kind) == "string" then HIT_STOP[kind] else nil
+	local track = swingTrack
+	local now = os.clock()
+	if not seconds or not track or not track.IsPlaying or now - swungAt > HIT_STOP_WITHIN then
+		return
+	end
+	if stoppedAt then
+		stopSeconds = math.max(stopSeconds, seconds)
+		return
+	end
+	stoppedAt = now
+	stopSeconds = seconds
+	local thisSwing = swungAt
+	track:AdjustSpeed(0)
+	task.spawn(function()
+		while os.clock() - now < stopSeconds and swungAt == thisSwing do
+			task.wait()
+		end
+		if swungAt == thisSwing then
+			track:AdjustSpeed(swingSpeed)
+		end
+	end)
+end
+
+local function bind(child: Instance)
+	if not child:IsA("Tool") or bound[child] or not weaponFor(child) then
 		return
 	end
 	bound[child] = child.Activated:Connect(function()
-		if weapon.kind == "ranged" then
-			shoot(weapon)
-		else
-			swing(weapon)
-		end
+		held = true
+		press()
 	end)
 	child.Destroying:Once(function()
 		local connection = bound[child]
@@ -144,6 +268,10 @@ end
 local function onCharacter(character: Model)
 	slash = nil
 	lunge = nil
+	swingTrack = nil
+	readyAt = 0
+	chainLapsesAt = 0
+	pausedUntil = 0
 	for _, child in character:GetChildren() do
 		bind(child)
 	end
@@ -171,6 +299,8 @@ function WeaponController.Start()
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
+	Remotes.HitFeedback.OnClientEvent:Connect(hitStop)
+	RunService.Heartbeat:Connect(step)
 end
 
 return WeaponController

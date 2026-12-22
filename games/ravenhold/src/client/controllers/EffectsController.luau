@@ -5,11 +5,17 @@
 -- boiling oil poured (Remotes.Effect), camera shake, and music that follows
 -- the game phase.
 --
+-- Feedback follows how well a blow was struck: an ordinary hit stays small, and
+-- crits, finishers, streaks and perfect dodges stand out. The camera moves only
+-- for finishers, Raven's Fury and heavy events near the knight, and not at all
+-- when the player has asked Roblox for reduced motion.
+--
 -- Sounds use the Audio API: an AudioPlayer wired to an AudioEmitter for a
 -- sound in the world, or straight to an AudioDeviceOutput for 2D sounds and
 -- music. Other controllers call EffectsController.sound(name, position?).
 
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +26,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local StateNames = require(Shared.config.StateNames)
 local MapLayout = require(Shared.config.MapLayout)
+local CombatConfig = require(Shared.config.Combat)
+local Combo = require(Shared.logic.Combo)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local State = require(script.Parent.Parent.ui.State)
@@ -62,6 +70,10 @@ local ARROW_SOUND_GAP = 0.08
 local HIT_SOUND_GAP = 0.05
 local MAX_FLIGHTS = 80
 local MAX_NUMBERS = 30
+local BURN_NUMBERS = 18 -- burn numbers give way when this many numbers are up
+local SPARKS = 6 -- spark emitters, used in turn
+local FINISHER_KICK = 0.7 -- degrees the camera nods for a finisher
+local FINISHER_KICK_GAP = 0.2 -- one finisher hits several foes: nod once
 
 -- How high a shot arcs, as a fraction of its length.
 local ARC: { [string]: number } = { arrow = 0.09, bolt = 0.04, ballista = 0.03 }
@@ -71,6 +83,10 @@ local IRON = Color3.fromRGB(70, 70, 76)
 local GOOSE = Color3.fromRGB(232, 226, 210)
 local DARK_FLETCH = Color3.fromRGB(60, 44, 34)
 local CRIT = Color3.fromRGB(255, 150, 40)
+local FINISHER = Color3.fromRGB(255, 96, 48)
+local BURN = Color3.fromRGB(240, 130, 60)
+local HEAL = Color3.fromRGB(130, 220, 150)
+local FURY = Color3.fromRGB(255, 214, 140)
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
@@ -97,10 +113,23 @@ type Flight = {
 	duration: number,
 }
 local flights: { Flight } = {}
+
+type FloatingText = {
+	anchor: Attachment,
+	gui: BillboardGui,
+	label: TextLabel,
+	stroke: UIStroke,
+	scale: UIScale,
+}
+local idleTexts: { FloatingText } = {}
 local numbers = 0
+local sparks: { Attachment } = {}
+local nextSpark = 0
 local lastArrowSound = 0
 local lastHitSound = 0
+local lastFinisherKick = 0
 local shakeAmount = 0
+local kickAmount = 0
 local hurtFrame: Frame
 
 local function wire(source: Instance, target: Instance)
@@ -167,19 +196,30 @@ local function shakeNear(position: Vector3, degrees: number, range: number)
 	end
 end
 
+-- Nods the camera up once by `degrees` and lets it settle.
+local function kick(degrees: number)
+	kickAmount = math.max(kickAmount, degrees)
+end
+
 local function stepShake(dt: number)
-	if shakeAmount < 0.02 then
+	if GuiService.ReducedMotionEnabled then
 		shakeAmount = 0
+		kickAmount = 0
+	end
+	if shakeAmount < 0.02 and kickAmount < 0.02 then
+		shakeAmount = 0
+		kickAmount = 0
 		return
 	end
 	local camera = workspace.CurrentCamera
 	if camera then
 		local t = os.clock() * 22
-		local pitch = math.noise(t, 0.3, 0) * shakeAmount
+		local pitch = math.noise(t, 0.3, 0) * shakeAmount + kickAmount
 		local yaw = math.noise(0.7, t, 0) * shakeAmount
 		camera.CFrame *= CFrame.Angles(math.rad(pitch), math.rad(yaw), 0)
 	end
 	shakeAmount *= math.exp(-dt * 5)
+	kickAmount *= math.exp(-dt * 14)
 end
 
 -- Particles ------------------------------------------------------------------
@@ -277,6 +317,36 @@ local function buildPresets()
 	oil.EmissionDirection = Enum.NormalId.Bottom
 	oil.Acceleration = Vector3.new(0, -90, 0)
 	oil.Transparency = NumberSequence.new(0.1)
+end
+
+-- Quick bright flecks where a blow lands well, from a few emitters used in turn.
+local function buildSparks()
+	local spark = preset(
+		"spark",
+		SPARKLE,
+		Color3.fromRGB(255, 226, 170),
+		NumberSequence.new(0.7, 0),
+		NumberRange.new(0.18, 0.32),
+		NumberRange.new(12, 22),
+		1
+	)
+	spark.Drag = 5
+	for _ = 1, SPARKS do
+		local anchor = Instance.new("Attachment")
+		anchor.Parent = workspace.Terrain
+		spark:Clone().Parent = anchor
+		table.insert(sparks, anchor)
+	end
+end
+
+local function flecks(position: Vector3, count: number)
+	nextSpark = nextSpark % #sparks + 1
+	local anchor = sparks[nextSpark]
+	anchor.Position = position
+	local emitter = anchor:FindFirstChildOfClass("ParticleEmitter")
+	if emitter then
+		emitter:Emit(count)
+	end
 end
 
 local function burst(position: Vector3, name: string, count: number)
@@ -436,13 +506,8 @@ end
 
 -- Floating numbers -----------------------------------------------------------
 
-local function floatText(position: Vector3, text: string, color: Color3, size: number, pop: boolean)
-	if numbers >= MAX_NUMBERS then
-		return
-	end
-	numbers += 1
+local function newText(): FloatingText
 	local anchor = Instance.new("Attachment")
-	anchor.Position = position
 	anchor.Parent = workspace.Terrain
 
 	local gui = Instance.new("BillboardGui")
@@ -450,38 +515,55 @@ local function floatText(position: Vector3, text: string, color: Color3, size: n
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 260
-	local start = Vector3.new(math.random() * 2 - 1, 2.5, 0)
-	gui.StudsOffset = start
 	gui.Parent = anchor
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
 	label.FontFace = Theme.Fonts.heavy
-	label.Text = text
-	label.TextColor3 = color
-	label.TextSize = size
 	label.Parent = gui
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 2.5
 	stroke.Color = Theme.Colors.black
 	stroke.Parent = label
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	return { anchor = anchor, gui = gui, label = label, stroke = stroke, scale = scale }
+end
+
+-- Text that pops up at a point in the world, rises and fades. The labels are
+-- kept and used again.
+local function floatText(position: Vector3, text: string, color: Color3, size: number, pop: boolean)
+	if numbers >= MAX_NUMBERS then
+		return
+	end
+	numbers += 1
+	local float = table.remove(idleTexts) or newText()
+	local start = Vector3.new(math.random() * 2 - 1, 2.5, 0)
+	float.anchor.Position = position
+	float.gui.StudsOffset = start
+	float.gui.Enabled = true
+	float.label.Text = text
+	float.label.TextColor3 = color
+	float.label.TextSize = size
+	float.label.TextTransparency = 0
+	float.stroke.Transparency = 0
+	float.scale.Scale = if pop then 1.8 else 1
 
 	if pop then
-		local scale = Instance.new("UIScale")
-		scale.Scale = 1.8
-		scale.Parent = label
-		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		TweenService
+			:Create(float.scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 			:Play()
 	end
-	TweenService:Create(gui, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(float.gui, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		StudsOffset = start + Vector3.new(0, 3, 0),
 	}):Play()
 	local fade = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.55)
-	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
-	TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	TweenService:Create(float.label, fade, { TextTransparency = 1 }):Play()
+	TweenService:Create(float.stroke, fade, { Transparency = 1 }):Play()
 	task.delay(1, function()
-		anchor:Destroy()
+		float.gui.Enabled = false
+		table.insert(idleTexts, float)
 		numbers -= 1
 	end)
 end
@@ -494,31 +576,68 @@ local function hurtFlash()
 	shake(0.6)
 end
 
+-- One sound for blows that land together.
+local function hitSound(position: Vector3, volume: number?, speed: number?)
+	local now = os.clock()
+	if now - lastHitSound > HIT_SOUND_GAP then
+		lastHitSound = now
+		EffectsController.sound("hit", position, volume, speed)
+	end
+end
+
+local HITS: { [string]: (position: Vector3, amount: number) -> () } = {
+	hit = function(position, amount)
+		floatText(position, tostring(amount), Theme.Colors.white, 26, false)
+		hitSound(position)
+	end,
+	crit = function(position, amount)
+		floatText(position, `{amount}!`, CRIT, 38, true)
+		flecks(position, 3)
+		hitSound(position, 1.4, 0.85)
+	end,
+	finisher = function(position, amount)
+		floatText(position, `{amount}!`, FINISHER, 46, true)
+		flecks(position, 8)
+		hitSound(position, 1.5, 0.7)
+		local now = os.clock()
+		if now - lastFinisherKick > FINISHER_KICK_GAP then
+			lastFinisherKick = now
+			kick(FINISHER_KICK)
+		end
+	end,
+	burn = function(position, amount)
+		if numbers < BURN_NUMBERS then
+			floatText(position, tostring(amount), BURN, 20, false)
+		end
+	end,
+	-- The coin rings higher with every kill of a streak.
+	kill = function(position, amount)
+		local streak = State.number(Players.LocalPlayer, StateNames.STREAK, 0)
+		local size = 30 + 4 * Combo.streakTier(streak)
+		floatText(position + Vector3.new(0, 1.5, 0), `+{amount} gold`, Theme.Colors.gold, size, true)
+		EffectsController.sound("coin", nil, 1, 0.95 + 0.025 * math.min(streak, 30))
+	end,
+	hurt = function(position, amount)
+		floatText(position, `-{amount}`, Theme.Colors.crimson, 26, false)
+		hurtFlash()
+	end,
+	-- The word "PERFECT!" comes with Remotes.Notify.
+	dodged = function(position)
+		flecks(position, 12)
+		EffectsController.sound("hammer", nil, 0.8, 1.7)
+	end,
+	heal = function(position, amount)
+		floatText(position, `+{amount}`, HEAL, 24, false)
+	end,
+}
+
 local function onHit(position: unknown, amount: unknown, kind: unknown)
 	if typeof(position) ~= "Vector3" or typeof(amount) ~= "number" or typeof(kind) ~= "string" then
 		return
 	end
-	local shown = math.max(1, math.floor(amount + 0.5))
-	local now = os.clock()
-	local hitSound = now - lastHitSound > HIT_SOUND_GAP
-	if kind == "hit" then
-		floatText(position, tostring(shown), Theme.Colors.white, 26, false)
-		if hitSound then
-			lastHitSound = now
-			EffectsController.sound("hit", position)
-		end
-	elseif kind == "crit" then
-		floatText(position, `{shown}!`, CRIT, 38, true)
-		if hitSound then
-			lastHitSound = now
-			EffectsController.sound("hit", position, 1.4, 0.85)
-		end
-	elseif kind == "kill" then
-		floatText(position + Vector3.new(0, 1.5, 0), `+{shown} gold`, Theme.Colors.gold, 30, true)
-		EffectsController.sound("coin")
-	elseif kind == "hurt" then
-		floatText(position, `-{shown}`, Theme.Colors.crimson, 26, false)
-		hurtFlash()
+	local show = HITS[kind]
+	if show then
+		show(position, math.max(1, math.floor(amount + 0.5)))
 	end
 end
 
@@ -546,6 +665,33 @@ local function pourOil(front: Vector3)
 	end)
 end
 
+-- A ring of light races out over the ground as far as Raven's Fury reaches.
+local function furyRing(position: Vector3)
+	local ring = Instance.new("Part")
+	ring.Name = "Fury"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = FURY
+	ring.Transparency = 0.45
+	ring.Size = Vector3.new(0.3, 4, 4)
+	ring.CFrame = CFrame.new(position - Vector3.new(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = effectsFolder
+	local across = CombatConfig.FURY_RADIUS * 2
+	local tween = TweenService:Create(ring, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.1, across, across),
+		Transparency = 1,
+	})
+	tween.Completed:Once(function()
+		ring:Destroy()
+	end)
+	tween:Play()
+end
+
 local EFFECTS: { [string]: (Vector3) -> () } = {
 	gatehit = function(position)
 		EffectsController.sound("thud", position)
@@ -560,6 +706,17 @@ local EFFECTS: { [string]: (Vector3) -> () } = {
 		shakeNear(position, 4, 260)
 	end,
 	oil = pourOil,
+	fury = function(position)
+		furyRing(position)
+		flecks(position, 24)
+		burst(position - Vector3.new(0, 2.5, 0), "dust", 12)
+		EffectsController.sound("thud", position, 1.1, 0.8)
+		EffectsController.sound("horn", position, 0.8, 1.35)
+		local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character.PrimaryPart
+		if root and (root.Position - position).Magnitude < 8 then
+			kick(1.4)
+		end
+	end,
 	build = function(position)
 		EffectsController.sound("hammer", position)
 		burst(position, "dust", 18)
@@ -706,6 +863,7 @@ function EffectsController.Init()
 
 	buildAudio()
 	buildPresets()
+	buildSparks()
 	buildTemplates()
 
 	local screen = Instance.new("ScreenGui")

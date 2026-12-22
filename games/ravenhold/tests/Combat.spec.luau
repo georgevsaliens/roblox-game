@@ -55,4 +55,32 @@ return {
 		assert(Combat.knockback(30, 0) == 30)
 		assert(Combat.knockback(30, 0.5) < 30)
 	end,
+
+	["extra critical chance widens the roll"] = function()
+		local _, plain = Combat.damage(100, 1, 0, 0, 0.2)
+		local _, sharp = Combat.damage(100, 1, 0, 0, 0.2, 0.1)
+		assert(not plain and sharp)
+	end,
+
+	["negative armour makes a blow hurt more"] = function()
+		assert(Combat.mitigate(100, -0.25) == 125)
+	end,
+
+	["attacks keep to their pace over time, with a little slack for lag"] = function()
+		local ok, readyAt = Combat.paced(0, 10, 0.5, 0.1)
+		assert(ok and readyAt == 10.5)
+		-- Slightly early is let through, but does not bring the next one forward.
+		ok, readyAt = Combat.paced(readyAt, 10.42, 0.5, 0.1)
+		assert(ok and readyAt == 11)
+		ok, readyAt = Combat.paced(readyAt, 10.84, 0.5, 0.1)
+		assert(not ok and readyAt == 11)
+		-- Spamming lands no more blows than the pace allows.
+		local landed = 0
+		readyAt = 0
+		for step = 0, 1000 do
+			ok, readyAt = Combat.paced(readyAt, step * 0.01, 0.5, 0.1)
+			landed += if ok then 1 else 0
+		end
+		assert(landed == 21, `{landed}`)
+	end,
 }
