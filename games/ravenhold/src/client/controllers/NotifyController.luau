@@ -38,9 +38,6 @@ local OMEN_HOLD = 3.2
 local STALE_SECONDS: { [string]: number } = { streak = 4, omen = 10, oath = 60 } -- not worth showing later
 local PERFECT_HOLD = 0.8
 local PERFECT_CHAIN = 6 -- perfect dodges this close together count up
--- ReviveService sets these on a fallen knight's Player.
-local RESPAWN_AT = "RespawnAt" -- workspace:GetServerTimeNow() of the ordinary respawn
-local RESCUER = "Rescuer" -- the name of the nearest knight who could raise them, "" if none
 
 local NotifyController = {}
 
@@ -522,8 +519,8 @@ local function showFallen()
 	task.spawn(function()
 		local guess = workspace:GetServerTimeNow() + Balance.RESPAWN_SECONDS -- until the server has said
 		while canvas.Parent and canvas.Name == "Fallen" do
-			local respawnAt = player:GetAttribute(RESPAWN_AT)
-			local rescuer = player:GetAttribute(RESCUER)
+			local respawnAt = player:GetAttribute(StateNames.RESPAWN_AT)
+			local rescuer = player:GetAttribute(StateNames.RESCUER)
 			local left = (if typeof(respawnAt) == "number" then respawnAt else guess) - workspace:GetServerTimeNow()
 			local countdown = `Back in the fight in {math.max(1, math.ceil(left))}…`
 			sub.Text = if typeof(rescuer) == "string" and rescuer ~= ""

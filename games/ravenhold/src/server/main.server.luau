@@ -9,12 +9,16 @@ type Service = { Init: () -> (), Start: () -> () }
 
 -- Order matters: collision groups before the world uses them, the world
 -- before anything stands in it, player data and combat before the systems
--- that pay rewards and deal damage, and GameService last because it runs
--- the siege with all of them.
+-- that pay rewards and deal damage, saves before the Renown they hold, and
+-- GameService last because it runs the siege with all of them.
 local services: { Service } = {
 	require(folder.CollisionService),
 	require(folder.WorldService),
 	require(folder.PlayerDataService),
+	require(folder.BoonService),
+	require(folder.SaveService),
+	require(folder.TelemetryService),
+	require(folder.RenownService),
 	require(folder.CombatService),
 	require(folder.GateService),
 	require(folder.PrincessService),
@@ -22,6 +26,7 @@ local services: { Service } = {
 	require(folder.TroopService),
 	require(folder.DefenseService),
 	require(folder.WeaponService),
+	require(folder.ReviveService),
 	require(folder.ShopService),
 	require(folder.GameService),
 }

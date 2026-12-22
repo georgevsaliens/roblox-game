@@ -96,6 +96,8 @@ return {
 	Telegraph = event("Telegraph"),
 	-- server -> all: (summary: Summary) at victory or defeat
 	Summary = event("Summary"),
-	-- server -> one client: (report: RunReport) what the siege earned them, after Summary
+	-- server -> one client: (report: RunReport, feat: { text: string,
+	-- progress: number, amount: number, renown: number }?) what the siege earned them
+	-- and the feat they are nearest to, after Summary
 	RunReport = event("RunReport"),
 }

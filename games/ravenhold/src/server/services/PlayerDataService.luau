@@ -1,8 +1,8 @@
 --!strict
 -- Each knight's run: gold, level and experience, kills, armour and owned
 -- weapons, kept as attributes on the Player (names in config/StateNames).
--- Nothing is saved: every siege starts fresh. Also sets each character's
--- health, speed, collision group and armour look.
+-- Every siege starts these afresh; what lasts is Renown (RenownService). Also
+-- sets each character's health, speed, collision group and armour look.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -272,7 +272,6 @@ end
 
 function PlayerDataService.Init()
 	KnightStats.onChanged(onStatsChanged)
-	Players.RespawnTime = Balance.RESPAWN_SECONDS
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)

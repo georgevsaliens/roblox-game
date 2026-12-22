@@ -29,9 +29,6 @@ local GROUND_SEARCH = 90 -- how far below a fall to look for ground (off the wal
 local STRAY = 25 -- a raised knight this far from the spot was put back in the courtyard
 local MIN_Y = -25 -- below this a knight fell out of the world
 local TICK = 0.25
--- Player attributes, read by NotifyController
-local RESPAWN_AT = "RespawnAt"
-local RESCUER = "Rescuer"
 
 type Fallen = {
 	at: Vector3?, -- the ground where they lie; nil if nobody can reach them
@@ -55,8 +52,8 @@ local function clear(player: Player)
 	if record and record.marker then
 		record.marker:Destroy()
 	end
-	player:SetAttribute(RESPAWN_AT, nil)
-	player:SetAttribute(RESCUER, nil)
+	player:SetAttribute(StateNames.RESPAWN_AT, nil)
+	player:SetAttribute(StateNames.RESCUER, nil)
 end
 
 -- Gives a knight a new character in the courtyard. Yields. Returns it, or nil if
@@ -215,7 +212,7 @@ local function fall(player: Player, character: Model)
 	if at and #Players:GetPlayers() > 1 then
 		record.marker = mark(player, record, at)
 	end
-	player:SetAttribute(RESPAWN_AT, workspace:GetServerTimeNow() + seconds)
+	player:SetAttribute(StateNames.RESPAWN_AT, workspace:GetServerTimeNow() + seconds)
 end
 
 local function hasLivingCharacter(player: Player): boolean
@@ -228,7 +225,7 @@ local function tick(player: Player, now: number)
 	local record = fallen[player]
 	if record then
 		local rescuer = if record.at then rescuerFor(player, record.at) else nil
-		player:SetAttribute(RESCUER, if rescuer then rescuer.DisplayName else "")
+		player:SetAttribute(StateNames.RESCUER, if rescuer then rescuer.DisplayName else "")
 		local held = now < record.holdUntil and now < record.respawnAt + MAX_OVERTIME
 		if now >= record.respawnAt and not held then
 			task.spawn(ReviveService.respawn, player)
