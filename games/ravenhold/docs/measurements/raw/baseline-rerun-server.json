@@ -28,5 +28,23 @@
   "memoryMb": 5824,
   "invaders": 12,
   "heartbeatMs": 0.231
+ },
+ "long": {
+  "sessionSeconds": 354,
+  "memoryMb": 5973,
+  "invaders": 11,
+  "heartbeatMs": 0.222
+ },
+ "long-novice": {
+  "sessionSeconds": 353,
+  "memoryMb": 5921,
+  "invaders": 11,
+  "heartbeatMs": 0.405
+ },
+ "long-expert": {
+  "sessionSeconds": 353,
+  "memoryMb": 5895,
+  "invaders": 13,
+  "heartbeatMs": 0.277
  }
 }
