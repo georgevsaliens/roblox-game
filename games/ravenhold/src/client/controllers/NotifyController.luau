@@ -1,7 +1,9 @@
 --!strict
 -- Shows the server's Remotes.Notify messages: big centre banners, red alerts
 -- near the top, small toasts near the bottom, and the golden LEVEL UP burst.
--- Also tells a knight who falls when they will be back.
+-- Feats (a kill streak, a fulfilled oath, the coming omen) take turns on one
+-- plaque, after any banner; a perfect dodge flashes by the knight. Also tells a
+-- knight who falls when they will be back and who could raise them.
 -- Other controllers call NotifyController.toast and NotifyController.banner.
 -- ("gold" messages are shown by HudController next to the gold counter.)
 
@@ -10,12 +12,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared.config.Balance)
+local CombatConfig = require(Shared.config.Combat)
 local Remotes = require(Shared.Remotes)
 local StateNames = require(Shared.config.StateNames)
 local Format = require(Shared.logic.Format)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Ui = require(script.Parent.Parent.ui.Ui)
+local Modal = require(script.Parent.Parent.ui.Modal)
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
@@ -28,8 +32,19 @@ local ALERT_HOLD = 4
 local TOAST_HOLD = 2.5
 local LEVEL_HOLD = 2.2
 local MAX_TOASTS = 4
+local STREAK_HOLD = 1.6
+local OATH_HOLD = 2.8
+local OMEN_HOLD = 3.2
+local STALE_SECONDS: { [string]: number } = { streak = 4, omen = 10, oath = 60 } -- not worth showing later
+local PERFECT_HOLD = 0.8
+local PERFECT_CHAIN = 6 -- perfect dodges this close together count up
+-- ReviveService sets these on a fallen knight's Player.
+local RESPAWN_AT = "RespawnAt" -- workspace:GetServerTimeNow() of the ordinary respawn
+local RESCUER = "Rescuer" -- the name of the nearest knight who could raise them, "" if none
 
 local NotifyController = {}
+
+local player = Players.LocalPlayer
 
 local root: Frame
 local bannerToken = 0
@@ -37,6 +52,16 @@ local alertToken = 0
 local levelToken = 0
 local toastStack: Frame
 local toastOrder = 0
+local bannerUntil = 0
+
+type Feat = { kind: string, title: string, subtitle: string, size: number, count: number, amount: number, at: number }
+local feats: { Feat } = {} -- waiting their turn
+local featShowing: Feat? = nil
+local featCanvas: CanvasGroup? = nil
+local featToken = 0
+local showNextFeat: () -> () -- set below; a banner calls it
+local perfects = 0
+local lastPerfect = 0
 
 -- A full-size, transparent CanvasGroup used to fade a whole notice at once.
 local function group(parent: Instance, size: UDim2, position: UDim2, anchor: Vector2): CanvasGroup
@@ -61,6 +86,18 @@ end
 function NotifyController.banner(title: string, subtitle: string?)
 	bannerToken += 1
 	local token = bannerToken
+	bannerUntil = os.clock() + BANNER_HOLD
+	-- The banner takes the plaque's place; an oath cut short comes back after it.
+	if featCanvas and featShowing then
+		featCanvas:Destroy()
+		featCanvas = nil
+		if featShowing.kind == Kinds.OATH then
+			table.insert(feats, 1, featShowing)
+		end
+		featShowing = nil
+		featToken += 1
+		showNextFeat()
+	end
 	local old = root:FindFirstChild("Banner")
 	if old then
 		old:Destroy()
@@ -265,7 +302,193 @@ function NotifyController.levelUp(level: string)
 	end)
 end
 
--- "You fell!" with a countdown to the respawn, until the new character comes.
+-- How far up Combat.STREAKS a streak is: 1 is the first tier.
+local function streakTier(kills: number): number
+	local tier = 1
+	for i, streak in CombatConfig.STREAKS do
+		if kills >= streak.kills then
+			tier = i
+		end
+	end
+	return tier
+end
+
+-- Draws a feat on the plaque. The better the streak, the bigger it is.
+local function showFeat(feat: Feat)
+	featToken += 1
+	local token = featToken
+	if featCanvas then
+		featCanvas:Destroy()
+	end
+	featShowing = feat
+
+	local isStreak = feat.kind == Kinds.STREAK
+	local ink = if isStreak and feat.size >= 3 then Colors.goldLight else Colors.gold
+	local titleSize = if isStreak then 34 + feat.size * 9 else 34
+	local height = titleSize + 46
+	local canvas = group(root, UDim2.fromOffset(820, height), UDim2.fromScale(0.5, BANNER_Y), Vector2.new(0.5, 0.5))
+	canvas.Name = "Feat"
+	featCanvas = canvas
+
+	-- A streak is bare lettering over the fight; the others lie on a soft ribbon.
+	if not isStreak then
+		local ribbon = Instance.new("Frame")
+		ribbon.Size = UDim2.fromScale(1, 1)
+		ribbon.BackgroundColor3 = if feat.kind == Kinds.OATH then Colors.royalDark else Colors.crimsonDark
+		ribbon.BackgroundTransparency = 0.2
+		ribbon.BorderSizePixel = 0
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0),
+			NumberSequenceKeypoint.new(0.8, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = ribbon
+		ribbon.Parent = canvas
+	end
+
+	local title = Ui.label(canvas, feat.title, titleSize, Fonts.title, ink)
+	title.Size = UDim2.new(1, 0, 0, titleSize + 4)
+	title.Position = UDim2.fromOffset(0, 3)
+	title.TextWrapped = false
+	title.TextStrokeTransparency = 0.1
+	local sub = Ui.label(canvas, feat.subtitle, 24, Fonts.heavy, Colors.parchment)
+	sub.Size = UDim2.new(1, -120, 0, 32)
+	sub.Position = UDim2.fromOffset(60, titleSize + 8)
+	sub.TextStrokeTransparency = 0.2
+	sub.TextScaled = true -- a long omen shrinks to fit
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = 24
+	fit.Parent = sub
+
+	Ui.tween(canvas, Theme.Tween.fast, { GroupTransparency = 0 })
+	Ui.pulse(canvas, if isStreak then 0.12 * feat.size else 0.1)
+	local hold = if isStreak then STREAK_HOLD elseif feat.kind == Kinds.OATH then OATH_HOLD else OMEN_HOLD
+	task.delay(hold, function()
+		if token == featToken then
+			fadeAway(canvas)
+			featCanvas = nil
+			featShowing = nil
+			showNextFeat()
+		end
+	end)
+end
+
+-- Shows the next feat, once no banner or open panel is in its place.
+function showNextFeat()
+	if featShowing or #feats == 0 then
+		return
+	end
+	local now = os.clock()
+	local wait = if Modal.any() then 0.5 else bannerUntil - now
+	if wait > 0 then
+		featToken += 1
+		local token = featToken
+		task.delay(wait, function()
+			if token == featToken then
+				showNextFeat()
+			end
+		end)
+		return
+	end
+	local feat = table.remove(feats, 1) :: Feat
+	if now - feat.at > STALE_SECONDS[feat.kind] then
+		showNextFeat()
+	else
+		showFeat(feat)
+	end
+end
+
+-- Adds a feat, or folds it into one of its kind that is still waiting. A new
+-- streak tier replaces the last one at once, even on screen.
+local function addFeat(feat: Feat)
+	local showing = featShowing
+	if feat.kind == Kinds.STREAK and showing and showing.kind == Kinds.STREAK then
+		showFeat(feat)
+		return
+	end
+	for i, waiting in feats do
+		if waiting.kind == feat.kind then
+			if feat.kind == Kinds.OATH then
+				waiting.count += 1
+				waiting.amount += feat.amount
+				waiting.title = `{waiting.count} OATHS FULFILLED`
+				waiting.subtitle = `+{waiting.amount} Renown`
+			else
+				feats[i] = feat
+			end
+			return
+		end
+	end
+	table.insert(feats, feat)
+	showNextFeat()
+end
+
+function NotifyController.streak(name: string, kills: number)
+	addFeat({
+		kind = Kinds.STREAK,
+		title = name,
+		subtitle = `{kills} kills in a row`,
+		size = streakTier(kills),
+		count = 1,
+		amount = 0,
+		at = os.clock(),
+	})
+end
+
+function NotifyController.oath(text: string, renown: number)
+	addFeat({
+		kind = Kinds.OATH,
+		title = "OATH FULFILLED",
+		subtitle = `{text}  ·  +{renown} Renown`,
+		size = 1,
+		count = 1,
+		amount = renown,
+		at = os.clock(),
+	})
+end
+
+function NotifyController.omen(name: string, line: string)
+	addFeat({
+		kind = Kinds.OMEN,
+		title = name,
+		subtitle = line,
+		size = 1,
+		count = 1,
+		amount = 0,
+		at = os.clock(),
+	})
+end
+
+-- A quick flash just above the knight; several in a row count up in place.
+function NotifyController.perfect()
+	local now = os.clock()
+	perfects = if now - lastPerfect <= PERFECT_CHAIN then perfects + 1 else 1
+	lastPerfect = now
+	local old = root:FindFirstChild("Perfect")
+	if old then
+		old:Destroy()
+	end
+	local canvas = group(root, UDim2.fromOffset(420, 54), UDim2.fromScale(0.5, 0.45), Vector2.new(0.5, 0.5))
+	canvas.Name = "Perfect"
+	local text = if perfects > 1 then `PERFECT DODGE  x{perfects}` else "PERFECT DODGE"
+	local label = Ui.label(canvas, text, 32, Fonts.heavy, Colors.white)
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextStrokeColor3 = Colors.royalDark
+	label.TextStrokeTransparency = 0
+	canvas.GroupTransparency = 0
+	Ui.pulse(canvas, 0.3)
+	Ui.tween(canvas, Theme.Tween.slow, { Position = UDim2.fromScale(0.5, 0.41) })
+	task.delay(PERFECT_HOLD, function()
+		if canvas.Parent then
+			fadeAway(canvas)
+		end
+	end)
+end
+
+-- "You fell!" with a countdown to the respawn and the knight who could come,
+-- until the new character does.
 local function showFallen()
 	local old = root:FindFirstChild("Fallen")
 	if old then
@@ -297,12 +520,16 @@ local function showFallen()
 	sub.Position = UDim2.new(0.5, 0, 0, 92)
 	Ui.tween(canvas, Theme.Tween.slide, { GroupTransparency = 0 })
 	task.spawn(function()
-		for left = Balance.RESPAWN_SECONDS, 1, -1 do
-			if canvas.Parent == nil then
-				return
-			end
-			sub.Text = `Back in the fight in {left}…  Stay close to your soldiers!`
-			task.wait(1)
+		local guess = workspace:GetServerTimeNow() + Balance.RESPAWN_SECONDS -- until the server has said
+		while canvas.Parent and canvas.Name == "Fallen" do
+			local respawnAt = player:GetAttribute(RESPAWN_AT)
+			local rescuer = player:GetAttribute(RESCUER)
+			local left = (if typeof(respawnAt) == "number" then respawnAt else guess) - workspace:GetServerTimeNow()
+			local countdown = `Back in the fight in {math.max(1, math.ceil(left))}…`
+			sub.Text = if typeof(rescuer) == "string" and rescuer ~= ""
+				then `Sir {rescuer} can raise you!  {countdown}`
+				else `{countdown}  Stay close to your soldiers!`
+			task.wait(0.2)
 		end
 	end)
 end
@@ -344,10 +571,20 @@ function NotifyController.Start()
 			NotifyController.toast(text)
 		elseif kind == Kinds.LEVEL_UP then
 			NotifyController.levelUp(text)
+		elseif kind == Kinds.PERFECT then
+			NotifyController.perfect()
+		elseif kind == Kinds.STREAK then
+			local name, kills = Format.splitBanner(text)
+			NotifyController.streak(name, tonumber(kills) or 0)
+		elseif kind == Kinds.OATH then
+			local goal, renown = Format.splitBanner(text)
+			NotifyController.oath(goal, tonumber(renown) or 0)
+		elseif kind == Kinds.OMEN then
+			local name, line = Format.splitBanner(text)
+			NotifyController.omen(name, line or "")
 		end
 	end)
 
-	local player = Players.LocalPlayer
 	player.CharacterAdded:Connect(watchCharacter)
 	if player.Character then
 		task.spawn(watchCharacter, player.Character)

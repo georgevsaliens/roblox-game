@@ -1,11 +1,11 @@
 --!strict
--- A guided first game, client-only and remembered for the session. One
--- objective at a time shows on a dark card at the left; a gold beam from
--- the knight to a bobbing marker points at where to go. Steps: go out the
--- sally port, swing at invaders in wave 1, build on a wall pad, hire a
--- soldier. Between going out and the wave, the card says to wait at the bridge. Contextual tips (new weapon, damaged gate, ladders, princess in
--- danger) show once each when they apply, also for knights who joined after
--- wave 3 (who skip the steps).
+-- A guided first game, client-only and remembered for the session. One lesson
+-- at a time shows on a dark card at the left; a gold beam from the knight to a
+-- bobbing marker points at where to go. logic/Tutorial decides which lesson
+-- shows and when; this senses what is going on and what the knight has done,
+-- words the lesson for their device and draws it. Contextual tips (new weapon,
+-- damaged gate, ladders, princess in danger) show once each when they apply,
+-- also for knights who need no lessons.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +15,8 @@ local Remotes = require(Shared.Remotes)
 local StateNames = require(Shared.config.StateNames)
 local MapLayout = require(Shared.config.MapLayout)
 local Weapons = require(Shared.config.Weapons)
+local Armor = require(Shared.config.Armor)
+local CombatConfig = require(Shared.config.Combat)
 local Tutorial = require(Shared.logic.Tutorial)
 local InputWords = require(Shared.logic.InputWords)
 local ShopRules = require(Shared.logic.ShopRules)
@@ -23,22 +25,39 @@ local Theme = require(script.Parent.Parent.ui.Theme)
 local Ui = require(script.Parent.Parent.ui.Ui)
 local State = require(script.Parent.Parent.ui.State)
 local Input = require(script.Parent.Parent.ui.Input)
+local Modal = require(script.Parent.Parent.ui.Modal)
+local HudController = require(script.Parent.HudController)
 local ShopController = require(script.Parent.ShopController)
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local Phases = StateNames.Phases
 
-local CHECK_SECONDS = 1.6 -- how long the check mark shows before the next step
+-- What to press for each action, by device: the one place these are written.
+type Words = { KeyboardAndMouse: string, Touch: string, Gamepad: string }
+local SWING: Words = { KeyboardAndMouse = "Hold click", Touch = "Hold your finger down", Gamepad = "Hold R2" }
+local DODGE: Words = { KeyboardAndMouse = "Press Q", Touch = "Tap DODGE", Gamepad = "Press B" }
+local FURY: Words = { KeyboardAndMouse = "Press R", Touch = "Tap FURY", Gamepad = "Press L2" }
+local EARLY: Words = { KeyboardAndMouse = "Press V", Touch = "Tap the START button", Gamepad = "Press D-pad up" }
+
 local TIP_SECONDS = 8
 local TICK_SECONDS = 0.25
 local CARD_WIDTH = 325
 local CARD_X = 16
+local MIN_TEXT_PX = 12 -- smallest text on a small screen, in real pixels
 local MARKER_HEIGHT = 6
--- Where a new knight waits for wave 1: the castle end of the bridge.
+local FOE_NEAR = 35 -- studs at which an invader is near enough to talk of swinging
+local WINDUP_NEAR = 14 -- and at which its raised weapon is meant for this knight
+local DANGER_SECONDS = 1 -- a wind-up counts as danger this long
+local SWING_KILLS = 3 -- this many kills show a knight can swing
+-- Where a new knight waits for wave 1: the castle end of the bridge. Once the
+-- wave is on they go on over it, to where the roads from the camps meet.
 local BRIDGE_END = Vector3.new(0, MapLayout.BRIDGE_DECK_Y + 1, MapLayout.BRIDGE.maxZ + 4)
+local BRIDGE_FAR = Vector3.new(0, MapLayout.BRIDGE_DECK_Y + 1, MapLayout.BRIDGE.minZ - 6)
 
 type Objective = { title: string, body: string, target: Vector3? }
+-- An urgent tip takes the card from a lesson; another waits for a free card.
+type Tip = { objective: Objective, urgent: boolean, stillTrue: (() -> boolean)? }
 
 local TutorialController = {}
 
@@ -47,6 +66,7 @@ local player = State.player
 -- Built in Init
 local uiScale: UIScale
 local card: Frame
+local content: Frame
 local titleLabel: TextLabel
 local bodyLabel: TextLabel
 local check: TextLabel
@@ -58,18 +78,23 @@ local marker: BillboardGui
 
 -- Progress
 local folder: Instance? = nil
-local stepIndex = 1 -- index into Tutorial.STEPS; past the end = steps finished
-local stepShown = false
-local stepDoneAt: number? = nil -- os.clock() when the shown step was completed
-local lastDoneWave = 0
-local killsAtShow = 0
-local shopOpenedDuringStep = false
+local lessons = Tutorial.new(0)
+local dangerUntil = 0
+local lastValour = 0
+local lastPhase = ""
+local lastSecondsLeft = 0
+local shopGlows = false
 local tipsShown: { [string]: boolean } = {}
-local tipQueue: { Objective } = {}
+local tipQueue: { Tip } = {}
 local tipEndsAt = 0
-local currentTip: Objective? = nil
+local currentTip: Tip? = nil
 local cardVisible = false
 local rootAttachment: Attachment? = nil
+
+local function word(words: Words): string
+	local kind = Input.kind()
+	return if kind == "Touch" then words.Touch elseif kind == "Gamepad" then words.Gamepad else words.KeyboardAndMouse
+end
 
 local function point(p: MapLayout.Point, lift: number?): Vector3
 	return Vector3.new(p.x, p.y + (lift or 0), p.z)
@@ -85,10 +110,6 @@ end
 
 local function capitalise(text: string): string
 	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
-end
-
-local function stepsFinished(): boolean
-	return stepIndex > #Tutorial.STEPS
 end
 
 local function rootPart(): BasePart?
@@ -110,15 +131,6 @@ local function buildPads(): { BasePart }
 	return pads
 end
 
-local function anyPadBuilt(): boolean
-	for _, pad in buildPads() do
-		if State.string(pad, "Built", "") ~= "" then
-			return true
-		end
-	end
-	return false
-end
-
 -- The empty road pad nearest the knight (or nearest the spawn while dead).
 local function nearestEmptyFieldPad(): Vector3?
 	local from = rootPart()
@@ -137,50 +149,100 @@ local function nearestEmptyFieldPad(): Vector3?
 	return best
 end
 
--- The objective text for a step, worded for the current device.
+-- The best thing in the shop a knight could buy now: the dearest weapon they
+-- lack, else the next armour.
+local function affordable(wave: number, gold: number): (string?, number)
+	local unlocked = math.max(wave, 1)
+	local owned = `,{State.string(player, StateNames.OWNED_WEAPONS, "")},`
+	local name: string? = nil
+	local price = 0
+	for _, weapon in Weapons do
+		if
+			weapon.unlockWave <= unlocked
+			and weapon.price > price
+			and weapon.price <= gold
+			and not string.find(owned, `,{weapon.id},`, 1, true)
+		then
+			name = weapon.name
+			price = weapon.price
+		end
+	end
+	if not name then
+		local nextTier = State.number(player, StateNames.ARMOR_TIER, 0) + 1
+		for _, armor in Armor do
+			if armor.tier == nextTier and armor.unlockWave <= unlocked and armor.price <= gold then
+				return armor.name, armor.price
+			end
+		end
+	end
+	return name, price
+end
+
+local function openShop(): string
+	local key = InputWords.shopKey(Input.kind())
+	return if key == "" then "Open the SHOP" else `Open the SHOP ({key})`
+end
+
+-- The text for a lesson, worded for the current device.
 local function objectiveFor(step: Tutorial.Step): Objective
-	local kind = Input.kind()
+	local wave = stateNumber(StateNames.WAVE, 0)
 	if step == "sally" then
 		return {
 			title = "Defend Princess Elara!",
-			body = "The Black Banner is coming. Follow the gold beam out of the SALLY PORT, the small door in the wall.",
+			body = "Follow the gold beam out to the fight.",
 			target = point(MapLayout.SALLY_PORT_INSIDE),
-		}
-	elseif step == "swing" then
-		return {
-			title = `{InputWords.attack(kind)} to swing your sword!`,
-			body = "Strike the invaders before they reach the gate.",
 		}
 	elseif step == "build" then
 		return {
-			title = "Build a defence",
-			body = `Follow the beam to a gold-marked pad on the road and {InputWords.interact(kind)} to lay Caltrops. They slow and wound invaders.`,
+			title = "Lay a trap",
+			body = `Follow the beam to the gold pad and {InputWords.interact(Input.kind())}. Spikes slow the horde.`,
 			target = nearestEmptyFieldPad(),
+		}
+	elseif step == "meet" then
+		-- A respawn can put a knight back inside. Never point through the gate.
+		local root = rootPart()
+		if root and root.Position.Z >= MapLayout.WALL.minZ then
+			return objectiveFor("sally")
+		elseif phase() == Phases.WAVE then
+			return { title = "Here they come!", body = "Meet them at the far end of the bridge.", target = BRIDGE_FAR }
+		end
+		return { title = "Hold the bridge", body = "They come this way. Get ready!", target = BRIDGE_END }
+	elseif step == "swing" then
+		return {
+			title = `{word(SWING)} to keep swinging!`,
+			body = "Every third hit in a row is a big FINISHER.",
+		}
+	elseif step == "dodge" then
+		return {
+			title = `{word(DODGE)} to dodge!`,
+			body = "Roll as a foe swings, or off marked ground. Then hit back harder!",
+		}
+	elseif step == "fury" then
+		return {
+			title = "Raven's Fury is ready!",
+			body = `{word(FURY)} to blast every foe around you.`,
+		}
+	elseif step == "arm" then
+		local name, price = affordable(wave, State.number(player, StateNames.GOLD, 0))
+		return {
+			title = "Arm yourself",
+			body = if name
+				then `{openShop()}: you can afford the {name} ({price} gold).`
+				else `{openShop()} and buy something stronger.`,
+		}
+	elseif step == "hire" then
+		return {
+			title = "Hire a soldier",
+			body = `{openShop()}, then SOLDIERS. They fight beside you.`,
 		}
 	end
 	return {
-		title = "Hire soldiers",
-		body = "Open the SHOP and hire a Militia Spearman. Soldiers follow you and fight beside you.",
+		title = "Ready? Start early!",
+		body = `{word(EARLY)} to call the wave now for extra gold.`,
 	}
 end
 
--- Whether the shown step's goal is met.
-local function stepComplete(step: Tutorial.Step): boolean
-	if Tutorial.endsWithPhase(step, phase()) then
-		return true
-	end
-	if step == "sally" then
-		local part = rootPart()
-		return part ~= nil and part.Position.Z < MapLayout.WALL.minZ
-	elseif step == "swing" then
-		return State.number(player, StateNames.KILLS, 0) > killsAtShow
-	elseif step == "build" then
-		return anyPadBuilt()
-	end
-	return shopOpenedDuringStep
-end
-
-local function queueTip(id: string, tip: Objective)
+local function queueTip(id: string, tip: Tip)
 	if tipsShown[id] then
 		return
 	end
@@ -206,15 +268,21 @@ local function setTarget(target: Vector3?)
 	end
 end
 
-local function showCard(objective: Objective, done: boolean, isStep: boolean)
-	if titleLabel.Text ~= objective.title or bodyLabel.Text ~= objective.body then
+-- Where the card rests, and where it hides. BoonController keeps clear of it.
+local function cardPlace(hidden: boolean): UDim2
+	return UDim2.new(0, if hidden then -CARD_WIDTH - 40 else CARD_X, 0.3, 0)
+end
+
+local function showCard(objective: Objective, done: boolean, step: Tutorial.Step?)
+	-- A done lesson keeps the words it was done with.
+	if not (done and cardVisible) and (titleLabel.Text ~= objective.title or bodyLabel.Text ~= objective.body) then
 		titleLabel.Text = objective.title
 		bodyLabel.Text = objective.body
 		if cardVisible then
 			Ui.pulse(card, 0.05)
 		end
 	end
-	skipButton.Visible = isStep
+	skipButton.Visible = step ~= nil and not done
 	if done and not check.Visible then
 		check.Visible = true
 		Ui.pulse(check, 0.6)
@@ -224,9 +292,10 @@ local function showCard(objective: Objective, done: boolean, isStep: boolean)
 	if not cardVisible then
 		cardVisible = true
 		card.Visible = true
-		card.Position = UDim2.new(0, -CARD_WIDTH - 40, 0.3, 0)
-		Ui.tween(card, Theme.Tween.slide, { Position = UDim2.new(0, CARD_X, 0.3, 0) })
+		card.Position = cardPlace(true)
+		Ui.tween(card, Theme.Tween.slide, { Position = cardPlace(false) })
 	end
+	HudController.coverOaths(true)
 	setTarget(if done then nil else objective.target)
 end
 
@@ -234,20 +303,14 @@ local function hideCard()
 	setTarget(nil)
 	if cardVisible then
 		cardVisible = false
-		local tween = Ui.tween(card, Theme.Tween.normal, { Position = UDim2.new(0, -CARD_WIDTH - 40, 0.3, 0) })
+		HudController.coverOaths(false)
+		local tween = Ui.tween(card, Theme.Tween.normal, { Position = cardPlace(true) })
 		tween.Completed:Once(function()
 			if not cardVisible then
 				card.Visible = false
 			end
 		end)
 	end
-end
-
-local function finishSteps()
-	stepIndex = #Tutorial.STEPS + 1
-	stepShown = false
-	stepDoneAt = nil
-	ShopController.highlight(false)
 end
 
 -- Checks the contextual tips that depend on run state.
@@ -257,85 +320,140 @@ local function checkTips()
 	local gateMax = stateNumber(StateNames.GATE_MAX_HEALTH, 1)
 	if currentPhase == Phases.PREPARE and gateMax > 0 and gate / gateMax < 0.5 then
 		queueTip("gate", {
-			title = "The gate is damaged!",
-			body = `{capitalise(InputWords.interact(Input.kind()))} at the gate to repair it.`,
-			target = point(MapLayout.GATE_INSIDE, 3),
+			urgent = true,
+			objective = {
+				title = "The gate is damaged!",
+				body = `{capitalise(InputWords.interact(Input.kind()))} at the gate to repair it.`,
+				target = point(MapLayout.GATE_INSIDE, 3),
+			},
 		})
 	end
 	local princess = stateNumber(StateNames.PRINCESS_HEALTH, 1)
 	local princessMax = stateNumber(StateNames.PRINCESS_MAX_HEALTH, 1)
 	if currentPhase == Phases.WAVE and princessMax > 0 and princess / princessMax < 0.5 then
 		queueTip("princess", {
-			title = "Protect the Princess!",
-			body = "Invaders are attacking Princess Elara. Hurry back and fight them off!",
-			target = point(MapLayout.PRINCESS, 3),
+			urgent = true,
+			objective = {
+				title = "Protect the Princess!",
+				body = "Invaders are attacking Princess Elara. Hurry back and fight them off!",
+				target = point(MapLayout.PRINCESS, 3),
+			},
 		})
 	end
 end
 
--- One update: advance the steps, pick what the card shows, aim the beam.
+-- Looks at the invaders around the knight: whether one is near, and whether one
+-- close by is winding up a blow.
+local function senseFoes(wave: number): boolean
+	local root = rootPart()
+	local invaders = workspace:FindFirstChild("Invaders")
+	if not root or not invaders then
+		return false
+	end
+	local near = false
+	local serverNow = workspace:GetServerTimeNow()
+	for _, invader in invaders:GetChildren() do
+		local body = invader:FindFirstChild("HumanoidRootPart")
+		if body and body:IsA("BasePart") then
+			local distance = (body.Position - root.Position).Magnitude
+			near = near or distance <= FOE_NEAR
+			if wave >= 2 and distance <= WINDUP_NEAR and State.number(invader, "Windup", 0) > serverNow then
+				dangerUntil = os.clock() + DANGER_SECONDS
+			end
+		end
+	end
+	return near
+end
+
+-- Tells the lessons what the knight has done, as far as the replicated state shows.
+local function noticeDeeds(now: number, currentPhase: string, foeNear: boolean)
+	local root = rootPart()
+	local fighting = currentPhase == Phases.WAVE and foeNear
+	if fighting or (root and root.Position.Z < MapLayout.WALL.minZ) then
+		Tutorial.did(lessons, "sally", now)
+	end
+	if fighting then
+		Tutorial.did(lessons, "meet", now)
+	end
+	if State.number(player, StateNames.KILLS, 0) >= SWING_KILLS then
+		Tutorial.did(lessons, "swing", now)
+	end
+	if State.number(player, StateNames.DODGE_READY_AT, 0) > workspace:GetServerTimeNow() then
+		Tutorial.did(lessons, "dodge", now)
+	end
+	local valour = State.number(player, StateNames.VALOUR, 0)
+	if lastValour >= CombatConfig.VALOUR_MAX and valour < lastValour and currentPhase == Phases.WAVE then
+		Tutorial.did(lessons, "fury", now)
+	end
+	lastValour = valour
+	if
+		State.number(player, StateNames.ARMOR_TIER, 0) > 0
+		or string.find(State.string(player, StateNames.OWNED_WEAPONS, ""), ",", 1, true)
+	then
+		Tutorial.did(lessons, "arm", now)
+	end
+	-- The break ended with time left: every knight asked for it.
+	if lastPhase == Phases.PREPARE and currentPhase == Phases.WAVE and lastSecondsLeft > 2 then
+		Tutorial.did(lessons, "early", now)
+	end
+	lastPhase = currentPhase
+end
+
+-- One update: move the lessons on, pick what the card shows, aim the beam.
 local function tick()
 	local now = os.clock()
 	local currentPhase = phase()
 	local wave = stateNumber(StateNames.WAVE, 0)
+	local gold = State.number(player, StateNames.GOLD, 0)
+	local foeNear = senseFoes(wave)
+	local panelOpen = Modal.any()
 
 	checkTips()
-
-	-- Main steps
-	local stepObjective: Objective? = nil
-	if not stepsFinished() then
-		local step = Tutorial.STEPS[stepIndex]
-		if stepDoneAt then
-			if now - stepDoneAt >= CHECK_SECONDS then
-				ShopController.highlight(false)
-				stepIndex += 1
-				stepShown = false
-				stepDoneAt = nil
-				lastDoneWave = wave
-			else
-				stepObjective = objectiveFor(step)
-			end
-		elseif stepShown then
-			if stepComplete(step) then
-				stepDoneAt = now
-			end
-			stepObjective = objectiveFor(step)
-		elseif Tutorial.canShow(step, currentPhase, wave, lastDoneWave) then
-			stepShown = true
-			killsAtShow = State.number(player, StateNames.KILLS, 0)
-			shopOpenedDuringStep = false
-			ShopController.highlight(step == "hire")
-			stepObjective = objectiveFor(step)
-		end
+	if Tutorial.isVeteran(State.number(player, StateNames.BEST_WAVE, 0), wave) then
+		Tutorial.finish(lessons)
+	end
+	noticeDeeds(now, currentPhase, foeNear)
+	lastSecondsLeft = math.max(0, stateNumber(StateNames.PHASE_ENDS_AT, 0) - workspace:GetServerTimeNow())
+	local step, done = Tutorial.update(lessons, {
+		phase = currentPhase,
+		wave = wave,
+		secondsLeft = lastSecondsLeft,
+		panelOpen = panelOpen,
+		foeNear = foeNear,
+		danger = now < dangerUntil,
+		valourFull = State.number(player, StateNames.VALOUR, 0) >= CombatConfig.VALOUR_MAX,
+		gold = gold,
+		padFree = nearestEmptyFieldPad() ~= nil,
+		canArm = affordable(wave, gold) ~= nil,
+	}, now)
+	local glow = (step == "arm" or step == "hire") and not done
+	if glow ~= shopGlows then
+		shopGlows = glow
+		ShopController.highlight(glow)
 	end
 
-	-- Between going out and wave 1, keep the card up and point at the bridge.
-	if not stepObjective and not stepsFinished() and Tutorial.STEPS[stepIndex] == "swing" then
-		local wait: Objective = {
-			title = "Wait at the bridge",
-			body = "The invaders cross the bridge when the wave starts. Stand on this side and get ready!",
-			target = BRIDGE_END,
-		}
-		-- A respawn or an early spawn outside the walls can advance the
-		-- lesson before the player is actually out. Never point through the gate.
-		local root = rootPart()
-		stepObjective = if root and root.Position.Z >= MapLayout.WALL.minZ then objectiveFor("sally") else wait
-	end
-
-	-- Tips take the card for a few seconds, then the step comes back.
+	-- Tips take the card for a few seconds, then the lesson comes back.
 	if currentTip and now >= tipEndsAt then
 		currentTip = nil
 	end
-	if not currentTip and #tipQueue > 0 then
-		currentTip = table.remove(tipQueue, 1)
-		tipEndsAt = now + TIP_SECONDS
+	if not currentTip and not panelOpen then
+		for i, tip in tipQueue do
+			if tip.urgent or not step then
+				table.remove(tipQueue, i)
+				if tip.stillTrue == nil or tip.stillTrue() then
+					currentTip = tip
+					tipEndsAt = now + TIP_SECONDS
+				end
+				break
+			end
+		end
 	end
 
 	local tip = currentTip
-	if tip then
-		showCard(tip, false, false)
-	elseif stepObjective then
-		showCard(stepObjective, stepDoneAt ~= nil, true)
+	if tip and not panelOpen then
+		showCard(tip.objective, false, nil)
+	elseif step and not panelOpen then
+		showCard(objectiveFor(step), done, step)
 	else
 		hideCard()
 	end
@@ -358,7 +476,7 @@ local function buildCard(root: Frame)
 	card.Name = "TutorialCard"
 	card.Size = UDim2.fromOffset(CARD_WIDTH, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
-	card.Position = UDim2.new(0, -CARD_WIDTH - 40, 0.3, 0)
+	card.Position = cardPlace(true)
 	card.BackgroundColor3 = Colors.white
 	card.BackgroundTransparency = 0.19
 	card.BorderSizePixel = 0
@@ -370,7 +488,7 @@ local function buildCard(root: Frame)
 
 	-- The text stacks in an inner frame so the check mark can sit outside the
 	-- list layout, in the card's top-right corner.
-	local content = Instance.new("Frame")
+	content = Instance.new("Frame")
 	content.Name = "Content"
 	content.BackgroundTransparency = 1
 	content.Size = UDim2.fromScale(1, 0)
@@ -380,11 +498,6 @@ local function buildCard(root: Frame)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	content.Parent = card
-
-	local heading = Ui.label(content, "OBJECTIVE", 16, Fonts.heavy, Colors.gold)
-	heading.LayoutOrder = 1
-	heading.TextStrokeTransparency = 1
-	heading.TextXAlignment = Enum.TextXAlignment.Left
 
 	titleLabel = Ui.label(content, "", 26, Fonts.title, Colors.goldLight)
 	titleLabel.LayoutOrder = 2
@@ -403,13 +516,8 @@ local function buildCard(root: Frame)
 	skipButton = Instance.new("TextButton")
 	skipButton.LayoutOrder = 4
 	skipButton.BackgroundTransparency = 1
-	skipButton.Text = "Skip tutorial"
-	skipButton.TextSize = 16
 	skipButton.FontFace = Fonts.body
 	skipButton.TextColor3 = Colors.gold
-	skipButton.TextXAlignment = Enum.TextXAlignment.Right
-	skipButton.Size = UDim2.new(1, 0, 0, 24)
-	skipButton.Parent = content
 
 	check = Ui.label(card, "✓", 34, Fonts.heavy, Colors.white)
 	check.Name = "Check"
@@ -490,30 +598,67 @@ function TutorialController.Init()
 	buildPointer()
 end
 
-function TutorialController.Start()
-	skipButton.Activated:Connect(finishSteps)
-	local function sizeSkip()
-		skipButton.Text = if Input.kind() == "KeyboardAndMouse"
-			then "Hold Alt for cursor  ·  Skip tutorial"
-			else "Skip tutorial"
-		skipButton.Size = UDim2.new(1, 0, 0, Ui.touchHeight(uiScale, 24))
-	end
-	Input.onChanged(sizeSkip)
-	uiScale:GetPropertyChangedSignal("Scale"):Connect(sizeSkip)
-	sizeSkip()
+-- Text stays readable on a small screen; on touch the Skip button is a corner of
+-- the card rather than a line of its own, which would be too tall.
+local function layoutCard()
+	local scale = math.max(uiScale.Scale, 0.01)
+	local small = math.ceil(MIN_TEXT_PX / scale)
+	local touch = Input.isTouch()
+	local corner = Ui.touchHeight(uiScale, 24)
+	bodyLabel.TextSize = math.max(19, small)
+	titleLabel.TextSize = math.max(26, small + 3)
+	titleLabel.Size = UDim2.new(1, if touch then 16 - corner else -30, 0, 0)
+	skipButton.TextSize = math.max(16, small)
+	skipButton.Text = if Input.kind() == "KeyboardAndMouse"
+		then "Hold Alt for cursor  ·  Skip tutorial"
+		else (if touch then "Skip" else "Skip tutorial")
+	skipButton.TextXAlignment = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Right
+	skipButton.AnchorPoint = if touch then Vector2.new(1, 0) else Vector2.zero
+	skipButton.Position = UDim2.fromScale(if touch then 1 else 0, 0)
+	skipButton.Size = if touch then UDim2.fromOffset(corner, corner) else UDim2.new(1, 0, 0, 24)
+	skipButton.Parent = if touch then card else content
+end
 
-	ShopController.onOpened(function()
-		if stepShown and Tutorial.STEPS[stepIndex] == "hire" then
-			shopOpenedDuringStep = true
-		end
+function TutorialController.Start()
+	skipButton.Activated:Connect(function()
+		Tutorial.finish(lessons)
 	end)
+	Input.onChanged(layoutCard)
+	uiScale:GetPropertyChangedSignal("Scale"):Connect(layoutCard)
+	layoutCard()
 
 	Remotes.Notify.OnClientEvent:Connect(function(kind: unknown, text: unknown)
-		if kind == StateNames.Notify.ALERT and typeof(text) == "string" and string.find(text, "Ladder", 1, true) then
+		if typeof(text) ~= "string" then
+			return
+		end
+		if kind == StateNames.Notify.ALERT and string.find(text, "Ladder", 1, true) then
 			queueTip("ladder", {
-				title = "Ladders! Guard the side walls",
-				body = "Invaders are climbing the side walls. Go up and knock them down!",
+				urgent = true,
+				objective = {
+					title = "Ladders! Guard the side walls",
+					body = "Invaders are climbing the side walls. Go up and knock them down!",
+				},
 			})
+		elseif kind == StateNames.Notify.TOAST and string.find(text, " built!", 1, true) then
+			-- DefenseService says this only to the knight who built.
+			Tutorial.did(lessons, "build", os.clock())
+		end
+	end)
+	Remotes.HitFeedback.OnClientEvent:Connect(function(_, _, kind: unknown)
+		if kind == "finisher" then
+			Tutorial.did(lessons, "swing", os.clock())
+		end
+	end)
+	Remotes.Telegraph.OnClientEvent:Connect(function(position: unknown, radius: unknown, seconds: unknown)
+		local root = rootPart()
+		if
+			root
+			and typeof(position) == "Vector3"
+			and typeof(radius) == "number"
+			and typeof(seconds) == "number"
+			and (position - root.Position).Magnitude <= radius + WINDUP_NEAR
+		then
+			dangerUntil = math.max(dangerUntil, os.clock() + math.max(seconds, DANGER_SECONDS))
 		end
 	end)
 
@@ -527,9 +672,17 @@ function TutorialController.Start()
 	task.spawn(function()
 		local gameState = State.waitForFolder()
 		folder = gameState
-		if Tutorial.skipsSteps(State.number(gameState, StateNames.WAVE, 0)) then
-			finishSteps()
-		end
+		lessons = Tutorial.new(State.number(gameState, StateNames.WAVE, 0))
+
+		-- The knight hired a soldier: there is one more while their shop is open.
+		local troops = State.number(gameState, StateNames.MELEE_TROOPS, 0)
+		State.watch(gameState, { StateNames.MELEE_TROOPS }, function()
+			local before = troops
+			troops = State.number(gameState, StateNames.MELEE_TROOPS, 0)
+			if troops > before and ShopController.isOpen() then
+				Tutorial.did(lessons, "hire", os.clock())
+			end
+		end)
 
 		-- A weapon that unlocks this wave gets a tip.
 		State.watch(gameState, { StateNames.WAVE }, function()
@@ -547,8 +700,20 @@ function TutorialController.Start()
 					table.insert(offers, `{name} ({prices[name]} gold)`)
 				end
 				queueTip(`weapon{wave}`, {
-					title = "New weapon!",
-					body = `In the SHOP now: {table.concat(offers, " and ")}. Save your gold for it!`,
+					urgent = false,
+					objective = {
+						title = "New weapon!",
+						body = `In the SHOP now: {table.concat(offers, " and ")}. Save your gold for it!`,
+					},
+					stillTrue = function()
+						local owned = `,{State.string(player, StateNames.OWNED_WEAPONS, "")},`
+						for _, weapon in Weapons do
+							if table.find(names, weapon.name) and not string.find(owned, `,{weapon.id},`, 1, true) then
+								return true
+							end
+						end
+						return false
+					end,
 				})
 			end
 		end)

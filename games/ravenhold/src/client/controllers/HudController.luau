@@ -1,10 +1,11 @@
 --!strict
 -- The always-on HUD. Top centre: wave, phase line with countdown, the PRINCESS
--- and GATE bars, a boss bar while a boss is out, and the START WAVE vote
--- button during Prepare. Top left: gold, level with XP bar, kills. Top right:
--- how many knights are here and how much bigger and tougher that makes the
--- horde. Bottom centre: the player's own health (Roblox's bar is hidden).
+-- and GATE bars, a boss bar while a boss is out and the wave's omen. Right: the
+-- vote button that starts the wave early, with the gold it pays. Top left:
+-- gold, level with XP bar, kills, rank, and today's oaths. Top right: how many
+-- knights are here and how much bigger and tougher that makes the horde. Bottom centre: the player's own health (Roblox's bar is hidden).
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
@@ -13,12 +14,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local StateNames = require(Shared.config.StateNames)
 local Balance = require(Shared.config.Balance)
+local OathConfig = require(Shared.config.Oaths)
+local Omens = require(Shared.config.Omens)
 local Format = require(Shared.logic.Format)
+local Oaths = require(Shared.logic.Oaths)
+local Renown = require(Shared.logic.Renown)
 
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Ui = require(script.Parent.Parent.ui.Ui)
 local State = require(script.Parent.Parent.ui.State)
 local Input = require(script.Parent.Parent.ui.Input)
+local Modal = require(script.Parent.Parent.ui.Modal)
 
 local Shop = require(script.Parent.ShopController)
 local Colors = Theme.Colors
@@ -31,6 +37,17 @@ local PRINCESS_DANGER = 0.3
 local GATE_COLOR = Color3.fromRGB(168, 124, 61)
 local HEALTH_LOW = 0.3
 local GAIN_DEDUPE_SECONDS = 0.5
+local MIN_TEXT_PX = 12 -- smallest text of the newer lines on a small screen, in real pixels
+local SMALL_SCALE = 0.75 -- a screen this small folds the oaths away during a wave
+local BELOW_BARS_Y = 110 -- the boss bar goes here
+local BELOW_BOSS_Y = 164
+local OMEN_SQUEEZED = 21 -- the boon cards start at 132
+local BUTTON_WIDTH = 240 -- BoonController keeps this much clear on the right
+
+local omens: { [string]: Omens.Omen } = {}
+for _, omen in Omens do
+	omens[omen.id] = omen
+end
 
 local HudController = {}
 
@@ -54,6 +71,12 @@ local goldRow: Frame
 local levelBadge: TextLabel
 local xpBar: Ui.Bar
 local killsLabel: TextLabel
+local rankLabel: TextLabel
+local omenGroup: Frame
+local omenName: TextLabel
+local omenLine: TextLabel
+local oathGroup: Frame
+local oathRows: { TextLabel } = {}
 local hordeLabel: TextLabel
 local healthBar: Ui.Bar
 
@@ -64,6 +87,7 @@ local lastGold: number? = nil
 local lastGainText = ""
 local lastGainAt = 0
 local inDanger = false
+local oathsCovered = false
 
 local function stateNumber(name: string, default: number): number
 	return if folder then State.number(folder, name, default) else default
@@ -71,6 +95,11 @@ end
 
 local function stateString(name: string, default: string): string
 	return if folder then State.string(folder, name, default) else default
+end
+
+-- A text size that stays readable when the whole HUD is scaled down.
+local function legible(size: number): number
+	return math.max(size, math.ceil(MIN_TEXT_PX / math.max(uiScale.Scale, 0.01)))
 end
 
 -- A small caption above a bar: glyph plus name.
@@ -129,6 +158,19 @@ local function buildTopCentre()
 	bossBar = Ui.bar(bossGroup, UDim2.new(1, 0, 0, 22), Colors.crimson, 16)
 	bossBar.frame.Position = UDim2.fromOffset(0, 26)
 
+	omenGroup =
+		Ui.box(centre, UDim2.fromOffset(CENTER_WIDTH, 90), UDim2.new(0.5, 0, 0, BELOW_BARS_Y), Vector2.new(0.5, 0))
+	omenGroup.Name = "Omen"
+	omenGroup.Visible = false
+	Ui.list(omenGroup, Enum.FillDirection.Vertical, 0).VerticalAlignment = Enum.VerticalAlignment.Top
+	omenName = Ui.label(omenGroup, "", 26, Fonts.title, Colors.goldLight)
+	omenName.LayoutOrder = 1
+	omenName.TextStrokeTransparency = 0.2
+	omenLine = Ui.label(omenGroup, "", 18, Fonts.body, Colors.parchment)
+	omenLine.LayoutOrder = 2
+	omenLine.AutomaticSize = Enum.AutomaticSize.Y
+	omenLine.TextStrokeTransparency = 0.3
+
 	-- On the right under the SHOP button, out of the knight's view ahead.
 	startButton = Ui.button(root, "START WAVE", 24, "gold")
 	startButton.Name = "StartWave"
@@ -162,9 +204,31 @@ local function buildTopLeft()
 	xpBar.frame.Position = UDim2.fromOffset(72, 6)
 
 	killsLabel = Ui.label(left, "0 kills", 22, Fonts.heavy, Colors.parchment)
-	killsLabel.Size = UDim2.fromOffset(250, 26)
+	killsLabel.Size = UDim2.fromOffset(110, 26)
 	killsLabel.Position = UDim2.fromOffset(0, 80)
 	killsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+	rankLabel = Ui.label(left, "", 17, Fonts.body, Colors.goldLight)
+	rankLabel.Size = UDim2.fromOffset(200, 26)
+	rankLabel.Position = UDim2.fromOffset(114, 80)
+	rankLabel.TextXAlignment = Enum.TextXAlignment.Left
+	rankLabel.TextWrapped = false
+
+	oathGroup = Ui.box(left, UDim2.fromOffset(300, 0), UDim2.fromOffset(0, 112))
+	oathGroup.Name = "Oaths"
+	oathGroup.AutomaticSize = Enum.AutomaticSize.Y
+	oathGroup.Visible = false
+	local list = Ui.list(oathGroup, Enum.FillDirection.Vertical, 0)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	list.VerticalAlignment = Enum.VerticalAlignment.Top
+	for i = 0, OathConfig.PER_DAY do
+		local row = Ui.label(oathGroup, if i == 0 then "TODAY'S OATHS" else "", 16, Fonts.body, Colors.gold)
+		row.LayoutOrder = i
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextWrapped = false
+		row.TextStrokeTransparency = 0.3
+		oathRows[i] = row
+	end
 end
 
 local function buildTopRight()
@@ -239,19 +303,79 @@ local function refreshStartButton()
 		Ui.pulse(startButton, 0.2)
 	end
 	startButton.Visible = show
+	if not show then
+		return
+	end
 	local votes = math.floor(stateNumber(StateNames.SKIP_VOTES, 0))
 	local knights = math.max(1, math.floor(stateNumber(StateNames.KNIGHTS, 1)))
 	if votedThisBreak then
-		startButton.Text = `Waiting for others…  ({votes}/{knights})`
-		startButton.TextSize = 18
+		startButton.Text = `Waiting for others…\n({votes}/{knights})`
+		startButton.TextSize = legible(18)
 		Ui.styleButton(startButton, "dim")
 	else
-		local key = if Input.kind() == "KeyboardAndMouse" then "[V]  " else ""
-		startButton.Text = `{key}START WAVE  ({votes}/{knights})`
-		startButton.TextSize = 21
+		local secondsLeft = math.max(0, stateNumber(StateNames.PHASE_ENDS_AT, 0) - workspace:GetServerTimeNow())
+		local gold = math.floor(secondsLeft * Balance.EARLY_START_GOLD)
+		local kind = Input.kind()
+		local key = if kind == "KeyboardAndMouse" then "[V]  " elseif kind == "Gamepad" then "[D-pad up]  " else ""
+		local count = if knights > 1 then `  ({votes}/{knights})` else ""
+		startButton.Text = `{key}START NOW\n+{gold} gold{count}`
+		startButton.TextSize = legible(19)
 		Ui.styleButton(startButton, "wood")
 	end
-	startButton.Size = UDim2.fromOffset(240, Ui.touchHeight(uiScale, 44))
+	startButton.Size = UDim2.fromOffset(BUTTON_WIDTH, Ui.touchHeight(uiScale, 58))
+end
+
+-- The omen: name and advice while there is time to plan, only the name in the
+-- fight, below the boss bar when there is one.
+local function refreshOmen()
+	local omen = omens[stateString(StateNames.OMEN, "")]
+	local phase = stateString(StateNames.PHASE, Phases.INTERMISSION)
+	local planning = phase == Phases.PREPARE
+	omenGroup.Visible = omen ~= nil and (planning or phase == Phases.WAVE)
+	if not omen then
+		return
+	end
+	-- The boon cards start just below the bars: only a thin line fits above them.
+	local squeezed = Modal.any()
+	omenName.Text = omen.name
+	omenName.TextSize = if squeezed then 20 elseif planning then math.max(26, legible(18)) else legible(18)
+	omenName.Size = UDim2.new(1, 0, 0, if squeezed then OMEN_SQUEEZED else omenName.TextSize + 4)
+	omenLine.Text = omen.line
+	omenLine.TextSize = legible(18)
+	omenLine.Size = UDim2.fromScale(1, 0)
+	omenLine.Visible = planning and not squeezed
+	omenGroup.Position = UDim2.new(0.5, 0, 0, if bossGroup.Visible then BELOW_BOSS_Y else BELOW_BARS_Y)
+end
+
+-- Today's oaths with progress. Hidden while the tutorial card lies over them,
+-- and during a wave on a small screen, where the fight needs the room.
+local function refreshOaths()
+	local count = 0
+	for _, oath in Oaths.decode(State.string(player, StateNames.OATHS, "")) do
+		local goal = oath.goal
+		if count < OathConfig.PER_DAY then
+			count += 1
+			local done = oath.progress >= goal.amount
+			local row = oathRows[count]
+			row.Text = if done then `✓ {goal.text}` else `{goal.text}  {oath.progress}/{goal.amount}`
+			row.TextColor3 = if done then Colors.goldLight else Colors.parchment
+		end
+	end
+	local size = legible(16)
+	for i = 0, OathConfig.PER_DAY do
+		local row = oathRows[i]
+		row.Visible = i <= count
+		row.TextSize = size
+		row.Size = UDim2.new(1, 0, 0, size + 5)
+	end
+	local folded = uiScale.Scale < SMALL_SCALE and stateString(StateNames.PHASE, "") == Phases.WAVE
+	oathGroup.Visible = count > 0 and not oathsCovered and not folded
+end
+
+local function refreshRank()
+	local rank = math.floor(State.number(player, StateNames.RANK, 0))
+	rankLabel.Text = if rank >= 1 then `{Renown.title(rank)} · {rank}` else ""
+	rankLabel.TextSize = legible(17)
 end
 
 local function refreshWave()
@@ -294,6 +418,9 @@ local function refreshBoss()
 		if not wasVisible then
 			Ui.pulse(bossGroup, 0.15)
 		end
+	end
+	if bossGroup.Visible ~= wasVisible then
+		refreshOmen()
 	end
 end
 
@@ -351,6 +478,14 @@ local function watchCharacter(character: Model)
 	update()
 end
 
+-- The tutorial card lies where the oaths are; it calls this as it comes and goes.
+function HudController.coverOaths(covered: boolean)
+	if covered ~= oathsCovered then
+		oathsCovered = covered
+		refreshOaths()
+	end
+end
+
 function HudController.Init()
 	local _, screenRoot, screenScale = Ui.screen("Hud", 5, false)
 	root = screenRoot
@@ -368,7 +503,12 @@ function HudController.Start()
 	end)
 
 	Input.onChanged(refreshStartButton)
-	uiScale:GetPropertyChangedSignal("Scale"):Connect(refreshStartButton)
+	uiScale:GetPropertyChangedSignal("Scale"):Connect(function()
+		refreshStartButton()
+		refreshOmen()
+		refreshOaths()
+		refreshRank()
+	end)
 	local function vote()
 		if votedThisBreak or not startButton.Visible then
 			return
@@ -381,7 +521,10 @@ function HudController.Start()
 	startButton.Activated:Connect(vote)
 	local input = game:GetService("UserInputService")
 	input.InputBegan:Connect(function(key, processed)
-		if not processed and key.KeyCode == Enum.KeyCode.V and not Shop.isOpen() then
+		-- With something selected the D-pad is moving through a menu.
+		local wanted = key.KeyCode == Enum.KeyCode.V
+			or (key.KeyCode == Enum.KeyCode.DPadUp and not GuiService.SelectedObject)
+		if wanted and not processed and not Shop.isOpen() then
 			vote()
 		end
 	end)
@@ -395,6 +538,10 @@ function HudController.Start()
 		StateNames.KILLS,
 	}, refreshPlayer)
 	refreshPlayer()
+	State.watch(player, { StateNames.OATHS }, refreshOaths)
+	refreshOaths()
+	State.watch(player, { StateNames.RANK }, refreshRank)
+	refreshRank()
 
 	Remotes.Notify.OnClientEvent:Connect(function(kind: unknown, text: unknown)
 		if kind == StateNames.Notify.GOLD and typeof(text) == "string" then
@@ -422,7 +569,10 @@ function HudController.Start()
 			end
 			refreshPhaseLine()
 			refreshStartButton()
+			refreshOmen()
+			refreshOaths()
 		end)
+		State.watch(gameState, { StateNames.OMEN }, refreshOmen)
 		State.watch(gameState, { StateNames.WAVE, StateNames.MAX_WAVE }, refreshWave)
 		State.watch(gameState, {
 			StateNames.PRINCESS_HEALTH,
@@ -443,11 +593,14 @@ function HudController.Start()
 		refreshCastle()
 		refreshBoss()
 		refreshHorde()
-		refreshStartButton()
+		refreshOmen()
+		refreshOaths()
 
 		-- The countdown ticks on its own between attribute changes.
 		while true do
 			refreshPhaseLine()
+			refreshStartButton()
+			refreshOmen() -- the boon draft comes and goes without a signal
 			task.wait(0.25)
 		end
 	end)
