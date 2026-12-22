@@ -274,11 +274,6 @@ local function runSiege()
 		GateService.newWave()
 		if wave == 1 then
 			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, "RAVENHOLD|Defend Princess Elara at all costs!")
-		else
-			Remotes.Notify:FireAllClients(
-				StateNames.Notify.BANNER,
-				`Prepare for wave {wave}|Build, hire and arm yourselves`
-			)
 		end
 		foretell(wave)
 		RunEvents.prepareStarted.fire(wave)
@@ -299,7 +294,7 @@ local function runSiege()
 		if wave < Balance.MAX_WAVE then
 			Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `WAVE {wave} CLEARED|+{gold} gold for every knight`)
 			Remotes.Effect:FireAllClients("cheer", Vector3.zero)
-			-- Let the cheer and the "cleared" banner land before the next one.
+			-- Let the cheer and the banner land before the boon cards cover them.
 			task.wait(CLEARED_PAUSE)
 		end
 	end
