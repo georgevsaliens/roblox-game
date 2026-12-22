@@ -158,38 +158,32 @@ a direction and a starting point, to be checked with real players.
 
 ## Results, 2026-12-22
 
-Baseline `82cf55e`, new build `4746b89`, seed 51. C and E3 from 500 runs of each
-kind (250 for each boon); D from 1500. Solo knights.
+Old build `82cf55e` against the final build (rules as of `f518379`), 1500 sieges of
+each kind, solo knights, seed 777, which no tuning had used. Brackets: 95%
+interval.
 
-| | Target | Baseline | New build | Recommended setting |
-|---|---|---|---|---|
-| C1 decisions a run | 1.5 x baseline | 31.1 | 62.5 | 50.6 (1.63 x) |
-| C2 line-up difference | 0.15 | 0 | 0.19 | 0.19 |
-| C3 evenness of builds | 80% | none | 97% | 97% |
-| C4 best boon | at most +20% | none | +1.7% (nearly all win: says little) | +14.5% |
-| D1 newcomers lost in waves 1-2 | at most 5% | 0% | 0% | 0% |
-| D2 newcomers' median wave | 4 to 9 | 10 | **10** | 8 |
-| D3 experts who win | 25 to 70% | 82% | **100%** | 50% |
-| D4 worst wave, average players | at most the baseline | 22.9% | 9.6% | 20.0% |
-| D5 experts over newcomers | over the baseline | 2.16 | **1.69** | 2.21 |
-| E3 runs to every boon | 25 to 100 | none | **2** | 59 |
-| (runs to the last title) | | none | 78 | 114 |
+| | Target | Old | Final |
+|---|---|---|---|
+| C1 decisions a run | 1.5 x old | 30.5 | 50.7 (49.8 to 51.6), 1.66 x |
+| the same, one for each shop visit | | 16.4 | 31.0 |
+| the same, in 10 minutes | | 7.2 | 17.3 |
+| C2 line-up difference | 0.15 | 0 | 0.19 |
+| C3 evenness of builds | 80% | none | 97.0% |
+| C4 best boon | at most +20% | none | +13.3% (12.0 to 14.5) |
+| D1 newcomers lost in waves 1-2 | at most 5% | 0% | 0% |
+| D2 newcomers' median wave | 4 to 9 | 10 | 9 (8 to 9) |
+| D3 experts who win | 25 to 70% | 81.9% | 50.6% (48.1 to 53.1) |
+| D4 worst wave, average players | at most the old | 22.3% (20.5 to 24.5) | 20.8% (19.9 to 23.1) |
+| D5 experts over newcomers | over the old | 2.15 (2.13 to 2.17) | 2.17 (2.13 to 2.20) |
+| E3 runs to every boon | 25 to 100 | none | 58 |
+| (runs to the last title) | | none | 102 |
 
-Bold: missed. The recommended setting, with the value it replaces:
+D4 and D5 are on the right side, but their intervals overlap: read them as "no
+worse", not as "better".
 
-- `Balance.ENEMY_HEALTH_PER_WAVE` 0.06 to 0.25, `LATE_HEALTH_PER_WAVE` 0.04 to 0,
-  `DAMAGE_PER_WAVE` 0.05 to 0.03 (the last two in `logic/Waves`)
-- `Enemies.raider.damage` 7 to 10
-- `Enemies.grimwald` health 2200 to 420 and damage 38 to 26, `aldric` health 2400
-  to 470, `vorgath` health 5200 to 2300. Health also grows with the wave, so in
-  their own waves that leaves Grimwald 40%, Aldric 43% and Vorgath 100% as tough
-  as now.
-- Boon ranks: `split_shaft` 2 to 4, `bannerman` 3 to 8, `duelist` 4 to 12,
-  `stormcaller` 5 to 17, `glass_blade` 7 to 23, `kings_ransom` 9 to 30
-
-Why these: tougher invaders widen the gap between experts and newcomers, while
-harder blows and tougher bosses only pile the losses up in waves 10, 15 and 20.
-It was searched for on seeds 1 to 31 and confirmed on 51.
-
-E3 can also be met by `Renown.BASE` alone, about 1400 instead of 90 with the
-setting above (2000 without it), but then the last title takes over 1000 runs.
+The first build of the round (`4746b89`) missed three targets here: experts won
+every siege, newcomers' median wave was 10 and D5 fell to 1.69. It was tuned on
+seeds 1 to 31, 51, 401 and 501: invaders' health grows by 0.235 a wave instead of
+0.06 to 0.10, bosses and blows were set to match, and six boons open at higher
+ranks. Tougher invaders widen the gap between experts and newcomers, while harder
+blows and tougher bosses only pile the losses up in waves 10, 15 and 20.
