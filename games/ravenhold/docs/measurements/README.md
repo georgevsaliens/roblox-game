@@ -207,13 +207,17 @@ the spoilt one (`raw/final-bot-novice`) is discussed below.
 |---|---|---|
 | skill 0.5 | lost in wave 8, after 11 minutes | lost in wave 17, after 27 minutes, to a ladder squad |
 | skill 0.15 | lost in wave 8, after 11 minutes | won, after 37 minutes; one death, gate nearly lost in wave 15 |
-| skill 0.95 | lost in wave 8, after 11 minutes | NEW_EXPERT |
+| skill 0.95 | lost in wave 8, after 11 minutes | won, after 35 minutes; no death, the princess never under 81% |
 
 The old build ends the same way each time: the first ladder squad wades the river
 past the knight and kills the princess, whom the robot never goes home to defend.
 A person who heeds the alarm does better, so the robot makes the old build look
 worse than it is. In the new build ladder squads cross the bridge like everyone
 else, where a knight can meet them. The same blind spot cost the robot wave 17.
+
+The robot won two of its three sieges of the new build, once with no death at all, so
+a good player may find it too easy. The numbers to turn are in `config/Balance` and
+`config/Enemies`; real players should decide.
 
 ### Simulator (C, D, E3): 1500 sieges of each kind
 
@@ -254,7 +258,9 @@ to 51%, **D4** 48.9% to 20.8%, **D5** 1.52 to 2.17, E3 58 sieges.
 - **G4** pass. Frame rate 59.9 to 60 before; now 59.6 to 60 in 31 of 32 readings and
   56.9 in one (60 is Studio's cap, so this shows no loss, not how much is spare).
   Server heartbeat 0.22 to 0.40 ms before, 0.18 to 0.44 ms now, of the 16.7 ms there
-  are, with 12 to 13 invaders before and 0 to 14 now. NEW_FRAMES
+  are, with 12 to 13 invaders before and 0 to 14 now.
+  Over the expert's whole siege, with the window drawn, the mean was 58.7 frames a
+  second and 1 frame in 10,000 was slow; the old build's first runs gave the same share.
 - **G5** pass: no error or warning in any counted robot run. With the window drawn both
   builds give the same one warning, about a sound of the wrong type (203785492). The
   first pictures and probes of the new build did log errors: Studio held one old
