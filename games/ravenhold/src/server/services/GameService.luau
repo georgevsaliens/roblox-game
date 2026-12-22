@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Balance = require(ReplicatedStorage.Shared.config.Balance)
 local Enemies = require(ReplicatedStorage.Shared.config.Enemies)
+local Omens = require(ReplicatedStorage.Shared.logic.Omens)
 local Progression = require(ReplicatedStorage.Shared.logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StateNames = require(ReplicatedStorage.Shared.config.StateNames)
@@ -22,6 +23,7 @@ local GateService = require(script.Parent.GateService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local PrincessService = require(script.Parent.PrincessService)
 local TroopService = require(script.Parent.TroopService)
+local KnightStats = require(script.Parent.Parent.KnightStats)
 local RunEvents = require(script.Parent.Parent.RunEvents)
 local State = require(script.Parent.Parent.State)
 
@@ -49,6 +51,11 @@ local GameService = {}
 local votes: { [Player]: boolean } = {}
 local skipRequested = false
 local defeated = false
+local omens: { [number]: string } = {} -- this siege's, wave -> omen id
+
+local function random(): number
+	return math.random()
+end
 
 local function setPhase(phase: string, seconds: number)
 	State:SetAttribute(StateNames.PHASE, phase)
@@ -146,9 +153,26 @@ local function respawnEveryone()
 	end
 end
 
+-- Announces the coming wave's omen, if it has one.
+local function foretell(wave: number)
+	local omen = Omens.byId(omens[wave] or "")
+	State:SetAttribute(StateNames.OMEN, if omen then omen.id else "")
+	if omen then
+		Remotes.Notify:FireAllClients(StateNames.Notify.OMEN, `{omen.name}|{omen.line}`)
+	end
+end
+
+local function clearOmen()
+	State:SetAttribute(StateNames.OMEN, "")
+	KnightStats.waveDamage = 1
+	KnightStats.waveValour = 1
+end
+
 -- Puts the castle back as it was before the first wave.
 local function resetSiege()
 	defeated = false
+	omens = Omens.schedule(Balance.MAX_WAVE, random)
+	clearOmen()
 	EnemyService.clear()
 	TroopService.clear()
 	DefenseService.reset()
@@ -188,13 +212,9 @@ local function summary(won: boolean, wave: number): Remotes.Summary
 	return { won = won, wave = wave, players = list }
 end
 
-local function bossName(wave: number): string?
-	local plan = Waves.plan(wave, 1)
-	if not plan.boss then
-		return nil
-	end
+local function nameOf(id: string?): string?
 	for _, enemy in Enemies do
-		if enemy.id == plan.boss then
+		if enemy.id == id then
 			return enemy.name
 		end
 	end
@@ -203,7 +223,12 @@ end
 
 local function runWave(wave: number): boolean
 	local knights = math.max(1, #Players:GetPlayers())
-	local plan = Waves.plan(wave, knights)
+	local plan = Waves.plan(wave, knights, { omen = omens[wave], random = random })
+	local omen = Omens.byId(omens[wave] or "")
+	if omen then
+		KnightStats.waveDamage = omen.knightDamage
+		KnightStats.waveValour = omen.valour
+	end
 	updateKnights()
 	for _, id in Waves.newKinds(wave) do
 		local tip = NEW_FOE_TIPS[id]
@@ -211,9 +236,10 @@ local function runWave(wave: number): boolean
 			Remotes.Notify:FireAllClients(StateNames.Notify.ALERT, tip)
 		end
 	end
+	local bossName = nameOf(plan.boss)
 	local subtitle = if wave == Balance.MAX_WAVE
 		then "The final assault!"
-		elseif bossName(wave) then "A champion leads the horde!"
+		elseif bossName then `{bossName} leads the horde!`
 		else "The Black Banner attacks!"
 	Remotes.Notify:FireAllClients(StateNames.Notify.BANNER, `WAVE {wave}|{subtitle}`)
 	Remotes.Effect:FireAllClients("horn", Vector3.zero)
@@ -260,10 +286,13 @@ local function runSiege()
 				`Prepare for wave {wave}|Build, hire and arm yourselves`
 			)
 		end
+		foretell(wave)
 		RunEvents.prepareStarted.fire(wave)
 		local seconds = if wave == 1 then Balance.FIRST_PREPARE_SECONDS else Balance.PREPARE_SECONDS
 		rewardEarlyStart(waitPhase(Phases.PREPARE, seconds, true))
-		if defeated or not runWave(wave) then
+		local cleared = not defeated and runWave(wave)
+		clearOmen()
+		if not cleared then
 			break
 		end
 		lastWave = wave
@@ -301,6 +330,7 @@ function GameService.Init()
 	State:SetAttribute(StateNames.MAX_WAVE, Balance.MAX_WAVE)
 	State:SetAttribute(StateNames.PHASE_ENDS_AT, 0)
 	State:SetAttribute(StateNames.SKIP_VOTES, 0)
+	State:SetAttribute(StateNames.OMEN, "")
 	updateKnights()
 
 	PrincessService.onDefeated = function()
