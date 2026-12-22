@@ -1597,7 +1597,7 @@ function Siege.run(build: Build.Build, options: Options): any
 					leftToSpawn -= 1
 					local following = plan.spawns[nextSpawn]
 					if following then
-						spawnAt = now + Balance.SPAWN_INTERVAL + following.pauseBefore
+						spawnAt = now + (plan.spawnInterval or Balance.SPAWN_INTERVAL) + following.pauseBefore
 					end
 				end
 			elseif #enemies == 0 then

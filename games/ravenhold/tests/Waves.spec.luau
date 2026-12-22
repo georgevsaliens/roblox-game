@@ -1,4 +1,5 @@
 --!strict
+local Balance = require("../src/shared/config/Balance")
 local Enemies = require("../src/shared/config/Enemies")
 local Champions = require("../src/shared/logic/Champions")
 local Omens = require("../src/shared/config/Omens")
@@ -151,13 +152,14 @@ return {
 		local c5, h5 = Waves.playerMultipliers(5)
 		local c8, h8 = Waves.playerMultipliers(8)
 		assert(c1 == 1 and h1 == 1)
-		assert(c2 == 1.5 and math.abs(h2 - 1.12) < 1e-9)
+		assert(c2 == 1 + Balance.COUNT_PER_EXTRA_PLAYER and h2 == 1 + Balance.HEALTH_PER_EXTRA_PLAYER)
 		assert(c5 == 3, `5 knights count {c5}`)
 		assert(c8 == 3 and h8 > h5, "past the cap, knights make enemies tougher")
 		local solo = #Waves.plan(6, 1).spawns
 		local four = #Waves.plan(6, 4).spawns
 		assert(four >= solo * 2, `4 knights {four} vs solo {solo}`)
 		assert(Waves.plan(6, 4).healthMultiplier > Waves.plan(6, 1).healthMultiplier)
+		assert(Waves.plan(6, 4).spawnInterval < Waves.plan(6, 1).spawnInterval, "a crew's horde comes faster")
 	end,
 
 	["groups are separated by pauses"] = function()

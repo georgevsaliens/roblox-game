@@ -11,9 +11,17 @@ Decided while building the first version (2026-12-18). Numbers live in
   `max(Wave, 1)`. GameState `Wave` becomes the coming wave when its Prepare
   starts and is 0 in the Intermission, so wave 0 counts as wave 1. The shop UI
   (`ShopRules`) and the server (`Shop.check`, DefenseService) use the same rule.
-- **More knights, harder horde:** each extra knight adds 50% more invaders and 12%
+- **More knights, harder horde:** each extra knight adds 60% more invaders and 25%
   more health. The count reaches its cap (3x) at 5 knights; past that, extra
-  knights add health instead (`Waves.playerMultipliers`).
+  knights add health instead (`Waves.playerMultipliers`). Groups also grow with the
+  count and their invaders follow each other sooner. Before (50%, 12%, and groups
+  the same size for any crew) four knights of any skill won nearly every siege in
+  `tools/sim`; now a crew of four newcomers wins about 7 in 10.
+- **Difficulty is set with `tools/sim`,** not by feel alone. Invaders get 23.5%
+  tougher each wave. That widens the gap between good and new knights, while
+  harder blows or tougher bosses only pile the losses up in waves 10, 15 and 20,
+  and more invaders make a siege easier, since they pay. Bosses grow with the wave
+  too, so their numbers in `config/Enemies` look small.
 - **Gentle start:** waves 1 to 3 come in groups of 2, 3 and 4 with a 5 s pause
   between groups (6 from wave 4, growing to 12), which ends at once when the field
   is empty, and invaders' blows on knights do 50% in wave 1
@@ -25,6 +33,9 @@ Decided while building the first version (2026-12-18). Numbers live in
   On touch and gamepad the client turns the knight to face it; with a mouse the
   knight keeps facing the cursor and the swing still lands (kept on purpose in
   round 3, though it can hit an invader behind the knight).
+- **No safe spots:** an invader that cannot get at a knight goes back to the road,
+  and leaves that knight alone until they move 8 studs, so standing on a ledge
+  costs the gate instead of holding up the wave.
 - **Rejoining** in the same run gives back the gold a knight left with, not a
   fresh purse, so leaving cannot refill gold.
 - **Between waves:** the princess heals 30% and the gate mends 30% of its maximum

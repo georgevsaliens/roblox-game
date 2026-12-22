@@ -131,8 +131,8 @@ A complete 20-wave run, playable solo or in co-op. Built in code: the world
 - **Gate:** at the gate's inner face, E repairs it (60 gold, +35%) and F
   reinforces it (300 and 700 gold, more health). A broken gate can only be
   rebuilt between waves.
-- **More knights, harder horde:** each extra knight adds 50% more invaders and
-  12% more health (the HUD shows "Horde x1.5").
+- **More knights, harder horde:** each extra knight adds 60% more invaders, in bigger
+  groups that come faster, and 25% more health (the HUD shows "Horde x1.5").
 - **HUD:** gold, level and XP, kills, wave, countdown, princess and gate bars, a
   boss bar, the omen, the knight count and horde size, rank and today's oaths, dodge
   and Valour meters, a kill streak counter, a SHOP button (B or gamepad Y), and a

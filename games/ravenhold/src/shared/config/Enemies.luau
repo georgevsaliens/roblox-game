@@ -40,7 +40,7 @@ local Enemies: { Enemy } = {
 		id = "raider",
 		name = "Raider",
 		health = 45,
-		damage = 7,
+		damage = 10,
 		cooldown = 1.2,
 		reach = 5.5,
 		speed = 13,
@@ -173,8 +173,8 @@ local Enemies: { Enemy } = {
 	{
 		id = "grimwald",
 		name = "Grimwald Ironhand",
-		health = 2200,
-		damage = 38,
+		health = 620,
+		damage = 22,
 		cooldown = 1.6,
 		reach = 9,
 		speed = 11,
@@ -194,7 +194,7 @@ local Enemies: { Enemy } = {
 	{
 		id = "vorgath",
 		name = "Warlord Vorgath",
-		health = 5200,
+		health = 2500,
 		damage = 52,
 		cooldown = 1.5,
 		reach = 10,
@@ -216,7 +216,7 @@ local Enemies: { Enemy } = {
 	{
 		id = "skarde",
 		name = "Skarde Redhand",
-		health = 700,
+		health = 500,
 		damage = 18,
 		cooldown = 1.3,
 		reach = 7,
@@ -237,7 +237,7 @@ local Enemies: { Enemy } = {
 	{
 		id = "aldric",
 		name = "Aldric the Forsworn",
-		health = 2400,
+		health = 720,
 		damage = 40,
 		cooldown = 1.5,
 		reach = 8.5,

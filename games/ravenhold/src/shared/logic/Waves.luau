@@ -6,7 +6,7 @@
 -- kinds whose first wave has come. Battering rams, ladder squads and bosses are
 -- added on top on fixed waves. Given an omen or a source of randomness, a wave
 -- also gets its omen's twist and champions. The result is a flat spawn list:
--- EnemyService spawns one entry every Balance.SPAWN_INTERVAL seconds, waiting
+-- EnemyService spawns one entry every `spawnInterval` seconds, waiting
 -- `pauseBefore` extra seconds before an entry.
 
 local Balance = require("../config/Balance")
@@ -35,16 +35,18 @@ export type Plan = {
 	speed: number, -- multipliers on every invader
 	damage: number, -- of their blows, from the wave number and the omen
 	gold: number, -- of what their deaths pay
+	spawnInterval: number, -- seconds between enemies in a group
 }
 
+-- What a wave has to spend on enemies: BUDGET, plus PER_WAVE * wave, plus GROWTH * wave^2.
+local BUDGET = 4
+local BUDGET_PER_WAVE = 4
+local BUDGET_GROWTH = 0.25
 local GROUP_SIZE = 6 -- enemies between pauses in wave 4, one more every other wave after
 local LARGEST_GROUP = 12
--- From wave 5 every blow lands harder, and from wave 11 invaders are tougher
--- still: by then knights have boons, better arms and Raven's Fury.
+-- From wave 5 every blow lands harder: by then knights have boons and better arms.
 local DAMAGE_FROM_WAVE = 4
-local DAMAGE_PER_WAVE = 0.05
-local LATE_HEALTH_FROM_WAVE = 10
-local LATE_HEALTH_PER_WAVE = 0.04
+local DAMAGE_PER_WAVE = 0.03
 -- The first waves come in smaller groups, so a new knight meets two or three
 -- invaders at a time rather than the whole wave at once.
 local EARLY_GROUP_SIZES: { [number]: number } = { [1] = 2, [2] = 3, [3] = 4 }
@@ -96,7 +98,7 @@ local Waves = {}
 
 -- The budget for a wave with one knight.
 function Waves.budget(wave: number): number
-	return math.floor(4 + 4 * wave + 0.25 * wave * wave)
+	return math.floor(BUDGET + BUDGET_PER_WAVE * wave + BUDGET_GROWTH * wave * wave)
 end
 
 -- How many more enemies (count) and how much tougher (health) the horde is for
@@ -124,9 +126,7 @@ end
 
 -- The enemy health multiplier from the wave number alone.
 function Waves.waveHealthMultiplier(wave: number): number
-	return 1
-		+ Balance.ENEMY_HEALTH_PER_WAVE * math.max(0, wave - 1)
-		+ LATE_HEALTH_PER_WAVE * math.max(0, wave - LATE_HEALTH_FROM_WAVE)
+	return 1 + Balance.ENEMY_HEALTH_PER_WAVE * math.max(0, wave - 1)
 end
 
 -- The multiplier on invaders' blows from the wave number alone.
@@ -322,8 +322,9 @@ function Waves.plan(wave: number, knights: number, options: Options?): Plan
 		end
 	end
 
-	-- Pauses between groups, and a longer breath before a boss.
-	local groupSize = Waves.groupSize(wave)
+	-- Pauses between groups, and a longer breath before a boss. More knights meet
+	-- bigger groups, sooner, or a crew would fight one invader at a time.
+	local groupSize = math.floor(Waves.groupSize(wave) * countMultiplier + 0.5)
 	for i, spawn in spawns do
 		if i > 1 and (i - 1) % groupSize == 0 then
 			spawn.pauseBefore = Balance.GROUP_INTERVAL
@@ -344,6 +345,7 @@ function Waves.plan(wave: number, knights: number, options: Options?): Plan
 		speed = if omen then omen.speed else 1,
 		damage = Waves.waveDamageMultiplier(wave) * (if omen then omen.damage else 1),
 		gold = if omen then omen.gold else 1,
+		spawnInterval = Balance.SPAWN_INTERVAL / countMultiplier,
 	}
 end
 

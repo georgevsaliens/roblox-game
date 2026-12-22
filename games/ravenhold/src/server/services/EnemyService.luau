@@ -75,6 +75,7 @@ local STUCK_JUMP_AFTER = 1.5
 local STUCK_AFTER = 5 -- no nearer its goal for this long: moved along the road
 local STUCK_STRAGGLER_AFTER = 3
 local GIVE_UP_CHASE = 6 -- after a chase that got stuck, picks nobody for this long
+local COME_DOWN = 8 -- nor that knight again until they move this far from there
 local RAM_LINGER = 15 -- a ram whose gate is already down falls apart after this long
 local FLEE_SPEED = 17 -- the paymaster running off; a knight runs at 20
 local SAME_LEVEL = 7 -- melee needs targets within this height
@@ -99,6 +100,7 @@ type Invader = {
 	goal: Vector3?, -- the point it is walking to, and the nearest it has come
 	nearest: number,
 	ignoreUntil: number, -- picks no one to fight until then
+	outOfReach: { unit: CombatService.Unit, at: Vector3 }?, -- whom it could not get at, and where
 	tween: Tween?,
 	trait: Champions.Trait?,
 	rally: number, -- bonus from a banner-bearer near by
@@ -828,7 +830,13 @@ local function think(invader: Invader, now: number)
 			target = princess
 		else
 			target = CombatService.nearest(CombatService.defenders(), position, Balance.AGGRO_RANGE, function(candidate)
+				local missed = invader.outOfReach
 				return canTarget(invader, candidate)
+					and not (
+						missed
+						and missed.unit == candidate
+						and (candidate.root.Position - missed.at).Magnitude < COME_DOWN
+					)
 			end)
 		end
 	end
@@ -925,7 +933,8 @@ local function think(invader: Invader, now: number)
 	if stuckFor > (if straggler then STUCK_STRAGGLER_AFTER else STUCK_AFTER) then
 		invader.progressAt = now
 		if target then
-			-- It cannot get at this one: back to the road for a while.
+			-- It cannot get at this one: back to the road, and on to the gate.
+			invader.outOfReach = { unit = target, at = target.root.Position }
 			invader.target = nil
 			invader.ignoreUntil = now + GIVE_UP_CHASE
 		else
@@ -975,7 +984,7 @@ function EnemyService.runWave(plan: Waves.Plan, cleared: () -> ())
 		Rigs.waitUntilReady()
 		local fromMuster = false
 		for i, entry in plan.spawns do
-			task.wait(if i == 1 then 0.5 else Balance.SPAWN_INTERVAL)
+			task.wait(if i == 1 then 0.5 else plan.spawnInterval)
 			-- The pause before a group ends at once when the field is empty.
 			local resumeAt = os.clock() + entry.pauseBefore
 			while os.clock() < resumeAt and aliveCount > 0 do

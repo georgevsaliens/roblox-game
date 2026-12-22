@@ -20,7 +20,7 @@ Combat.PERFECT_WINDOW = 0.38
 Combat.DODGE_SPEED = 46 -- studs a second while rolling
 Combat.DODGE_COOLDOWN = 1.4
 Combat.RIPOSTE_SECONDS = 2.5 -- a perfect dodge's bonus lasts this long
-Combat.RIPOSTE_DAMAGE = 1.5 -- everyone's riposte; the boon adds to it
+Combat.RIPOSTE_DAMAGE = 2.5 -- times the blow; the boon adds to it
 
 -- Valour: 0 to 100. Full, it can be spent on Raven's Fury.
 Combat.VALOUR_MAX = 100
@@ -53,11 +53,11 @@ Combat.STREAKS = {
 Combat.WINDUP = 0.42 -- seconds from an ordinary swing to its hit
 Combat.HEAVY_WINDUP = 0.85 -- a champion's or black knight's heavy blow, marked on the ground
 Combat.HEAVY_RADIUS = 8
-Combat.HEAVY_DAMAGE = 1.7
+Combat.HEAVY_DAMAGE = 2.3 -- times the ordinary blow: these are the ones to dodge
 Combat.HEAVY_EVERY = 3 -- every third blow
 Combat.SLAM_WINDUP = 1.15 -- a boss's slam
 Combat.SLAM_RADIUS = 13
-Combat.SLAM_DAMAGE = 1.6
+Combat.SLAM_DAMAGE = 2.2
 Combat.SLAM_COOLDOWN = 7
 
 -- Revive: another knight can raise a fallen one where they lie.

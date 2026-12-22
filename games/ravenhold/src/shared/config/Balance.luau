@@ -43,16 +43,18 @@ Balance.ENEMY_ARCHER_ACCURACY = 0.75
 Balance.BALLISTA_ACCURACY = 0.8
 
 -- The horde
-Balance.ENEMY_HEALTH_PER_WAVE = 0.06 -- +6% health per wave after the first
+-- How much tougher each wave is than the last. Knights grow faster than this
+-- looks: boons, levels and weapons. tools/sim shows what a change does.
+Balance.ENEMY_HEALTH_PER_WAVE = 0.235
 Balance.MAX_ENEMIES_ALIVE = 40 -- spawning pauses while this many are alive
-Balance.SPAWN_INTERVAL = 0.9 -- seconds between enemies in a group
+Balance.SPAWN_INTERVAL = 0.9 -- seconds between enemies in a group, for one knight
 Balance.GROUP_INTERVAL = 5 -- seconds between groups; the next comes at once when the field is empty
 Balance.AGGRO_RANGE = 22 -- invaders turn to fight defenders this close
 
 -- More knights on the server means a bigger, tougher horde. Extra knights first
 -- add enemies (up to COUNT_MULTIPLIER_CAP times as many), then make them tougher.
-Balance.COUNT_PER_EXTRA_PLAYER = 0.5
+Balance.COUNT_PER_EXTRA_PLAYER = 0.6
 Balance.COUNT_MULTIPLIER_CAP = 3
-Balance.HEALTH_PER_EXTRA_PLAYER = 0.12
+Balance.HEALTH_PER_EXTRA_PLAYER = 0.25
 
 return Balance

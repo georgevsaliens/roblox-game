@@ -163,7 +163,7 @@ local Boons: { Boon } = {
 		blurb = "Bows loose one more arrow, at another foe",
 		rarity = "rare",
 		max = 2,
-		rank = 2,
+		rank = 4,
 		effects = { arrows = 1 },
 	},
 	{
@@ -172,7 +172,7 @@ local Boons: { Boon } = {
 		blurb = "Your soldiers have 40% more health and hit 20% harder",
 		rarity = "rare",
 		max = 2,
-		rank = 3,
+		rank = 8,
 		effects = { troopHealth = 0.4, troopDamage = 0.2 },
 	},
 	{
@@ -181,7 +181,7 @@ local Boons: { Boon } = {
 		blurb = "+35% damage to champions and bosses",
 		rarity = "rare",
 		max = 3,
-		rank = 4,
+		rank = 12,
 		effects = { championDamage = 0.35 },
 	},
 	-- Epic: build-defining
@@ -218,7 +218,7 @@ local Boons: { Boon } = {
 		blurb = "Raven's Fury hits 50% harder, 4 studs wider",
 		rarity = "epic",
 		max = 2,
-		rank = 5,
+		rank = 17,
 		effects = { furyDamage = 0.5, furyRadius = 4 },
 	},
 	{
@@ -227,7 +227,7 @@ local Boons: { Boon } = {
 		blurb = "+55% damage, but you take 25% more",
 		rarity = "epic",
 		max = 1,
-		rank = 7,
+		rank = 23,
 		effects = { damage = 0.55, armor = -0.25 },
 	},
 	{
@@ -236,7 +236,7 @@ local Boons: { Boon } = {
 		blurb = "+40% gold from kills and +15% damage",
 		rarity = "epic",
 		max = 1,
-		rank = 9,
+		rank = 30,
 		effects = { goldGain = 0.4, damage = 0.15 },
 	},
 }
