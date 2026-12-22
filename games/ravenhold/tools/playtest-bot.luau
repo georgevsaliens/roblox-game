@@ -14,6 +14,7 @@
 -- Settings, as attributes on Workspace (Client view) set before pasting:
 --   BotSeconds (default 600)  how long to play
 --   BotSkill   (default 0.5)  0 = clumsy newcomer, 1 = expert
+--   BotOneSiege               true: stop when the siege is lost or won
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -126,6 +127,9 @@ listen("Summary", function(summary)
 	log("SUMMARY " .. HttpService:JSONEncode(summary))
 	bump(if summary.won then "won" else "lost")
 	mark("run_end")
+	if workspace:GetAttribute("BotOneSiege") then
+		SECONDS = math.min(SECONDS, now() + 6)
+	end
 end)
 
 -- Senses ---------------------------------------------------------------------
