@@ -1,0 +1,19 @@
+{
+ "takenIn": "new-bot-1, about 318 s after the bot started (wave running), not in the first break as the baseline probe was",
+ "clientProbeCounts": {
+  "lights": 88,
+  "meshParts": 3606,
+  "shadowLights": 6,
+  "emitters": 42,
+  "parts": 24512,
+  "instances": 45903
+ },
+ "probeExtras": {
+  "invaderParts": 1117,
+  "characterParts": 92,
+  "serverTime": 353.9
+ },
+ "serverParts": 23180,
+ "serverLights": 88,
+ "howCounted": "clientProbeCounts: the 'local counts ... end' loop of tools/graphics-probe.luau run unchanged on the Client over workspace:GetDescendants() (includes invaders and characters). probeExtras: BaseParts under workspace.Invaders and under players' characters in the same call. serverParts/serverLights: Server, BasePart descendants of Workspace excluding Terrain, workspace.Invaders and players' characters (troops and NPCs outside Invaders included); Light descendants of Workspace."
+}

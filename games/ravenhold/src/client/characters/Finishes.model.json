@@ -1,0 +1,38 @@
+{
+  "ClassName": "Folder",
+  "Children": [
+    {
+      "Name": "RH_Twill",
+      "ClassName": "MaterialVariant",
+      "Properties": {
+        "BaseMaterial": "Fabric",
+        "StudsPerTile": 0.31,
+        "NormalMap": "rbxassetid://129220636762483",
+        "MetalnessMap": "rbxassetid://134112469020434",
+        "RoughnessMap": "rbxassetid://112948924509880"
+      }
+    },
+    {
+      "Name": "RH_Matte",
+      "ClassName": "MaterialVariant",
+      "Properties": {
+        "BaseMaterial": "SmoothPlastic",
+        "StudsPerTile": 0.29,
+        "MetalnessMap": "rbxassetid://134112469020434",
+        "RoughnessMap": "rbxassetid://112948924509880"
+      }
+    },
+    {
+      "Name": "RH_Plate",
+      "ClassName": "MaterialVariant",
+      "Properties": {
+        "BaseMaterial": "Metal",
+        "MaterialPattern": "Organic",
+        "StudsPerTile": 0.68,
+        "NormalMap": "rbxassetid://85876641141166",
+        "MetalnessMap": "rbxassetid://93009479762413",
+        "RoughnessMap": "rbxassetid://71572965405164"
+      }
+    }
+  ]
+}

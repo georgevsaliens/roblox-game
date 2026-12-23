@@ -1,0 +1,77 @@
+0.0 PHASE Prepare wave 1 left 0
+1.6 BUY troop militia true Militia Spearman hired! They will follow you.
+1.6 FIRST purchase
+1.9 READY wave 1
+35.2 NOTIFY banner WAVE 1|The Black Banner attacks!
+35.3 PHASE Wave wave 1 left 8
+53.1 FIRST contact
+53.9 FIRST swing
+54.0 FIRST hit
+54.3 FIRST hurt
+54.7 FIRST kill
+72.0 NOTIFY levelup 2
+72.0 FIRST levelup
+82.2 NOTIFY banner WAVE 1 CLEARED|+38 gold for every knight
+82.2 FIRST wave_cleared
+86.2 NOTIFY banner Prepare for wave 2|Build, hire and arm yourselves
+86.2 PHASE Prepare wave 2 left 0
+87.8 BUY troop militia true Militia Spearman hired! They will follow you.
+88.1 READY wave 2
+92.1 NOTIFY alert Footmen carry shields: strike hard and often!
+92.1 NOTIFY banner WAVE 2|The Black Banner attacks!
+92.2 PHASE Wave wave 2 left 11
+133.7 NOTIFY levelup 3
+141.7 NOTIFY banner WAVE 2 CLEARED|+46 gold for every knight
+145.7 NOTIFY banner Prepare for wave 3|Build, hire and arm yourselves
+145.9 PHASE Prepare wave 3 left 0
+147.3 BUY troop militia true Militia Spearman hired! They will follow you.
+147.6 BUY troop militia true Militia Spearman hired! They will follow you.
+148.0 READY wave 3
+152.1 NOTIFY alert Enemy archers! They can shoot knights on the walls.
+152.1 NOTIFY banner WAVE 3|The Black Banner attacks!
+152.2 PHASE Wave wave 3 left 13
+203.5 NOTIFY banner WAVE 3 CLEARED|+54 gold for every knight
+207.5 NOTIFY banner Prepare for wave 4|Build, hire and arm yourselves
+207.6 PHASE Prepare wave 4 left 0
+209.1 BUY armor mail true Bought Mail Hauberk!
+209.4 READY wave 4
+213.4 NOTIFY alert Spearmen strike from farther away. Get in close!
+213.4 NOTIFY banner WAVE 4|The Black Banner attacks!
+213.6 PHASE Wave wave 4 left 17
+234.2 NOTIFY levelup 4
+266.8 NOTIFY banner WAVE 4 CLEARED|+62 gold for every knight
+270.8 NOTIFY banner Prepare for wave 5|Build, hire and arm yourselves
+270.8 PHASE Prepare wave 5 left 0
+272.4 BUY troop militia true Militia Spearman hired! They will follow you.
+272.7 READY wave 5
+276.9 NOTIFY alert A BATTERING RAM! Destroy it before it smashes the gate!
+276.9 NOTIFY banner WAVE 5|The Black Banner attacks!
+277.1 PHASE Wave wave 5 left 23
+323.3 NOTIFY levelup 5
+355.5 NOTIFY banner WAVE 5 CLEARED|+70 gold for every knight
+359.5 NOTIFY banner Prepare for wave 6|Build, hire and arm yourselves
+359.7 PHASE Prepare wave 6 left 0
+361.1 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+361.4 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+361.7 READY wave 6
+366.0 NOTIFY alert Berserkers! Fast and furious. Stand together!
+366.0 NOTIFY banner WAVE 6|The Black Banner attacks!
+366.2 PHASE Wave wave 6 left 27
+438.1 NOTIFY levelup 6
+438.2 NOTIFY banner WAVE 6 CLEARED|+78 gold for every knight
+442.3 NOTIFY banner Prepare for wave 7|Build, hire and arm yourselves
+442.4 PHASE Prepare wave 7 left 0
+443.8 BUY troop man_at_arms true Man-at-Arms hired! They will follow you.
+444.2 BUY troop militia true Militia Spearman hired! They will follow you.
+444.5 READY wave 7
+448.8 NOTIFY alert Black Knights! Heavy armour: maces and hammers crush it.
+448.8 NOTIFY banner WAVE 7|The Black Banner attacks!
+448.9 PHASE Wave wave 7 left 27
+533.8 NOTIFY banner WAVE 7 CLEARED|+86 gold for every knight
+537.8 NOTIFY banner Prepare for wave 8|Build, hire and arm yourselves
+538.1 PHASE Prepare wave 8 left 0
+539.4 BUY weapon longsword true Bought Longsword!
+539.7 READY wave 8
+543.9 NOTIFY alert Ladder squads will climb the side walls this wave!
+543.9 NOTIFY banner WAVE 8|The Black Banner attacks!
+544.1 PHASE Wave wave 8 left 44
