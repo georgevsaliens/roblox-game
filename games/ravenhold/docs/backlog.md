@@ -5,13 +5,13 @@ Agents move items between sections as they work; humans reorder "Next".
 
 ## In progress
 
-- [ ] The fun round on `feat/ravenhold-fun` (owner's request, December 2026): make the game more fun and prove it against `82cf55e`. Targets, methods and results are in `docs/measurements/README.md`. Waiting for a human to play it (feel, real phone, gamepad, two clients), then a pull request.
-- [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to play it and merge
+- [ ] The fun round (owner's request, December 2026), now part of pull request #3: make the game more fun and prove it against `82cf55e`. Targets, methods and results are in `docs/measurements/README.md`. The owner played it on 2026-12-22: a bit too easy, but good enough to share with early testers. A real phone, a gamepad and two clients are still untested.
+- [ ] First version on `feat/ravenhold-core`: pull request #3 open, waiting for a human to merge it
 - [ ] Round 3 on `feat/ravenhold-core` (owner's feedback, December 2026): archers too strong and shooting through walls, ground troops only, mouse aim, graphics "like a child's drawing". Done and merged: soldiers follow their knight with pathfinding; Archer Post and Crossbowman removed; misses and line of sight for invader archers and ballistas; face-the-cursor mouse aim; redesigns of the keep, courtyard, outside and bridge, sky and terrain, characters and weapons; first gameplay playtest (follow, fight, mouse aim, bow, ballista pass; fixes: bow shoots from the shoulder, archers aim at head height, a soldier jumping in place now counts as stuck). Also merged: walls and gatehouse redesign (crenel sills at walk + 3, embrasures at the pads; N2 and N3 moved to x +-26); fixed the world failing to build (Sky wrote LightingStyle); review fixes (any finite aim point, arrows lean over parapets, faster path worker). Fixed world views and close-ups of the soldier and invader checked in Studio. The bow and archers on the wall walk still need a playtest.
 
 ## Next
 
-- [ ] Is the new build too easy? The robot won two whole sieges out of three, one without dying. Let people play it, then turn the numbers in `config/Balance` and `config/Enemies`.
+- [ ] Make it harder: the owner found it a bit too easy (2026-12-22), and the robot won two whole sieges out of three, one without dying. Hear from the early testers first, then turn the numbers in `config/Balance` and `config/Enemies`, and check newcomers with `tools/sim/` so that waves 1 to 3 stay gentle.
 - [ ] Before publishing: register the data store key pattern `User_{UserId}` for automated deletion requests in Creator Hub (a human; see `docs/notes/saving-renown.md`), and check in the published game that Renown is kept.
 - [ ] Verify close camera fading on touch and gamepad, then check a large wave on a phone and on two clients.
 
